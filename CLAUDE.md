@@ -1,0 +1,107 @@
+# CLAUDE.md – aorta-branch
+
+## Project goal
+
+A healthcare hackathon project (placed fourth) being rebuilt as a clean, reproducible, presentable tool. Input: CT scans (`origN.nii`) with a binary aorta segmentation mask (`maskN.nii`). Output: every branch leaving the aorta, with each branch's ostium (where it meets the aorta) in physical XYZ millimetres and its diameter, plus an interactive 3D visualization that labels branches and shows measurements. The audience may include clinicians or judges, so keep the tone professional.
+
+## Data
+
+- `data/train/subject001` … `subject025`: one CT (`origN`) and one aorta mask (`maskN`) per folder. No branch labels.
+- `data/eval/case_19` … `case_23`: the 5 evaluation subjects with reference annotations from the challenge organisers (`annotations.json` holds the ostium coordinates, diameters and related fields; "draft" in file names does not mean unfinished). These are a **held-out test set**, used only after the method is final to measure accuracy. The method never sees labels at any stage: this is an unsupervised project. Describe their headers if needed, but never tune preprocessing or algorithm choices on them.
+- **Training subjects 19–23 are byte-identical copies of the 5 evaluation cases** (SHA-256 checked for both CT and mask). They are excluded from training in code, with that reason stated, so the effective training set is **20 subjects**. Once the project is done, revisit whether the duplicate folders are needed at all; if not, delete them.
+- Two acquisition cohorts:
+  - Subjects 1–15: uncompressed `.nii`, in-plane 0.625–0.961 mm, slices 0.8 mm, qform and sform both set (code 1). Masks int16, except 10, 11 and 14 (uint8).
+  - Subjects 16–25: `.nii.gz`, 1.5 mm isotropic (likely already resampled), qform code 0 and sform code 2, masks uint8. All 5 evaluation cases come from this cohort. Subject 24 has a slightly oblique direction matrix.
+- All images are int16 with scl_slope 1 and scl_inter 0. Every image grid matches its mask grid exactly.
+- The competition problem statement (`docs/Branchseed Challenge.pdf`) is the source of truth for requirements.
+
+## Hard constraints
+
+- No supervised or deep learning, since there are no branch labels. Use classical or unsupervised methods: region growing, vesselness filtering, centerline extraction, geometric analysis.
+- Be honest about validation. Separate "looks correct" from "measured accuracy". Only the held-out annotated cases give measured accuracy.
+- Python. Flag and justify any unusual dependency.
+- Coordinates must be physical millimetres consistent with SimpleITK. Any resampling or reorientation must map exactly back to the original physical space.
+
+## Working rules (important)
+
+1. **Propose first, build second.** Explain what you think should happen and why, list the alternatives considered, and wait for explicit approval before writing or running code.
+2. When a decision could go either way, ask before building on it.
+3. Keep code modular, documented and runnable, with clear file and function names.
+4. End substantive replies with a summary of decisions and open questions.
+5. The old repo `ahmedzk123/neuromancer` is background only. Do not edit it, copy from it or treat it as base code. Everything is new work in `aorta-branch`.
+
+## Decisions made so far
+
+- Code runs locally on the user's laptop.
+- Environment managed with **uv**, with a lockfile for exact reproducibility.
+- New GitHub repo named **aorta-branch** on the user's account.
+- Data lives inside the repo at `aorta-branch/data/` (`data/train/`, `data/eval/`) and is excluded by `.gitignore`.
+- The 5 annotated evaluation cases are held out, and training subjects 19–23 are excluded in code (see Data).
+- Phases, each handled separately: (1) data analysis, (2) preprocessing, (3) algorithm and presentation.
+- Phase 3's end goal is not a command-line pipeline (that was the hackathon deliverable). It is a project-specific web dashboard/tool where a user drops in a scan and gets an interactive 3D render of the detected branches with their measurements. Its exact form is decided in Phase 3. It is separate from the user's portfolio website.
+- Code structure for every phase: importable modules in `src/aorta_branch/` plus one narrated notebook per phase in `notebooks/`, written in a clear, conversational tone. The notebook stays thin: each cell calls named functions from `src/`. All pipeline logic is plain functions independent of any interface, so the notebooks, tests and the Phase 3 dashboard share the same code. A small `tests/` folder checks coordinate handling on synthetic volumes.
+- The finished project will later feed a conversational PDF report, a short article and an explainer video (made separately). Figures are saved as files so the report can reuse them.
+- The challenge PDF is committed in `docs/`. Notebook outputs and derived figures may be committed; the data is de-identified hackathon data.
+
+## Repository layout
+
+Claude Code does not see the chat project's files, so everything it needs lives in the repo or beside it.
+
+- `CLAUDE.md` at the repo root holds this file.
+- `docs/` holds the competition problem statement (Branchseed Challenge PDF). It is the source of truth for requirements.
+- `data/` holds the scans: `data/train/` (25 subject folders) and `data/eval/` (5 evaluation cases with annotations).
+- `data/` is listed in `.gitignore`. The raw scan, mask and annotation files are never committed or pushed to GitHub. Derived figures and notebook outputs are fine.
+- `src/aorta_branch/`, `notebooks/`, `tests/`: code, as described under Decisions.
+
+## Phase 1 – data analysis (current phase, setup and PR plan approved)
+
+The aim is to characterize how the 20 training scans differ, with measured evidence and clear figures that justify the Phase 2 preprocessing decisions. Phase 1 makes no preprocessing decisions itself.
+
+### Area 1: Geometry
+
+- Dimensions, voxel spacing and anisotropy (slice spacing ÷ in-plane spacing), to decide whether to resample to isotropic voxels.
+- Physical field of view in mm and length of aorta covered, to show which branches each scan can contain.
+- Orientation codes from the direction matrix, to decide whether to reorient.
+- Whether qform and sform agree, and whether the image and mask grids match exactly.
+- Voxels across a 2 mm branch at each case's spacing.
+
+### Area 2: Intensity
+
+- Raw value range, scaling factors and the fill value outside the scanned area.
+- Lumen HU per patient (mean and spread inside a slightly eroded mask), to decide whether thresholds can be absolute or must be patient-relative.
+- Noise estimate from a uniform tissue region, to decide on denoising.
+- **Bone vs blood, kept simple for now:** histogram the voxels outside the mask within a few centimetres of the aorta and look for non-vessel structures as bright as blood. Do not attempt bone segmentation. Add dedicated bone handling in Phase 3 only if spurious branches appear.
+
+### Area 3: Aorta mask
+
+- Whether it is truly binary, its connected components, holes and volume.
+- Diameter profile along the aorta, and whether the ends are flat crop planes (flat ends are not branch origins).
+- Mask-to-lumen fit: HU just inside vs just outside the mask boundary, to detect under-segmentation.
+- Surface staircasing, to decide on smoothing.
+
+### Planned figures
+
+1. Spacing and dimensions across cases.
+2. Aortic coverage length per case, against typical branch heights.
+3. Overlaid lumen HU distributions per case.
+4. Mask-edge intensity profiles (HU vs distance from the mask surface).
+5. Per-case slice gallery (axial, coronal, sagittal) with the mask outlined, as the visual "looks correct" check.
+6. A summary table flagging outliers.
+
+### Implementation approach (approved)
+
+Modules `io.py`, `geometry.py`, `intensity.py`, `mask.py` and `plotting.py` in `src/aorta_branch/`, and `notebooks/01_data_analysis.ipynb`, which walks through the three areas and writes a per-case CSV and the figures to `outputs/phase1/`. Python 3.12. Dependencies: SimpleITK, numpy, scipy, scikit-image, matplotlib, pandas, and nibabel (only to read qform and sform separately; SimpleITK stays the source of truth for coordinates). Dev: pytest, ruff, jupyterlab, ipykernel. A 3D library such as plotly is deferred to Phase 3.
+
+### PR plan (approved)
+
+Small PRs, one at a time, squash-merged; each next branch starts from the updated `main`, and each leaves `main` working.
+
+1. `setup/repo-docs`: `CLAUDE.md`, `.gitignore`, challenge PDF.
+2. `phase1/env-and-io`: `pyproject.toml`, `uv.lock`, `.python-version`, `io.py` (case discovery, loading, 19–23 exclusion with checksum guard, index↔mm helpers), tests, README setup instructions. Done when `uv sync` and `uv run pytest` pass on a fresh clone.
+3. `phase1/analysis`: `geometry.py`, `intensity.py`, `mask.py`, `plotting.py`, notebook chapters 1–3, figures 1–5. Done when the notebook runs top to bottom.
+4. `phase1/summary`: outlier summary table (figure 6), closing notebook section on implications for Phase 2, README results. Done when the user has reviewed the conclusions.
+
+## Next steps
+
+1. Merge PR 1, then build PR 2.
+2. Continue through the PR plan; Phase 2 starts only after the Phase 1 conclusions are reviewed.
