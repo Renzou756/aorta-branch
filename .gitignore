@@ -1,0 +1,10 @@
+# Patient data: raw scans, masks and annotations are never committed
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
