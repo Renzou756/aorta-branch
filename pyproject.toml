@@ -1,0 +1,41 @@
+[project]
+name = "aorta-branch"
+version = "0.1.0"
+description = "Classical detection and measurement of aortic branches from CT and an aorta mask."
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "nibabel>=5.5.0",
+    "numpy>=2.5.4",
+    "pandas>=3.1.1",
+    "scikit-image>=0.26.0",
+    "scipy>=1.18.1",
+    "simpleitk>=2.5.7",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aorta_branch"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "NPY"]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "jupyterlab>=4.6.6",
+    "pytest>=9.2.0",
+    "ruff>=0.17.5",
+]
