@@ -11,7 +11,7 @@ A healthcare hackathon project (placed fourth) being rebuilt as a clean, reprodu
 - **Training subjects 19–23 are byte-identical copies of the 5 evaluation cases** (SHA-256 checked for both CT and mask). They are excluded from training in code, with that reason stated, so the effective training set is **20 subjects**. Once the project is done, revisit whether the duplicate folders are needed at all; if not, delete them.
 - Two acquisition cohorts:
   - Subjects 1–15: uncompressed `.nii`, in-plane 0.625–0.961 mm, slices 0.8 mm, qform and sform both set (code 1). Masks int16, except 10, 11 and 14 (uint8).
-  - Subjects 16–25: `.nii.gz`, 1.5 mm isotropic (likely already resampled), qform code 0 and sform code 2, masks uint8. All 5 evaluation cases come from this cohort. Subject 24 has a slightly oblique direction matrix.
+  - Subjects 16–25: `.nii.gz`, 1.5 mm isotropic (likely already resampled), qform code 0 and sform code 2, masks uint8. All 5 evaluation cases come from this cohort. Subject 24 is tilted about 4.4°, and its sform is rounded to 4 decimals, so it is not exactly orthonormal. SimpleITK refuses it, and SimpleITK's permissive mode misplaces points by up to 52 mm. `io.load_image` therefore falls back to nibabel and snaps the direction to the nearest rotation (at most 0.056 mm shift, recorded per case).
 - All images are int16 with scl_slope 1 and scl_inter 0. Every image grid matches its mask grid exactly.
 - The competition problem statement (`docs/Branchseed Challenge.pdf`) is the source of truth for requirements.
 
@@ -42,6 +42,9 @@ A healthcare hackathon project (placed fourth) being rebuilt as a clean, reprodu
 - Code structure for every phase: importable modules in `src/aorta_branch/` plus one narrated notebook per phase in `notebooks/`, written in a clear, conversational tone. The notebook stays thin: each cell calls named functions from `src/`. All pipeline logic is plain functions independent of any interface, so the notebooks, tests and the Phase 3 dashboard share the same code. A small `tests/` folder checks coordinate handling on synthetic volumes.
 - The finished project will later feed a conversational PDF report, a short article and an explainer video (made separately). Figures are saved as files so the report can reuse them.
 - The challenge PDF is committed in `docs/`. Notebook outputs and derived figures may be committed; the data is de-identified hackathon data.
+- Files with a slightly non-orthonormal direction (rounding) are corrected on load, not excluded (see Data). Clearly non-rotational transforms still raise an error.
+- Preprocessing (Phase 2) is part of the pipeline and runs on every scan, including new scans dropped into the dashboard. Preprocessed files written to disk are only a disposable, gitignored cache (for example `data/processed/`), never the new source data.
+- Phase 3 idea: a scan-quality check before the full render. It stays silent when the scan looks normal. Otherwise it explains the problem in plain language (for example weak contrast, so vessels can't be told from tissue) and asks whether to continue, or blocks for fatal problems. Build it from the Phase 1 metrics, with thresholds set on training cases only.
 
 ## Repository layout
 
@@ -90,7 +93,7 @@ The aim is to characterize how the 20 training scans differ, with measured evide
 
 ### Implementation approach (approved)
 
-Modules `io.py`, `geometry.py`, `intensity.py`, `mask.py` and `plotting.py` in `src/aorta_branch/`, and `notebooks/01_data_analysis.ipynb`, which walks through the three areas and writes a per-case CSV and the figures to `outputs/phase1/`. Python 3.12. Dependencies: SimpleITK, numpy, scipy, scikit-image, matplotlib, pandas, and nibabel (only to read qform and sform separately; SimpleITK stays the source of truth for coordinates). Dev: pytest, ruff, jupyterlab, ipykernel. A 3D library such as plotly is deferred to Phase 3.
+Modules `io.py`, `geometry.py`, `intensity.py`, `mask.py` and `plotting.py` in `src/aorta_branch/`, plus a small `phase1.py` that runs every measurement on every case and caches the tables (added in PR 3 to keep the notebook thin), and `notebooks/01_data_analysis.ipynb`, which walks through the three areas and writes a per-case CSV and the figures to `outputs/phase1/`. Python 3.12. Dependencies: SimpleITK, numpy, scipy, scikit-image, matplotlib, pandas, and nibabel (only to read qform and sform separately; SimpleITK stays the source of truth for coordinates). Dev: pytest, ruff, jupyterlab, ipykernel. A 3D library such as plotly is deferred to Phase 3.
 
 ### PR plan (approved)
 
@@ -103,5 +106,6 @@ Small PRs, one at a time, squash-merged; each next branch starts from the update
 
 ## Next steps
 
-1. Merge PR 1, then build PR 2.
-2. Continue through the PR plan; Phase 2 starts only after the Phase 1 conclusions are reviewed.
+1. PRs 1 and 2 are merged. PR 3 (`phase1/analysis`) is open for review.
+2. PR 4 (`phase1/summary`): outlier table and Phase 2 implications. Discuss the low-contrast, very noisy subjects 18 and 24 (and 16) in the review.
+3. Phase 2 starts only after the Phase 1 conclusions are reviewed.

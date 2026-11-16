@@ -163,3 +163,69 @@ def test_load_case_rejects_mismatched_grid(data_dir):
     sitk.WriteImage(shifted, str(case.mask_path))
     with pytest.raises(ValueError, match="origin"):
         io.load_case(case)
+
+
+# ------------------------------------------------------------------ non-orthonormal transforms
+
+
+def _write_rotated_nifti(path: Path, rotation_ras: np.ndarray, spacing, origin_ras, data):
+    """Write a NIfTI whose only transform is an sform (code 2), like subjects 16-25."""
+    import nibabel as nib
+
+    affine = np.eye(4)
+    affine[:3, :3] = rotation_ras * np.asarray(spacing)
+    affine[:3, 3] = origin_ras
+    nii = nib.Nifti1Image(data, affine)
+    nii.set_sform(affine, code=2)
+    nii.set_qform(None, code=0)
+    nib.save(nii, str(path))
+    return affine
+
+
+def _oblique_rotation(z_degrees: float, y_degrees: float) -> np.ndarray:
+    """Tilt about the z axis and then the y axis, like subject 24's few-degree tilt."""
+    a, b = np.radians(z_degrees), np.radians(y_degrees)
+    rz = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1.0]])
+    ry = np.array([[np.cos(b), 0, np.sin(b)], [0, 1.0, 0], [-np.sin(b), 0, np.cos(b)]])
+    return rz @ ry
+
+
+def test_rounded_oblique_transform_is_loaded_and_corrected(tmp_path):
+    """A rounded oblique sform that SimpleITK rejects still loads, with correct coordinates."""
+    rng = np.random.default_rng(1)
+    data = rng.integers(-1000, 1000, size=(20, 18, 16)).astype(np.int16)
+    # Rounded coarsely enough that SimpleITK rejects it, as it does subject 24.
+    rotation = np.round(_oblique_rotation(3.5, -2.7), 3)
+    affine = _write_rotated_nifti(
+        tmp_path / "oblique.nii.gz", rotation, (1.5, 1.5, 1.5), (100.0, -50.0, 20.0), data
+    )
+
+    image = io.load_image(tmp_path / "oblique.nii.gz")
+
+    # Voxel values unchanged (nibabel [i, j, k] vs SimpleITK [k, j, i]).
+    assert np.array_equal(sitk.GetArrayFromImage(image), data.transpose(2, 1, 0))
+    # Direction is now an exact rotation.
+    direction = np.asarray(image.GetDirection()).reshape(3, 3)
+    assert np.allclose(direction.T @ direction, np.eye(3), atol=1e-12)
+    # Every voxel lands within a tiny distance of where the file puts it (in LPS).
+    idx = np.array([[0, 0, 0], [19, 17, 15], [5, 9, 3]], dtype=float)
+    expected = (np.c_[idx, np.ones(3)] @ affine.T)[:, :3] * np.array([-1, -1, 1])
+    got = io.index_to_physical(image, idx)
+    assert np.abs(got - expected).max() < 0.2
+    # The correction is recorded and is small.
+    assert 0 < io.orthonormalisation_shift_mm(image) < 0.2  # fallback path was used
+
+
+def test_far_from_rotation_is_refused(tmp_path):
+    """A badly sheared transform is a real problem, not rounding: refuse to guess."""
+    data = np.zeros((4, 4, 4), dtype=np.int16)
+    sheared = np.array([[1.0, 0.2, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
+    _write_rotated_nifti(tmp_path / "sheared.nii", sheared, (1, 1, 1), (0, 0, 0), data)
+    with pytest.raises(ValueError, match="nearest rotation"):
+        io.load_nifti_orthonormalised(tmp_path / "sheared.nii")
+
+
+def test_clean_files_are_not_flagged(tmp_path):
+    image = make_image()
+    sitk.WriteImage(image, str(tmp_path / "clean.nii"))
+    assert io.orthonormalisation_shift_mm(io.load_image(tmp_path / "clean.nii")) == 0.0

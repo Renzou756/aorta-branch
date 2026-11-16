@@ -36,6 +36,16 @@ data/
 
 Training subjects 19–23 are exact copies of the five evaluation cases, so the code leaves them out and works with the other 20. The evaluation cases are only used at the very end, to measure accuracy; nothing is tuned on them.
 
+## Phase 1: data analysis
+
+`notebooks/01_data_analysis.ipynb` walks through the 20 training scans: voxel sizes and coverage, coordinate checks, blood brightness and noise, and the quality of the supplied aorta masks. It runs in about a minute:
+
+```bash
+uv run jupyter lab notebooks/01_data_analysis.ipynb
+```
+
+Per-case tables are written to `outputs/phase1/` and figures to `outputs/phase1/figures/`.
+
 ## Layout
 
 | Path | What it holds |
