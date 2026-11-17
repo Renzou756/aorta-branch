@@ -24,6 +24,10 @@ packages = ["src/aorta_branch"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+filterwarnings = [
+    # Inside scikit-image's marching cubes, not our code; harmless with NumPy 2.5.
+    "ignore:Setting the shape on a NumPy array:DeprecationWarning:skimage",
+]
 
 [tool.ruff]
 line-length = 100

@@ -1,6 +1,6 @@
 """Finding, loading and locating the scans.
 
-This module is the single entry point to the data on disk. It does three jobs:
+This module is the single entry point to the data on disk. It does four jobs:
 
 1. **Discovery.** Find each training subject's CT (``origN``) and aorta mask
    (``maskN``) under ``data/train/subjectNNN/``, in either ``.nii`` or ``.nii.gz``.
@@ -9,7 +9,11 @@ This module is the single entry point to the data on disk. It does three jobs:
    also refuses to run if any *other* training file matches an evaluation file.
    Evaluation cases can only be listed with an explicit opt-in, and this module
    never reads their annotations.
-3. **Coordinates.** Convert between voxel indices and physical millimetres using
+3. **Loading.** Read scans with SimpleITK. A file whose stored rotation is very
+   slightly invalid (rounded, so not exactly orthonormal) is read with nibabel
+   instead and its rotation snapped to the nearest true rotation; see
+   :func:`load_image`.
+4. **Coordinates.** Convert between voxel indices and physical millimetres using
    the image's origin, spacing and direction matrix, exactly as SimpleITK does.
 
 Axis-order note: SimpleITK indices and points are ``(x, y, z)``, but
@@ -25,6 +29,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+import nibabel as nib
 import numpy as np
 import SimpleITK as sitk
 
@@ -213,9 +218,94 @@ def check_no_eval_overlap(cases: Iterable[Case], eval_dir: Path | str) -> None:
 # --------------------------------------------------------------------------- loading
 
 
+#: Metadata key set on images whose direction matrix was orthonormalised on load.
+#: Its value is the largest shift that caused, in mm, over the volume's corners.
+ORTHONORMALISED_KEY = "aorta_branch:direction_orthonormalised_max_shift_mm"
+
+#: Refuse to "fix" a direction matrix further than this from a true rotation.
+MAX_DIRECTION_ERROR = 1e-2
+
+# LPS (SimpleITK) <-> RAS (NIfTI / nibabel): flip x and y.
+_LPS_RAS = np.diag([-1.0, -1.0, 1.0])
+
+
 def load_image(path: Path | str) -> sitk.Image:
-    """Read a NIfTI file with SimpleITK, keeping its stored pixel type."""
-    return sitk.ReadImage(str(path))
+    """Read a NIfTI file with SimpleITK, keeping its stored pixel type.
+
+    SimpleITK refuses files whose direction matrix is not exactly orthonormal
+    (a pure rotation). This happens when an oblique scan's transform was stored
+    with rounded numbers, as in training subject 24. SimpleITK's permissive mode
+    reads such files but applies the rotation wrongly (tens of mm off), so it is
+    not used. Instead, :func:`load_nifti_orthonormalised` reads the file with
+    nibabel and replaces the direction with the nearest true rotation. The image
+    gets the :data:`ORTHONORMALISED_KEY` metadata entry recording how far that
+    moved any voxel (well under a voxel for subject 24).
+    """
+    try:
+        return sitk.ReadImage(str(path))
+    except RuntimeError as err:
+        if "orthonormal" not in str(err):
+            raise
+        return load_nifti_orthonormalised(path)
+
+
+def nearest_rotation(matrix: np.ndarray) -> np.ndarray:
+    """The orthonormal matrix closest to ``matrix`` (polar decomposition via SVD)."""
+    u, _, vt = np.linalg.svd(matrix)
+    return u @ vt
+
+
+def load_nifti_orthonormalised(path: Path | str) -> sitk.Image:
+    """Read a 3D NIfTI with nibabel and build a SimpleITK image with an orthonormal direction.
+
+    Uses the transform nibabel selects (sform if set, else qform), converts it
+    from RAS to SimpleITK's LPS, splits it into spacing (column lengths) and
+    direction (unit columns), and snaps the direction to the nearest rotation.
+    Origin and spacing are kept exactly.
+
+    Raises:
+        ValueError: the image is not 3D, or its direction is too far from a
+            rotation (more than :data:`MAX_DIRECTION_ERROR`) to be a rounding issue.
+    """
+    nii = nib.load(str(path))
+    if len(nii.shape) != 3:
+        raise ValueError(f"{path}: expected a 3D image, got shape {nii.shape}")
+
+    slope, inter = nii.header.get_slope_inter()
+    identity_scaling = slope in (None, 1.0) and inter in (None, 0.0)
+    data = nii.dataobj.get_unscaled() if identity_scaling else np.asanyarray(nii.dataobj)
+
+    affine_lps = _LPS_RAS @ nii.affine[:3, :3]
+    origin = _LPS_RAS @ nii.affine[:3, 3]
+    spacing = np.linalg.norm(affine_lps, axis=0)
+    direction_raw = affine_lps / spacing
+    direction = nearest_rotation(direction_raw)
+    error = float(np.abs(direction - direction_raw).max())
+    if error > MAX_DIRECTION_ERROR:
+        raise ValueError(
+            f"{path}: direction matrix is {error:.3g} from the nearest rotation; "
+            "too large to be a rounding issue, refusing to guess."
+        )
+
+    # Largest shift of any volume corner caused by the correction.
+    shape = np.asarray(nii.shape)
+    corners = np.array([[i, j, k] for i in (0, 1) for j in (0, 1) for k in (0, 1)]) * (shape - 1)
+    shift = float(np.abs(corners @ ((direction - direction_raw) * spacing).T).max())
+
+    # nibabel arrays are indexed [i, j, k]; SimpleITK arrays are [k, j, i].
+    image = sitk.GetImageFromArray(np.ascontiguousarray(np.transpose(data, (2, 1, 0))))
+    image.SetSpacing(spacing.tolist())
+    image.SetOrigin(origin.tolist())
+    image.SetDirection(direction.ravel().tolist())
+    image.SetMetaData(ORTHONORMALISED_KEY, f"{shift:.6g}")
+    return image
+
+
+def orthonormalisation_shift_mm(image: sitk.Image) -> float:
+    """How far (mm) :func:`load_image` moved voxels to fix the direction; 0 if untouched."""
+    if image.HasMetaDataKey(ORTHONORMALISED_KEY):
+        return float(image.GetMetaData(ORTHONORMALISED_KEY))
+    return 0.0
 
 
 def load_case(case: Case) -> tuple[sitk.Image, sitk.Image]:
