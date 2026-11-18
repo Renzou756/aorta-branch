@@ -9,11 +9,14 @@ can reuse them without recomputing:
 * ``slice_profiles.csv``: per-slice aorta area/diameter/centre for every case.
 * ``edge_profiles.csv``: median HU vs distance from the mask surface.
 * ``shell_histograms.csv``: HU histogram of the 0-30 mm shell around the aorta.
+
+:func:`flag_cases` then applies a few fixed, explained rules to those numbers to
+point out the cases that need care (figure 6).
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -146,3 +149,127 @@ def summary_columns() -> list[str]:
         "cnr",
         "outside_2to3mm_lumen_frac",
     ]
+
+
+# --------------------------------------------------------------------------- flags (figure 6)
+
+#: Contrast-to-noise below this is a problem. Imaging's rule of thumb (the Rose
+#: criterion) is that an object needs roughly 3-5 times the noise to be seen reliably.
+MIN_CNR = 3.0
+#: Fewer voxels than this across a 2 mm branch means it is barely resolved.
+MIN_VOXELS_ACROSS_BRANCH = 2.0
+#: Less aorta than this (head-to-foot, mm) is too short to hold most branch origins.
+MIN_AORTA_COVERAGE_MM = 100.0
+#: Largest mask piece below this share means a sizeable separate piece, not a speck.
+MIN_LARGEST_PIECE_FRAC = 0.99
+#: Share of voxels at the minimum value above which it is counted as a fill value.
+MIN_FILL_FRACTION = 0.01
+#: Two-piece slices in the upper half at or above this count mean the arch is in view.
+MIN_ARCH_SLICES = 3
+
+#: Flag levels, from least to most serious.
+LEVELS = ("ok", "info", "caution", "problem")
+
+
+@dataclass(frozen=True)
+class Check:
+    """One rule: which metric it reads, when it fires, and how serious that is."""
+
+    name: str
+    column: str
+    level: str  # level when the rule fires; "ok" otherwise
+    fires: Callable[[float], bool]
+    reason: str
+    fmt: str
+
+
+FLAG_CHECKS: tuple[Check, ...] = (
+    Check(
+        "Contrast-to-noise",
+        "cnr",
+        "problem",
+        lambda v: v < MIN_CNR,
+        f"Blood stands less than {MIN_CNR:g}x the noise above tissue.",
+        "{:.1f}",
+    ),
+    Check(
+        "Voxels across 2 mm",
+        "voxels_across_2mm_inplane",
+        "caution",
+        lambda v: v < MIN_VOXELS_ACROSS_BRANCH,
+        "The smallest scored branch is under 2 voxels wide.",
+        "{:.1f}",
+    ),
+    Check(
+        "Aorta covered (mm)",
+        "aorta_z_extent_mm",
+        "caution",
+        lambda v: v < MIN_AORTA_COVERAGE_MM,
+        f"Under {MIN_AORTA_COVERAGE_MM:g} mm of aorta in the mask.",
+        "{:.0f}",
+    ),
+    Check(
+        "Largest mask piece",
+        "mask_largest_piece_frac",
+        "caution",
+        lambda v: v < MIN_LARGEST_PIECE_FRAC,
+        "The mask has a sizeable separate piece.",
+        "{:.1%}",
+    ),
+    Check(
+        "Direction corrected (mm)",
+        "direction_orthonormalised_shift_mm",
+        "caution",
+        lambda v: v > 0,
+        "Rounded rotation corrected on load.",
+        "{:.3f}",
+    ),
+    Check(
+        "Fill value share",
+        "hu_min_fraction",
+        "info",
+        lambda v: v >= MIN_FILL_FRACTION,
+        "Area outside the scanner's field of view is filled with a constant.",
+        "{:.0%}",
+    ),
+    Check(
+        "Arch slices (chest in view)",
+        "split_slices_upper_half",
+        "info",
+        lambda v: v >= MIN_ARCH_SLICES,
+        "The scan includes the chest, where the aortic arch is cut twice.",
+        "{:.0f}",
+    ),
+)
+
+
+def flag_cases(cases: pd.DataFrame, checks: Iterable[Check] = FLAG_CHECKS) -> pd.DataFrame:
+    """Apply each check to each case.
+
+    Returns a long table with one row per (case, check): ``case``, ``group``,
+    ``check``, ``value``, ``display`` (formatted value), ``level`` (one of
+    :data:`LEVELS`) and ``reason`` (filled only when the check fires).
+    """
+    rows = []
+    for _, case in cases.iterrows():
+        for check in checks:
+            value = float(case[check.column])
+            fired = bool(check.fires(value))
+            rows.append(
+                {
+                    "case": case["case"],
+                    "group": case.get("group", ""),
+                    "check": check.name,
+                    "value": value,
+                    "display": check.fmt.format(value),
+                    "level": check.level if fired else "ok",
+                    "reason": check.reason if fired else "",
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def worst_level(flags: pd.DataFrame) -> pd.Series:
+    """The most serious flag level per case."""
+    rank = flags["level"].map(LEVELS.index)
+    return rank.groupby(flags["case"]).max().map(lambda i: LEVELS[i])

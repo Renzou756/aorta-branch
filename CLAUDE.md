@@ -106,6 +106,6 @@ Small PRs, one at a time, squash-merged; each next branch starts from the update
 
 ## Next steps
 
-1. PRs 1 and 2 are merged. PR 3 (`phase1/analysis`) is open for review.
-2. PR 4 (`phase1/summary`): outlier table and Phase 2 implications. Discuss the low-contrast, very noisy subjects 18 and 24 (and 16) in the review.
-3. Phase 2 starts only after the Phase 1 conclusions are reviewed.
+1. PRs 1–3 are merged. PR 4 (`phase1/summary`) is open: figure 6 flag table (fixed, explained rules in `phase1.FLAG_CHECKS`; CNR < 3 is the only "problem" rule) and a closing notebook section giving the evidence and options for each Phase 2 question. By the user's choice, it gives no recommendations.
+2. Review the Phase 1 conclusions with the user, including how to treat the low-contrast, very noisy subjects 16, 18 and 24.
+3. Phase 2 starts only after that review; its first step is deciding the seven preprocessing questions listed at the end of the Phase 1 notebook.

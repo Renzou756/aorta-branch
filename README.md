@@ -46,6 +46,19 @@ uv run jupyter lab notebooks/01_data_analysis.ipynb
 
 Per-case tables are written to `outputs/phase1/` and figures to `outputs/phase1/figures/`.
 
+### Results
+
+- **Two acquisition groups.** 15 scans have 0.8 mm slices (a 2 mm branch is 2–3 voxels wide); 5 are 1.5 mm cubes (1.3 voxels). The held-out evaluation cases are all in the coarse group.
+- **Coordinates are consistent** across all 20 scans. One scan (subject 24) stores a slightly rounded rotation that SimpleITK rejects; it is corrected on load, moving points by at most 0.056 mm.
+- **Coverage.** Most scans cover 120–170 mm of abdominal aorta and cut it flat at both ends. Two include the chest; none reach the iliac split.
+- **Blood brightness varies** from about 250 to 530 HU in well-contrasted scans.
+- **Three scans are hard cases.** Subjects 16, 18 and 24 are very noisy, and in 18 and 24 blood is barely brighter than tissue (contrast-to-noise 0.4–0.8, against 6.5 or more elsewhere).
+- **The supplied masks are clean** and fit the blood well: binary, no holes, no sign of under-segmentation.
+
+![Which cases need care](outputs/phase1/figures/fig6_flags.png)
+
+The notebook ends with the evidence and options for each Phase 2 preprocessing question.
+
 ## Layout
 
 | Path | What it holds |
