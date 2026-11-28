@@ -17,6 +17,7 @@ Main pieces:
 from __future__ import annotations
 
 import math
+from typing import cast
 
 import numpy as np
 import pandas as pd
@@ -62,6 +63,16 @@ def crop_to_mask(
     )
 
 
+def _label(binary: np.ndarray, structure: np.ndarray) -> tuple[np.ndarray, int]:
+    """Connected components: ``ndimage.label`` with its usual ``(labels, count)`` return.
+
+    Without an ``output`` argument scipy always returns this pair; its type hints
+    also allow a bare count, so the result is narrowed here once.
+    """
+    labels, count = cast(tuple[np.ndarray, int], ndimage.label(binary, structure=structure))
+    return labels, count
+
+
 def signed_distance_mm(mask: np.ndarray, spacing: np.ndarray) -> np.ndarray:
     """Distance in mm from each voxel to the mask surface: negative inside, positive outside.
 
@@ -71,8 +82,10 @@ def signed_distance_mm(mask: np.ndarray, spacing: np.ndarray) -> np.ndarray:
     each axis. Returned as float32 to save memory.
     """
     mask = mask.astype(bool)
-    outside = ndimage.distance_transform_edt(~mask, sampling=spacing)
-    inside = ndimage.distance_transform_edt(mask, sampling=spacing)
+    # With the default arguments these return one distance array; scipy's type
+    # hints also allow the other return shapes, hence the casts.
+    outside = cast(np.ndarray, ndimage.distance_transform_edt(~mask, sampling=spacing))
+    inside = cast(np.ndarray, ndimage.distance_transform_edt(mask, sampling=spacing))
     return (outside - inside).astype(np.float32)
 
 
@@ -87,9 +100,9 @@ def mask_summary(mask: np.ndarray, spacing: np.ndarray) -> dict:
     """
     values = np.unique(mask)
     binary = mask > 0
-    labels, n_pieces = ndimage.label(binary, structure=np.ones((3, 3, 3)))
+    labels, n_pieces = _label(binary, np.ones((3, 3, 3)))
     sizes = np.bincount(labels.ravel())[1:] if n_pieces else np.array([0])
-    filled = ndimage.binary_fill_holes(binary)
+    filled = cast(np.ndarray, ndimage.binary_fill_holes(binary))  # never None without output=
     voxel_ml = float(np.prod(spacing)) / 1000.0
     return {
         "mask_values": " ".join(str(v) for v in values[:10]),
@@ -119,7 +132,7 @@ def slice_profile(mask_image: sitk.Image, min_piece_mm2: float = 10.0) -> pd.Dat
     rows = []
     for k in np.flatnonzero(arr.any(axis=(1, 2))):
         sl = arr[k]
-        labels, n = ndimage.label(sl, structure=np.ones((3, 3)))
+        labels, n = _label(sl, np.ones((3, 3)))
         piece_areas = np.bincount(labels.ravel())[1:] * pixel_mm2
         ys, xs = np.nonzero(sl)
         centre = io.index_to_physical(mask_image, [xs.mean(), ys.mean(), k])

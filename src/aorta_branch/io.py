@@ -31,7 +31,9 @@ from pathlib import Path
 
 import nibabel as nib
 import numpy as np
+import numpy.typing as npt
 import SimpleITK as sitk
+from nibabel.arrayproxy import ArrayProxy
 
 #: Default data folder: ``<repo>/data``.
 DEFAULT_DATA_DIR = Path(__file__).resolve().parents[2] / "data"
@@ -249,6 +251,22 @@ def load_image(path: Path | str) -> sitk.Image:
         return load_nifti_orthonormalised(path)
 
 
+def load_nifti(path: Path | str) -> nib.Nifti1Image:
+    """Open a file with nibabel and check that it is NIfTI (``.nii`` / ``.nii.gz``).
+
+    ``nib.load`` accepts many formats and returns a generic image; this narrows it
+    to a NIfTI image, whose header carries the qform, sform and scaling we read.
+    NIfTI-2 files are accepted too (``Nifti2Image`` is a subclass).
+
+    Raises:
+        TypeError: the file is readable by nibabel but is not NIfTI.
+    """
+    image = nib.load(str(path))
+    if not isinstance(image, nib.Nifti1Image):
+        raise TypeError(f"{path}: expected a NIfTI image, got {type(image).__name__}")
+    return image
+
+
 def nearest_rotation(matrix: np.ndarray) -> np.ndarray:
     """The orthonormal matrix closest to ``matrix`` (polar decomposition via SVD)."""
     u, _, vt = np.linalg.svd(matrix)
@@ -267,14 +285,21 @@ def load_nifti_orthonormalised(path: Path | str) -> sitk.Image:
         ValueError: the image is not 3D, or its direction is too far from a
             rotation (more than :data:`MAX_DIRECTION_ERROR`) to be a rounding issue.
     """
-    nii = nib.load(str(path))
+    nii = load_nifti(path)
     if len(nii.shape) != 3:
         raise ValueError(f"{path}: expected a 3D image, got shape {nii.shape}")
 
     slope, inter = nii.header.get_slope_inter()
     identity_scaling = slope in (None, 1.0) and inter in (None, 0.0)
-    data = nii.dataobj.get_unscaled() if identity_scaling else np.asanyarray(nii.dataobj)
+    # A file on disk is read through an ArrayProxy; with identity scaling, read the
+    # stored values unconverted so the pixel type is kept.
+    if identity_scaling and isinstance(nii.dataobj, ArrayProxy):
+        data = nii.dataobj.get_unscaled()
+    else:
+        data = np.asanyarray(nii.dataobj)
 
+    if nii.affine is None:
+        raise ValueError(f"{path}: NIfTI file has no spatial transform")
     affine_lps = _LPS_RAS @ nii.affine[:3, :3]
     origin = _LPS_RAS @ nii.affine[:3, 3]
     spacing = np.linalg.norm(affine_lps, axis=0)
@@ -349,7 +374,7 @@ def _affine_parts(image: sitk.Image) -> tuple[np.ndarray, np.ndarray]:
     return direction * spacing, origin
 
 
-def index_to_physical(image: sitk.Image, index_xyz: np.ndarray) -> np.ndarray:
+def index_to_physical(image: sitk.Image, index_xyz: npt.ArrayLike) -> np.ndarray:
     """Convert continuous voxel indices ``(x, y, z)`` to physical points in mm.
 
     Accepts a single index of shape ``(3,)`` or many of shape ``(N, 3)``. Matches
@@ -360,7 +385,7 @@ def index_to_physical(image: sitk.Image, index_xyz: np.ndarray) -> np.ndarray:
     return index @ m.T + origin
 
 
-def physical_to_index(image: sitk.Image, point_mm: np.ndarray) -> np.ndarray:
+def physical_to_index(image: sitk.Image, point_mm: npt.ArrayLike) -> np.ndarray:
     """Convert physical points in mm to continuous voxel indices ``(x, y, z)``.
 
     The exact inverse of :func:`index_to_physical`. Round the result to get the

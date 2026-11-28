@@ -67,10 +67,12 @@ def noise_estimate(
     taking the median ignores windows that straddle an edge. No hand-drawn
     region is needed, so it is the same procedure for every case.
     """
-    size = [max(3, 2 * math.floor(window_mm / s / 2) + 1) for s in spacing]
+    size = tuple(max(3, 2 * math.floor(window_mm / s / 2) + 1) for s in spacing)
     img = image.astype(np.float32)
-    mean = ndimage.uniform_filter(img, size)
-    mean_sq = ndimage.uniform_filter(img * img, size)
+    # scipy accepts one size per axis ("int or sequence of ints" in its docs), but
+    # it ships no type hints, so pyright infers ``int`` from the default ``size=3``.
+    mean = ndimage.uniform_filter(img, size)  # pyright: ignore[reportArgumentType]
+    mean_sq = ndimage.uniform_filter(img * img, size)  # pyright: ignore[reportArgumentType]
     local_sd = np.sqrt(np.clip(mean_sq - mean * mean, 0, None))
     lo, hi = SOFT_TISSUE_HU
     sel = (signed_distance > 0) & (mean >= lo) & (mean <= hi)

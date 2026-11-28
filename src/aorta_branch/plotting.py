@@ -13,13 +13,15 @@ superior at the top.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Hashable, Iterable
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import SimpleITK as sitk
+from matplotlib.axes import Axes
+from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 
 from aorta_branch import io
@@ -32,11 +34,12 @@ CT_WINDOW_HU = (-150, 450)  # soft-tissue/contrast window for CT angiography
 MASK_COLOUR = "#00e676"
 
 
-def _colour(group: str) -> str:
-    return GROUP_COLOURS.get(group, "grey")
+def _colour(group: Hashable) -> str:
+    """Colour of a resolution group (pandas hands group keys over as ``Hashable``)."""
+    return GROUP_COLOURS.get(str(group), "grey")
 
 
-def _group_legend(ax: plt.Axes, **kwargs) -> None:
+def _group_legend(ax: Axes, **kwargs) -> None:
     handles = [Line2D([], [], color=c, lw=6, label=g) for g, c in GROUP_COLOURS.items()]
     ax.legend(handles=handles, frameon=False, **kwargs)
 
@@ -46,7 +49,7 @@ def _short(case: str) -> str:
     return case.removeprefix("subject").removeprefix("0")
 
 
-def save(fig: plt.Figure, save_to: Path | str | None) -> plt.Figure:
+def save(fig: Figure, save_to: Path | str | None) -> Figure:
     if save_to is not None:
         save_to = Path(save_to)
         save_to.parent.mkdir(parents=True, exist_ok=True)
@@ -57,7 +60,7 @@ def save(fig: plt.Figure, save_to: Path | str | None) -> plt.Figure:
 # --------------------------------------------------------------------------- Area 1
 
 
-def plot_spacing(cases: pd.DataFrame, save_to: Path | str | None = None) -> plt.Figure:
+def plot_spacing(cases: pd.DataFrame, save_to: Path | str | None = None) -> Figure:
     """Figure 1: voxel spacing per case, and how many voxels span a 2 mm branch."""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.5), width_ratios=[1, 1.6])
 
@@ -97,7 +100,7 @@ def plot_spacing(cases: pd.DataFrame, save_to: Path | str | None = None) -> plt.
     return save(fig, save_to)
 
 
-def plot_coverage(cases: pd.DataFrame, save_to: Path | str | None = None) -> plt.Figure:
+def plot_coverage(cases: pd.DataFrame, save_to: Path | str | None = None) -> Figure:
     """Figure 2: head-to-foot length of aorta in each mask, with end markers."""
     d = cases.sort_values("aorta_z_extent_mm")
     fig, ax = plt.subplots(figsize=(10, 6))
@@ -113,7 +116,7 @@ def plot_coverage(cases: pd.DataFrame, save_to: Path | str | None = None) -> plt
             tags.append("two pieces near top (aortic arch)")
         if r.split_slices_lower_half >= 3:
             tags.append("two pieces near bottom (iliac split)")
-        ax.text(r.aorta_z_extent_mm + 3, yi, ", ".join(tags), va="center", fontsize=8)
+        ax.text(r.aorta_z_extent_mm + 3, float(yi), ", ".join(tags), va="center", fontsize=8)
     ax.set_yticks(y, [_short(c) for c in d.case])
     ax.set(
         xlabel="Aorta covered by the mask, head-to-foot (mm)",
@@ -129,7 +132,7 @@ def plot_coverage(cases: pd.DataFrame, save_to: Path | str | None = None) -> plt
 # --------------------------------------------------------------------------- Area 2
 
 
-def plot_lumen_hu(cases: pd.DataFrame, save_to: Path | str | None = None) -> plt.Figure:
+def plot_lumen_hu(cases: pd.DataFrame, save_to: Path | str | None = None) -> Figure:
     """Figure 3: blood brightness per case (box = 25-75 %, whiskers = 5-95 %)."""
     d = cases.sort_values("lumen_median_hu")
     stats = [
@@ -160,7 +163,7 @@ def plot_lumen_hu(cases: pd.DataFrame, save_to: Path | str | None = None) -> plt
     return save(fig, save_to)
 
 
-def plot_noise(cases: pd.DataFrame, save_to: Path | str | None = None) -> plt.Figure:
+def plot_noise(cases: pd.DataFrame, save_to: Path | str | None = None) -> Figure:
     """Noise and contrast-to-noise ratio per case."""
     d = cases.sort_values("cnr")
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
@@ -180,7 +183,7 @@ def plot_noise(cases: pd.DataFrame, save_to: Path | str | None = None) -> plt.Fi
 
 def plot_peri_aortic_hu(
     hists: pd.DataFrame, cases: pd.DataFrame, save_to: Path | str | None = None
-) -> plt.Figure:
+) -> Figure:
     """HU distribution of the 0-30 mm shell around the aorta, one line per case."""
     fig, ax = plt.subplots(figsize=(10, 4.5))
     groups = cases.set_index("case").group
@@ -214,7 +217,7 @@ def plot_peri_aortic_hu(
 
 def plot_diameter_profiles(
     profiles: pd.DataFrame, cases: pd.DataFrame, save_to: Path | str | None = None
-) -> plt.Figure:
+) -> Figure:
     """Equivalent diameter of the mask along the aorta, from its superior end down."""
     groups = cases.set_index("case").group
     fig, ax = plt.subplots(figsize=(10, 4.5))
@@ -233,7 +236,7 @@ def plot_diameter_profiles(
 
 def plot_edge_profiles(
     edges: pd.DataFrame, cases: pd.DataFrame, save_to: Path | str | None = None
-) -> plt.Figure:
+) -> Figure:
     """Figure 4: HU against distance from the mask surface, raw and normalised."""
     c = cases.set_index("case")
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.5))
@@ -262,7 +265,7 @@ def plot_edge_profiles(
             0.02,
             0.03,
             "Low-contrast cases (CNR < 3: "
-            + ", ".join(_short(x) for x in low)
+            + ", ".join(_short(str(x)) for x in low)
             + ")\ndivide by a tiny blood-tissue gap and can run off the bottom.",
             transform=ax2.transAxes,
             fontsize=7,
@@ -310,7 +313,7 @@ def _show(ax, plane, outline, extent, origin, title):
 
 def plot_case_views(
     image: sitk.Image, mask: sitk.Image, title: str, save_to: Path | str | None = None
-) -> plt.Figure:
+) -> Figure:
     """Figure 5 (per case): axial, coronal and sagittal slices through the aorta, mask outlined."""
     arr, msk, (sz, sy, sx) = _display_arrays(image, mask)
     zs, ys, xs = np.nonzero(msk)
@@ -348,7 +351,7 @@ def plot_contact_sheet(
     items: list[tuple[str, np.ndarray, np.ndarray, tuple]],
     ncols: int = 5,
     save_to: Path | str | None = None,
-) -> plt.Figure:
+) -> Figure:
     """Figure 5 (overview): coronal slab MIPs of every case in one grid."""
     nrows = int(np.ceil(len(items) / ncols))
     fig, axes = plt.subplots(nrows, ncols, figsize=(3.2 * ncols, 3.6 * nrows))
@@ -362,7 +365,7 @@ def plot_contact_sheet(
     return save(fig, save_to)
 
 
-def make_gallery(cases: Iterable[io.Case], out_dir: Path | str, show: bool = False) -> plt.Figure:
+def make_gallery(cases: Iterable[io.Case], out_dir: Path | str, show: bool = False) -> Figure:
     """Write one three-view PNG per case into ``out_dir/gallery`` and return the contact sheet."""
     out_dir = Path(out_dir)
     items = []
@@ -385,7 +388,7 @@ LEVEL_COLOURS = {
 }
 
 
-def plot_flag_table(flags: pd.DataFrame, save_to: Path | str | None = None) -> plt.Figure:
+def plot_flag_table(flags: pd.DataFrame, save_to: Path | str | None = None) -> Figure:
     """Figure 6: one row per case, one column per check, cells coloured by flag level.
 
     ``flags`` is the long table from :func:`aorta_branch.phase1.flag_cases`.
@@ -399,7 +402,7 @@ def plot_flag_table(flags: pd.DataFrame, save_to: Path | str | None = None) -> p
     cases = list(dict.fromkeys(flags["case"]))
     level = flags.pivot(index="case", columns="check", values="level").loc[cases, checks]
     text = flags.pivot(index="case", columns="check", values="display").loc[cases, checks]
-    groups = flags.drop_duplicates("case").set_index("case")["group"]
+    groups = flags.drop_duplicates("case").set_index("case")["group"].to_dict()
 
     codes = level.apply(lambda col: col.map(LEVELS.index)).to_numpy()
     cmap = ListedColormap([LEVEL_COLOURS[lv] for lv in LEVELS])
