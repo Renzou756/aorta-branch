@@ -311,12 +311,6 @@ def test_denoise_none_is_exact_identity():
     assert io.grid_mismatches(out, image) == [] and resolved == {}
 
 
-def test_unimplemented_denoiser_fails_clearly():
-    image, _, _, _ = aorta_scene()
-    with pytest.raises(NotImplementedError, match="not implemented yet"):
-        preprocess.denoise(image, 20.0, "gaussian", {})
-
-
 # --------------------------------------------------------------------------- files and cache
 
 

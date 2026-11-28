@@ -86,3 +86,16 @@ def test_hash_changes_when_a_value_changes():
     before = config.config_from_dict(data).hash
     data["crop"]["margin_mm"] = 30.0
     assert config.config_from_dict(data).hash != before
+
+
+def test_denoise_params_for_an_unknown_method_are_rejected():
+    data = default_dict()
+    data["denoise"]["params"]["median"] = {"radius_mm": 1.0}
+    with pytest.raises(config.ConfigError, match="unknown methods"):
+        config.config_from_dict(data)
+
+
+def test_denoise_params_are_read_only():
+    cfg = config.load_config()
+    with pytest.raises(TypeError):
+        cfg.denoise.params["gaussian"]["sigma_mm"] = 2.0  # type: ignore[index]

@@ -251,11 +251,22 @@ def _choice(value: Any, allowed: tuple) -> Any:
 
 
 def _params(value: Any) -> Mapping[str, Any]:
+    """Denoising settings keyed by method name, e.g. ``{"gaussian": {"sigma_mm": 0.75}}``.
+
+    Each method's own keys are checked by that method when it runs.
+    """
     if value is None:
         value = {}
     if not isinstance(value, Mapping):
         raise ConfigError(f"denoise params: expected a mapping, got {value!r}")
-    return MappingProxyType(json.loads(json.dumps(value)))  # deep copy, JSON-safe
+    unknown = sorted(set(value) - set(DENOISE_METHODS))
+    if unknown:
+        raise ConfigError(f"denoise params: unknown methods {unknown}")
+    for method, settings in value.items():
+        if not isinstance(settings, Mapping):
+            raise ConfigError(f"denoise params: {method}: expected a mapping, got {settings!r}")
+    copied = json.loads(json.dumps(value))  # deep copy, JSON-safe
+    return MappingProxyType({m: MappingProxyType(p) for m, p in copied.items()})
 
 
 def _plain(obj: Any) -> Any:

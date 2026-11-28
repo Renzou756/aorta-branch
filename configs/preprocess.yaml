@@ -28,8 +28,24 @@ levels:
   cutoff_fraction: 0.5       # cutoff_hu = tissue + fraction * (blood - tissue)
 
 denoise:
+  # Chosen by the user from side-by-side figures at the end of Phase 2 PR 3.
   method: none               # none | gaussian | bilateral | anisotropic_diffusion | nl_means
-  params: {}                 # method-specific, in mm or in multiples of noise SD
+  # Settings for each method (only the chosen one is used). Distances are in mm;
+  # intensity settings ("_k") are multiples of the patient's measured noise SD.
+  # These are starting values for the visual comparison, not tuned.
+  params:
+    gaussian:
+      sigma_mm: 0.75         # width of the blur
+    bilateral:
+      domain_sigma_mm: 1.0   # how far it reaches
+      range_sigma_k: 2.0     # values within ~2 noise SD of each other are averaged
+    anisotropic_diffusion:
+      sigma_mm: 1.0          # reach in flat regions (exact along the finest axis)
+      conductance: 1.0       # edge strength that stops the flow, relative to the mean gradient
+    nl_means:
+      patch_mm: 3.0          # width of the patches that are compared
+      search_mm: 4.5         # how far to look for similar patches
+      h_k: 0.8               # filter strength (scikit-image suggests about 0.8 x noise SD)
 
 resample:
   spacing_mm: 0.75           # isotropic output grid

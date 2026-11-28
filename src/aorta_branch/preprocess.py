@@ -17,8 +17,8 @@ scan. Spec and reasons: ``docs/phase2_plan.md``.
 5. **Measure** (:func:`aorta_branch.intensity.measure_levels`): blood level,
    tissue level, noise, CNR and the cutoff, on the cropped original grid and
    before denoising. The cutoff is only recorded; Phase 3 applies it.
-6. **Denoise** (:func:`denoise`): a registry of methods. Only ``none`` exists
-   until Phase 2 PR 2.
+6. **Denoise** (:func:`aorta_branch.denoise.denoise`): one of a registry of
+   methods, with settings in mm and in multiples of the measured noise.
 7. **Resample** (:func:`resample_isotropic`) to an axis-aligned grid with
    0.75 mm cubic voxels covering the cropped region's physical extent. This also
    removes any tilt (subject 24's 4.4 degrees).
@@ -39,7 +39,7 @@ import hashlib
 import json
 import shutil
 import tempfile
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -51,6 +51,8 @@ from scipy import ndimage
 from aorta_branch import intensity, io
 from aorta_branch import mask as mask_ops
 from aorta_branch.config import PreprocessConfig, config_hash
+from aorta_branch.denoise import DENOISERS as DENOISERS  # re-exported
+from aorta_branch.denoise import denoise as denoise  # re-exported
 
 #: Default cache folder: ``<repo>/data/processed`` (gitignored, disposable).
 DEFAULT_CACHE_DIR = io.DEFAULT_DATA_DIR / "processed"
@@ -311,35 +313,8 @@ def _physical_extent(image: sitk.Image) -> tuple[np.ndarray, np.ndarray]:
 
 # --------------------------------------------------------------------------- step 6
 
-#: A denoiser: ``(image, noise_sd_hu, params) -> (image, resolved_params)``.
-#: It must keep the image's size, spacing, origin and direction, take spatial
-#: settings in mm, and scale intensity settings by ``noise_sd_hu``.
-Denoiser = Callable[[sitk.Image, float, Mapping[str, Any]], tuple[sitk.Image, dict]]
-
-
-def _denoise_none(
-    image: sitk.Image, noise_sd_hu: float, params: Mapping[str, Any]
-) -> tuple[sitk.Image, dict]:
-    """No denoising: the image is returned unchanged."""
-    if params:
-        raise ValueError(f"Denoising method 'none' takes no parameters, got {dict(params)}")
-    return image, {}
-
-
-#: Registered denoising methods, by config name. Phase 2 PR 2 adds the others.
-DENOISERS: dict[str, Denoiser] = {"none": _denoise_none}
-
-
-def denoise(
-    image: sitk.Image, noise_sd_hu: float, method: str, params: Mapping[str, Any]
-) -> tuple[sitk.Image, dict]:
-    """Run the named denoising method; returns the image and its resolved parameters."""
-    if method not in DENOISERS:
-        raise NotImplementedError(
-            f"Denoising method {method!r} is not implemented yet; available: {sorted(DENOISERS)}"
-        )
-    return DENOISERS[method](image, noise_sd_hu, params)
-
+# Denoising lives in aorta_branch.denoise; ``denoise`` and ``DENOISERS`` are
+# re-exported here for convenience.
 
 # --------------------------------------------------------------------------- step 7
 
@@ -479,8 +454,9 @@ def prepare(
     )
 
     # 6. Denoise, on the original grid.
+    method = cfg.denoise.method
     denoised, resolved = denoise(
-        clean, levels["noise_sd_hu"], cfg.denoise.method, cfg.denoise.params
+        clean, levels["noise_sd_hu"], method, cfg.denoise.params.get(method, {})
     )
 
     # 7. Resample.
