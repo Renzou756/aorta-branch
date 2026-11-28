@@ -49,6 +49,8 @@ python-dateutil==4.0.0
     # via
     #   matplotlib
     #   pandas
+pyyaml==6.0.3
+    # via aorta-branch
 scikit-image==0.26.0
     # via aorta-branch
 scipy==1.18.1

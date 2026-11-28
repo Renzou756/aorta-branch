@@ -9,3 +9,6 @@ __pycache__/
 .ruff_cache/
 .ipynb_checkpoints/
 .coverage
+
+# Handoff notes for the thinking chat: local only, never committed
+*handoff*.md

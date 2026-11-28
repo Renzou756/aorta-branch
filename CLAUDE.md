@@ -66,7 +66,7 @@ GitHub Actions (`.github/workflows/ci.yml`, spec in `docs/ci_plan.md`) checks ev
 - Synthetic test volumes come from `tests/phantoms.py`.
 - No scans in the repo; figures are fine.
 
-## Phase 1 – data analysis (current phase, setup and PR plan approved)
+## Phase 1 – data analysis (complete: PRs 1–4 merged and reviewed)
 
 The aim is to characterize how the 20 training scans differ, with measured evidence and clear figures that justify the Phase 2 preprocessing decisions. Phase 1 makes no preprocessing decisions itself.
 
@@ -116,6 +116,7 @@ Small PRs, one at a time, squash-merged; each next branch starts from the update
 
 ## Next steps
 
-1. PRs 1–3 are merged. PR 4 (`phase1/summary`) is open: figure 6 flag table (fixed, explained rules in `phase1.FLAG_CHECKS`; CNR < 3 is the only "problem" rule) and a closing notebook section giving the evidence and options for each Phase 2 question. By the user's choice, it gives no recommendations.
-2. Review the Phase 1 conclusions with the user, including how to treat the low-contrast, very noisy subjects 16, 18 and 24.
-3. Phase 2 starts only after that review; its first step is deciding the seven preprocessing questions listed at the end of the Phase 1 notebook.
+1. Phase 1 is complete: PRs 1–4 are merged. PR 4 added the figure 6 flag table (fixed, explained rules in `phase1.FLAG_CHECKS`; CNR < 3 is the only "problem" rule) and a closing notebook section giving the evidence and options for each Phase 2 question, with no recommendations by the user's choice.
+2. CI is in place and fully green (PRs 5 and 6 merged; pyright has 0 errors). The repo is public. `main` is protected by the "Protect main" ruleset: PRs only, squash merge, one approval, and all seven checks required (`checks`, both `test`, three `install`, `typecheck`). Repository admins (the user) may bypass it when merging a PR, since GitHub does not let authors approve their own PRs.
+3. Phase 1 has been reviewed, and the seven preprocessing questions are decided. **Phase 2 (preprocessing) is under way**, following the locked spec in `docs/phase2_plan.md` (decisions, pipeline, config, tests and the four-PR plan). Read it before any Phase 2 work.
+4. Phase 2 PR 1 (`phase2/preprocess-core`): config loader, `preprocess.py` pipeline and cache, tests. Agreed details: PyYAML is added as a runtime dependency; the "levels match Phase 1" check is an exact test on the raw (uncleaned) inputs for all 20 cases, plus an information-only report of how much the mask clean-up moves each case's levels; the Phase 2 handoff note stays local (the `*handoff*.md` ignore rule).
