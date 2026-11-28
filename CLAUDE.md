@@ -56,6 +56,16 @@ Claude Code does not see the chat project's files, so everything it needs lives 
 - `data/` is listed in `.gitignore`. The raw scan, mask and annotation files are never committed or pushed to GitHub. Derived figures and notebook outputs are fine.
 - `src/aorta_branch/`, `notebooks/`, `tests/`: code, as described under Decisions.
 
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`, spec in `docs/ci_plan.md`) checks every PR for breakage. It is not an evaluation and uses synthetic data only.
+
+- CI must pass before a PR is ready for review; fix failures before asking for review.
+- Never merge.
+- Every PR description reports the local result of `uv run pytest -m realdata`, or "N/A: no pipeline change".
+- Synthetic test volumes come from `tests/phantoms.py`.
+- No scans in the repo; figures are fine.
+
 ## Phase 1 – data analysis (current phase, setup and PR plan approved)
 
 The aim is to characterize how the 20 training scans differ, with measured evidence and clear figures that justify the Phase 2 preprocessing decisions. Phase 1 makes no preprocessing decisions itself.

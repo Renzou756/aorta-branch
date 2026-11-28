@@ -1,0 +1,162 @@
+# Continuous integration: did this change break something that used to work?
+#
+# This is not an evaluation. It runs on synthetic data only, never on patient
+# scans, and measures no accuracy. Spec: docs/ci_plan.md.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Lowest and newest Python allowed by requires-python (>=3.12,<3.14).
+  PYTHON_LOWEST: "3.12"
+  PYTHON_NEWEST: "3.13"
+  # The exact command that created requirements.txt (also written at its top).
+  EXPORT_CMD: uv export --locked --format requirements-txt --no-dev --no-hashes --output-file requirements.txt
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install (locked)
+        run: uv sync --locked
+      - name: Ruff lint
+        run: uv run --locked ruff check .
+      - name: Ruff format
+        run: uv run --locked ruff format --check .
+      - name: Scan guard (no medical images, no file over 5 MB)
+        run: uv run --locked python scripts/check_repo.py scans
+      - name: Rule checks (no hard-coded case IDs in src/)
+        run: uv run --locked python scripts/check_repo.py rules
+      - name: Notebooks executed top to bottom without errors
+        run: uv run --locked python scripts/check_repo.py notebooks
+      - name: requirements.txt matches uv.lock
+        run: |
+          $EXPORT_CMD > /dev/null
+          if ! git diff --exit-code requirements.txt; then
+            echo "::error::requirements.txt is out of date with uv.lock. Fix it with: $EXPORT_CMD"
+            exit 1
+          fi
+
+  test:
+    name: test (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: ${{ matrix.python }}
+      - name: Install (locked)
+        run: uv sync --locked
+      - name: Tests on synthetic data (realdata tests deselected)
+        run: |
+          set -o pipefail
+          uv run --locked pytest -m "not realdata" --strict-markers \
+            --cov=aorta_branch --cov-report=term | tee pytest.log
+      - name: Job summary
+        if: always()
+        run: |
+          deselected=$(grep -oE '[0-9]+ deselected' pytest.log | tail -1 | grep -oE '[0-9]+' || echo 0)
+          {
+            echo "## Tests on Python ${{ matrix.python }} (synthetic data only)"
+            echo
+            echo "**${deselected} \`realdata\` test(s) deselected: they did not run here.** Run them locally with \`uv run pytest -m realdata\`."
+            echo
+            echo "### Coverage"
+            echo
+            uv run --locked coverage report --format=markdown || echo "No coverage data."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  typecheck:
+    # Reports type errors but is not a required check, so it does not block merges.
+    name: typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: ${{ env.PYTHON_NEWEST }}
+      - name: Install (locked)
+        run: uv sync --locked
+      - name: Pyright (basic)
+        run: uv run --locked pyright src/
+
+  install:
+    # A judge on a fresh machine: plain pip, no uv, the README's setup command.
+    name: install (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    env:
+      # Must match the setup command in README.md exactly (checked below).
+      SETUP_CMD: python -m pip install -r requirements.txt
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_LOWEST }}
+      - name: README still shows this setup command
+        run: |
+          if ! grep -qF "$SETUP_CMD" README.md; then
+            echo "::error::README.md no longer contains the setup command: $SETUP_CMD"
+            exit 1
+          fi
+      - name: Fresh virtual environment
+        run: |
+          python -m venv "$RUNNER_TEMP/judge-venv"
+          if [ "$RUNNER_OS" = "Windows" ]; then bin="$RUNNER_TEMP/judge-venv/Scripts"; else bin="$RUNNER_TEMP/judge-venv/bin"; fi
+          echo "$bin" >> "$GITHUB_PATH"
+      - name: README setup command
+        run: |
+          which python
+          $SETUP_CMD
+      - name: Smoke test
+        if: runner.os != 'Linux'
+        run: |
+          python -c "import aorta_branch, aorta_branch.io, aorta_branch.phase1, aorta_branch.plotting; print('aorta_branch', aorta_branch.__version__)"
+          if [ -f run.py ]; then python run.py --help; fi
+      - name: Smoke test with networking disabled (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo unshare -n -- sudo -u "$USER" env "PATH=$PATH" "MPLBACKEND=$MPLBACKEND" "HOME=$HOME" bash -euo pipefail -c '
+            # Prove the network is really off: any outside connection must fail.
+            if python -c "import socket; socket.create_connection((\"1.1.1.1\", 443), timeout=5)" 2>/dev/null; then
+              echo "::error::Network is still reachable inside the no-network sandbox"
+              exit 1
+            fi
+            echo "Network is off."
+            python -c "import aorta_branch, aorta_branch.io, aorta_branch.phase1, aorta_branch.plotting; print(\"aorta_branch\", aorta_branch.__version__)"
+            if [ -f run.py ]; then python run.py --help; fi
+          '

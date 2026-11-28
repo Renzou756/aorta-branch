@@ -23,11 +23,22 @@ packages = ["src/aorta_branch"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+addopts = "-ra --strict-markers"
+markers = [
+    "realdata: needs the real scans in data/ (or outputs/phase1/); run locally, never in CI",
+]
 filterwarnings = [
     # Inside scikit-image's marching cubes, not our code; harmless with NumPy 2.5.
     "ignore:Setting the shape on a NumPy array:DeprecationWarning:skimage",
 ]
+
+[tool.pyright]
+# Reports in CI but does not block merges (see docs/ci_plan.md).
+include = ["src"]
+typeCheckingMode = "basic"
+pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"
 
 [tool.ruff]
 line-length = 100
@@ -40,6 +51,9 @@ select = ["E", "F", "W", "I", "B", "UP", "NPY"]
 dev = [
     "ipykernel>=7.4.0",
     "jupyterlab>=4.6.6",
+    "pre-commit>=4.7.0",
+    "pyright>=1.1.414",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.5",
 ]

@@ -42,7 +42,8 @@ def _group_legend(ax: plt.Axes, **kwargs) -> None:
 
 
 def _short(case: str) -> str:
-    return case.replace("subject0", "").replace("subject", "")
+    """Short axis label: the case name without the ``subject`` prefix and its first zero."""
+    return case.removeprefix("subject").removeprefix("0")
 
 
 def save(fig: plt.Figure, save_to: Path | str | None) -> plt.Figure:
