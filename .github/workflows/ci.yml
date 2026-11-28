@@ -128,7 +128,11 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_LOWEST }}
       - name: README still shows this setup command
-        run: grep -qF "$SETUP_CMD" README.md || { echo "::error::README.md no longer contains: $SETUP_CMD"; exit 1; }
+        run: |
+          if ! grep -qF "$SETUP_CMD" README.md; then
+            echo "::error::README.md no longer contains the setup command: $SETUP_CMD"
+            exit 1
+          fi
       - name: Fresh virtual environment
         run: |
           python -m venv "$RUNNER_TEMP/judge-venv"
