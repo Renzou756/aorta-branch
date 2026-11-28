@@ -19,6 +19,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 import pandas as pd
 import SimpleITK as sitk
@@ -251,7 +252,7 @@ def flag_cases(cases: pd.DataFrame, checks: Iterable[Check] = FLAG_CHECKS) -> pd
     :data:`LEVELS`) and ``reason`` (filled only when the check fires).
     """
     rows = []
-    for _, case in cases.iterrows():
+    for case in cases.to_dict("records"):
         for check in checks:
             value = float(case[check.column])
             fired = bool(check.fires(value))
@@ -272,4 +273,6 @@ def flag_cases(cases: pd.DataFrame, checks: Iterable[Check] = FLAG_CHECKS) -> pd
 def worst_level(flags: pd.DataFrame) -> pd.Series:
     """The most serious flag level per case."""
     rank = flags["level"].map(LEVELS.index)
-    return rank.groupby(flags["case"]).max().map(lambda i: LEVELS[i])
+    # Grouping a Series by another Series gives a Series (pandas' hints allow a DataFrame).
+    worst = cast(pd.Series, rank.groupby(flags["case"]).max())
+    return worst.map(lambda i: LEVELS[i])

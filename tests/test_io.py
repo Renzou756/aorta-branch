@@ -240,3 +240,15 @@ def test_clean_files_are_not_flagged(tmp_path):
     image = make_image()
     sitk.WriteImage(image, str(tmp_path / "clean.nii"))
     assert io.orthonormalisation_shift_mm(io.load_image(tmp_path / "clean.nii")) == 0.0
+
+
+def test_load_nifti_accepts_nifti_and_refuses_other_formats(tmp_path):
+    import nibabel as nib
+
+    data = np.zeros((4, 3, 2), dtype=np.float32)
+    nib.save(nib.Nifti1Image(data, np.eye(4)), str(tmp_path / "ok.nii.gz"))
+    assert io.load_nifti(tmp_path / "ok.nii.gz").shape == (4, 3, 2)
+
+    nib.save(nib.MGHImage(data, np.eye(4)), str(tmp_path / "other.mgz"))
+    with pytest.raises(TypeError, match="expected a NIfTI image"):
+        io.load_nifti(tmp_path / "other.mgz")
