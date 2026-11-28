@@ -372,3 +372,63 @@ def make_gallery(cases: Iterable[io.Case], out_dir: Path | str, show: bool = Fal
             plt.close(fig)
         items.append((_short(case.name), *coronal_slab_mip(image, mask)))
     return plot_contact_sheet(items, save_to=out_dir / "fig5_contact_sheet.png")
+
+
+# --------------------------------------------------------------------------- summary (figure 6)
+
+LEVEL_COLOURS = {
+    "ok": "#f4f6f8",
+    "info": "#d6e4f0",
+    "caution": "#ffd98a",
+    "problem": "#f28b82",
+}
+
+
+def plot_flag_table(flags: pd.DataFrame, save_to: Path | str | None = None) -> plt.Figure:
+    """Figure 6: one row per case, one column per check, cells coloured by flag level.
+
+    ``flags`` is the long table from :func:`aorta_branch.phase1.flag_cases`.
+    """
+    from matplotlib.colors import ListedColormap
+    from matplotlib.patches import Patch
+
+    from aorta_branch.phase1 import LEVELS
+
+    checks = list(dict.fromkeys(flags["check"]))
+    cases = list(dict.fromkeys(flags["case"]))
+    level = flags.pivot(index="case", columns="check", values="level").loc[cases, checks]
+    text = flags.pivot(index="case", columns="check", values="display").loc[cases, checks]
+    groups = flags.drop_duplicates("case").set_index("case")["group"]
+
+    codes = level.apply(lambda col: col.map(LEVELS.index)).to_numpy()
+    cmap = ListedColormap([LEVEL_COLOURS[lv] for lv in LEVELS])
+
+    fig, ax = plt.subplots(figsize=(1.45 * len(checks) + 2.5, 0.36 * len(cases) + 1.8))
+    ax.imshow(codes, cmap=cmap, vmin=0, vmax=len(LEVELS) - 1, aspect="auto")
+    for i in range(len(cases)):
+        for j in range(len(checks)):
+            bold = level.iat[i, j] in ("caution", "problem")
+            ax.text(
+                j, i, text.iat[i, j], ha="center", va="center", fontsize=8,
+                fontweight="bold" if bold else "normal",
+            )  # fmt: skip
+    ax.set_xticks(range(len(checks)), [c.replace(" (", "\n(") for c in checks], fontsize=8)
+    ax.xaxis.tick_top()
+    ax.set_yticks(range(len(cases)), cases, fontsize=8)
+    for tick, case in zip(ax.get_yticklabels(), cases, strict=True):
+        tick.set_color(_colour(groups[case]))
+    ax.set_xticks(np.arange(-0.5, len(checks)), minor=True)
+    ax.set_yticks(np.arange(-0.5, len(cases)), minor=True)
+    ax.grid(which="minor", color="white", lw=2)
+    ax.tick_params(which="both", length=0)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+
+    legend = [Patch(color=LEVEL_COLOURS[lv], label=lv) for lv in LEVELS]
+    ax.legend(
+        handles=legend, loc="upper center", bbox_to_anchor=(0.5, -0.02), ncol=len(LEVELS),
+        frameon=False, fontsize=8,
+    )  # fmt: skip
+    ax.set_title("Which cases need care (case names coloured by resolution group)", pad=12)
+    fig.tight_layout()
+    return save(fig, save_to)

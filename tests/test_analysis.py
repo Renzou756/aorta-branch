@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 import pytest
 import SimpleITK as sitk
 
@@ -216,3 +217,36 @@ def test_header_info_agrees_with_simpleitk(tmp_path):
     h = geometry.header_info(tmp_path / "a.nii.gz", io.load_image(tmp_path / "a.nii.gz"))
     assert h["dtype"] == "int16"
     assert h["sitk_vs_nifti_max_diff_mm"] < 1e-3
+
+
+# --------------------------------------------------------------------------- flags
+
+
+def test_flag_rules_fire_on_the_right_cases():
+    from aorta_branch import phase1
+
+    base = {
+        "group": "g",
+        "cnr": 10.0,
+        "voxels_across_2mm_inplane": 2.5,
+        "aorta_z_extent_mm": 140.0,
+        "mask_largest_piece_frac": 1.0,
+        "direction_orthonormalised_shift_mm": 0.0,
+        "hu_min_fraction": 0.0,
+        "split_slices_upper_half": 0,
+    }
+    rows = [
+        {**base, "case": "clean"},
+        {**base, "case": "dim", "cnr": 0.5},
+        {**base, "case": "short", "aorta_z_extent_mm": 46.0, "hu_min_fraction": 0.2},
+    ]
+    flags = phase1.flag_cases(pd.DataFrame(rows))
+    fired = flags[flags.level != "ok"].groupby("case")["check"].apply(set).to_dict()
+    assert "clean" not in fired
+    assert fired["dim"] == {"Contrast-to-noise"}
+    assert fired["short"] == {"Aorta covered (mm)", "Fill value share"}
+    assert phase1.worst_level(flags).to_dict() == {
+        "clean": "ok",
+        "dim": "problem",
+        "short": "caution",
+    }
