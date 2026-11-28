@@ -17,7 +17,7 @@ def default_dict() -> dict:
 
 def test_default_config_loads_with_the_locked_values():
     cfg = config.load_config()
-    assert cfg.intensity.fill_value == -2048
+    assert cfg.intensity.fill_at_or_below == -1500
     assert cfg.intensity.clip_hu == (-1024, 3071)
     assert cfg.mask.connectivity == 26
     assert cfg.crop.margin_mm == 35.0
@@ -56,6 +56,7 @@ def test_missing_key_is_rejected():
         ("intensity", "clip_hu", [100, -100]),
         ("denoise", "method", "median"),
         ("levels", "cutoff_fraction", 1.5),
+        ("intensity", "fill_at_or_below", -1024),  # would mark real values as no data
     ],
 )
 def test_invalid_values_are_rejected(section, key, value):

@@ -6,8 +6,9 @@ scan. Spec and reasons: ``docs/phase2_plan.md``.
 
 1. **Load** (:func:`aorta_branch.io.load_image`), including the small rotation
    fix for files whose direction was stored with rounding.
-2. **Clean junk values** (:func:`clean_intensities`): the -2048 fill outside the
-   scanner's field of view becomes air (-1000), every value is clipped to
+2. **Clean junk values** (:func:`clean_intensities`): placeholder values with no
+   measurement (at or below -1500 HU, such as the -2048 fill outside the scanner's
+   field of view) become air (-1000), every value is clipped to
    [-1024, 3071] HU, and a valid-data mask marks the voxels that held real data.
 3. **Clean the mask** (:func:`keep_largest_component`): keep only the largest
    connected piece. Done before the crop, so a stray piece can't enlarge it.
@@ -219,11 +220,16 @@ def _sha256(path: Path) -> str:
 
 def clean_intensities(
     image: sitk.Image,
-    fill_value: float,
+    fill_at_or_below: float,
     fill_replacement: float,
     clip_hu: tuple[float, float],
 ) -> tuple[sitk.Image, sitk.Image, dict]:
-    """Replace the fill value, clip to a HU range, and mark the voxels with real data.
+    """Replace fill values, clip to a HU range, and mark the voxels with real data.
+
+    A fill value is a placeholder a scanner or earlier software writes where there
+    is no measurement, such as outside the scanner's circular field of view. Every
+    value at or below ``fill_at_or_below`` counts as fill: this catches -2048, the
+    -2047/-2046 ring at its edge, and other padding values such as -8192.
 
     Returns:
         ``(image, valid, counts)``: the cleaned image as float32 on the same grid;
@@ -232,7 +238,7 @@ def clean_intensities(
         counted as clipped.
     """
     values = _array(image).astype(np.float32)
-    fill = values == fill_value
+    fill = values <= fill_at_or_below
     lo, hi = clip_hu
     low = (values < lo) & ~fill
     high = values > hi
@@ -437,7 +443,9 @@ def prepare(
 
     # 2. Junk values.
     ic = cfg.intensity
-    clean, valid, counts = clean_intensities(image, ic.fill_value, ic.fill_replacement, ic.clip_hu)
+    clean, valid, counts = clean_intensities(
+        image, ic.fill_at_or_below, ic.fill_replacement, ic.clip_hu
+    )
 
     # 3. Mask clean-up, before the crop.
     mc = cfg.mask

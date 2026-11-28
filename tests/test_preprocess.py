@@ -72,19 +72,25 @@ def add_mask_piece(mask: sitk.Image, centre_mm, radius_mm: float) -> sitk.Image:
 def test_clean_intensities_replaces_fill_clips_and_marks_valid():
     image = phantoms.make_grid((10, 10, 10), fill_hu=TISSUE_HU)
     image = phantoms.add_region(image, ((0, 0, 0), (10, 2, 10)), phantoms.FILL_VALUE_HU)
+    image = phantoms.add_region(image, ((0, 2, 0), (10, 3, 10)), -2047.0)  # ring at the fill edge
+    image = phantoms.add_region(image, ((0, 9, 0), (1, 10, 1)), -8192.0)  # other padding
     image = phantoms.add_region(image, ((5, 5, 5), (6, 6, 6)), 5000.0)
-    image = phantoms.add_region(image, ((6, 6, 6), (7, 7, 7)), -3000.0)
+    image = phantoms.add_region(image, ((6, 6, 6), (7, 7, 7)), -1100.0)  # real but below range
+    image = phantoms.add_region(image, ((7, 7, 7), (8, 8, 8)), -1499.0)  # just above the threshold
 
-    clean, valid, counts = preprocess.clean_intensities(image, -2048, -1000, (-1024, 3071))
+    clean, valid, counts = preprocess.clean_intensities(image, -1500, -1000, (-1024, 3071))
     values = sitk.GetArrayFromImage(clean)
     valid_arr = sitk.GetArrayFromImage(valid)
 
     assert clean.GetPixelID() == sitk.sitkFloat32
-    assert np.all(values[:, 0:2, :] == -1000)  # fill -> air
-    assert values[5, 5, 5] == 3071 and values[6, 6, 6] == -1024  # clipped
+    fill = np.zeros(values.shape, dtype=bool)
+    fill[:, 0:3, :] = True  # -2048 and the -2047 ring
+    fill[0, 9, 0] = True  # -8192
+    assert np.all(values[fill] == -1000)  # every kind of fill -> air
+    assert values[5, 5, 5] == 3071 and values[6, 6, 6] == -1024 and values[7, 7, 7] == -1024
     assert values.min() >= -1024 and values.max() <= 3071
-    assert np.all(valid_arr[:, 0:2, :] == 0) and np.all(valid_arr[:, 2:, :] == 1)
-    assert counts == {"fill_voxels": 200, "clipped_low_voxels": 1, "clipped_high_voxels": 1}
+    assert np.array_equal(valid_arr, (~fill).astype(np.uint8))
+    assert counts == {"fill_voxels": 301, "clipped_low_voxels": 2, "clipped_high_voxels": 1}
     assert io.grid_mismatches(clean, image) == [] and io.grid_mismatches(valid, image) == []
 
 

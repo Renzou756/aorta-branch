@@ -39,7 +39,7 @@ class ConfigError(ValueError):
 
 @dataclass(frozen=True)
 class IntensityConfig:
-    fill_value: float
+    fill_at_or_below: float  # values <= this are placeholders, not measurements
     fill_replacement: float
     clip_hu: tuple[float, float]
 
@@ -130,7 +130,7 @@ def config_from_dict(data: Any, source: str = "config") -> PreprocessConfig:
     try:
         cfg = PreprocessConfig(
             intensity=IntensityConfig(
-                fill_value=_number(sections["intensity"]["fill_value"]),
+                fill_at_or_below=_number(sections["intensity"]["fill_at_or_below"]),
                 fill_replacement=_number(sections["intensity"]["fill_replacement"]),
                 clip_hu=_range(sections["intensity"]["clip_hu"]),
             ),
@@ -158,6 +158,11 @@ def config_from_dict(data: Any, source: str = "config") -> PreprocessConfig:
                 mask_threshold=_open_fraction(sections["resample"]["mask_threshold"]),
             ),
         )
+        if cfg.intensity.fill_at_or_below >= cfg.intensity.clip_hu[0]:
+            raise ConfigError(
+                "intensity: fill_at_or_below must be below the low end of clip_hu, "
+                "or real values would be marked as no data"
+            )
     except ConfigError as err:
         raise ConfigError(f"{source}: {err}") from None
     return cfg

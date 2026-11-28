@@ -54,7 +54,7 @@ unit tests of the mechanics. No accuracy is measured or claimed.
 |---|---|---|
 | 1 | Orientation | Settled by resampling (decision 2): the output grid is aligned with the axes (identity direction in SimpleITK's physical space). That also removes case 24's 4.4° tilt. No separate reorientation step. |
 | 2 | Resampling | Resample once, **after cropping**, to an isotropic grid with **0.75 mm** spacing. Image: **linear** interpolation (not B-spline, which overshoots next to bone). Mask: resampled as float32 with linear interpolation, then thresholded at **0.5**. |
-| 3 | Junk values | Replace the fill value **−2048** with **−1000** (air). Clip all values to **[−1024, 3071] HU**. Build a **valid-data mask** that marks the replaced fill voxels and, after resampling, anything outside the original image. Measurements ignore invalid voxels. |
+| 3 | Junk values | Replace fill values with **−1000** (air). **Amended in PR 1, by the user's choice:** every value **≤ −1500** counts as fill, not only exactly −2048, because 7 fine cases have a −2047/−2046 ring at the fill's edge and subject 24 has padding near −8192. Clip all values to **[−1024, 3071] HU**. Build a **valid-data mask** that marks the replaced fill voxels and, after resampling, anything outside the original image. Measurements ignore invalid voxels. |
 | 4 | Extra mask pieces | Keep **only the largest connected piece** (26-connectivity). Record the fraction of the mask removed, and add a warning if it exceeds **1%**. |
 | 5 | Flat ends of the mask | **Deferred to Phase 3.** Do nothing in Phase 2. |
 | 6 | Crop | A 3D box: the bounding box of the **cleaned** mask, plus **35 mm** on every side, clamped to the image. Done on the original grid. The margin is converted to voxels per axis using that axis's spacing (round up). |
@@ -106,7 +106,7 @@ Unknown keys raise an error. Suggested structure:
 
 ```yaml
 intensity:
-  fill_value: -2048
+  fill_at_or_below: -1500   # amended in PR 1 (was fill_value: -2048)
   fill_replacement: -1000
   clip_hu: [-1024, 3071]
 mask:

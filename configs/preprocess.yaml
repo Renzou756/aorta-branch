@@ -5,7 +5,10 @@
 # changes the config hash, so results go to a new cache folder.
 
 intensity:
-  fill_value: -2048          # value outside the scanner's field of view (Phase 1)
+  # Values at or below this are "no data" (placeholders outside the scanned area):
+  # -2048 and the -2047/-2046 ring at its edge, and subject 24's values near -8192.
+  # Real tissue, even air with noise, stays far above -1500.
+  fill_at_or_below: -1500
   fill_replacement: -1000    # replaced with air
   clip_hu: [-1024, 3071]     # every value is clipped into this range
 
