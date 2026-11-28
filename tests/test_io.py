@@ -118,6 +118,17 @@ def test_excluded_subjects_are_19_to_23_with_reason():
     assert all("evaluation" in reason for reason in io.EXCLUDED_TRAINING_SUBJECTS.values())
 
 
+def test_exclusion_list_has_the_five_held_out_duplicates():
+    assert len(io.EXCLUDED_TRAINING_SUBJECTS) == 5
+
+
+def test_loader_skips_any_subject_on_the_exclusion_list(data_dir, monkeypatch):
+    """Adding a subject to the list is enough to keep it out, even if its files are fine."""
+    assert 2 in [c.subject_id for c in io.find_training_cases(data_dir)]
+    monkeypatch.setitem(io.EXCLUDED_TRAINING_SUBJECTS, 2, "Synthetic test exclusion.")
+    assert [c.subject_id for c in io.find_training_cases(data_dir)] == [1, 3]
+
+
 def test_missing_mask_raises(data_dir):
     (data_dir / "train" / "subject001" / "mask1.nii").unlink()
     with pytest.raises(FileNotFoundError):

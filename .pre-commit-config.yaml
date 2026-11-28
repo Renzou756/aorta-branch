@@ -1,0 +1,17 @@
+# Local mirror of the fast CI checks. CI (.github/workflows/ci.yml) stays the source of truth.
+# Set up once with: uv run pre-commit install
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.5 # keep in step with ruff in uv.lock
+    hooks:
+      - id: ruff-check
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: scan-guard
+        name: scan guard (no medical images, no file over 5 MB)
+        entry: python scripts/check_repo.py scans
+        language: system
+        pass_filenames: false
+        always_run: true

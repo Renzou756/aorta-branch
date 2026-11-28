@@ -1,4 +1,7 @@
-"""Checks against the real data folder. Skipped when ``data/`` is not present.
+"""Checks against the real data folder, marked ``realdata``.
+
+CI deselects these explicitly (``pytest -m "not realdata"``); run them locally
+with ``uv run pytest -m realdata``. They are also skipped if ``data/`` is absent.
 
 These read only training files, plus evaluation *image* files for the checksum
 guard. They never open annotations.
@@ -10,9 +13,12 @@ import pytest
 
 from aorta_branch import io
 
-pytestmark = pytest.mark.skipif(
-    not (io.DEFAULT_DATA_DIR / "train").is_dir(), reason="data/train not present"
-)
+pytestmark = [
+    pytest.mark.realdata,
+    pytest.mark.skipif(
+        not (io.DEFAULT_DATA_DIR / "train").is_dir(), reason="data/train not present"
+    ),
+]
 
 
 def test_twenty_training_cases_and_no_held_out_overlap():

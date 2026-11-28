@@ -1,24 +1,39 @@
 # aorta-branch
 
+[![CI](https://github.com/Renzou756/aorta-branch/actions/workflows/ci.yml/badge.svg)](https://github.com/Renzou756/aorta-branch/actions/workflows/ci.yml)
+
 Finds every branch leaving the aorta in a CT scan and measures it: where each branch starts (its ostium, in physical millimetres) and how wide it is. The input is a CT scan plus a binary aorta mask. The method is classical image analysis, with no machine learning, because there are no branch labels to learn from.
 
 This started as a hackathon entry (Branchseed Challenge, fourth place) and is being rebuilt as a clean, reproducible tool. The work runs in three phases: data analysis, preprocessing, then the branch detection algorithm with an interactive web dashboard.
 
 ## Setup
 
-You need [uv](https://docs.astral.sh/uv/). It installs the right Python (3.12) and the exact package versions from `uv.lock`.
+You need Python 3.12 or 3.13. In a fresh virtual environment, one command installs the exact package versions and the project itself:
 
 ```bash
 git clone https://github.com/Renzou756/aorta-branch.git
 cd aorta-branch
-uv sync
+python -m venv .venv
+# activate it: `source .venv/bin/activate` (macOS/Linux) or `.venv\Scripts\activate` (Windows)
+python -m pip install -r requirements.txt
 ```
 
-Check that everything works:
+`requirements.txt` is exported from `uv.lock`, so it pins the same versions as the development setup below. CI checks this exact command on Linux, macOS and Windows.
+
+## Development
+
+For development, use [uv](https://docs.astral.sh/uv/). It installs the right Python and the exact versions from `uv.lock`, plus the development tools.
 
 ```bash
-uv run pytest
+uv sync                          # install everything
+uv run pytest -m "not realdata"  # tests on synthetic data (what CI runs)
+uv run pytest -m realdata        # tests that need the real scans in data/ (local only)
+uv run pre-commit install        # once: run ruff and the scan guard on every commit
 ```
+
+Continuous integration runs on every pull request. It checks that nothing that used to work is broken: linting, formatting, tests on synthetic volumes (`tests/phantoms.py`), a clean pip install on three operating systems, and repository rules (no scan files, no hard-coded case IDs, notebooks run top to bottom). It never uses patient data and does not measure accuracy; see [`docs/ci_plan.md`](docs/ci_plan.md).
+
+If you change dependencies, regenerate `requirements.txt` with the command at its top.
 
 ## Data
 
@@ -65,6 +80,7 @@ The notebook ends with the evidence and options for each Phase 2 preprocessing q
 |---|---|
 | `src/aorta_branch/` | The code, as importable modules |
 | `notebooks/` | One narrated notebook per phase |
-| `tests/` | Tests on small synthetic volumes |
+| `tests/` | Tests on small synthetic volumes (`phantoms.py` builds them) |
+| `scripts/` | Repository checks used by CI and pre-commit |
 | `outputs/` | Tables and figures produced by the notebooks |
-| `docs/` | The challenge problem statement |
+| `docs/` | The challenge problem statement and the CI plan |
