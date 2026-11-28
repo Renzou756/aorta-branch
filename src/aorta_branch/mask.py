@@ -35,28 +35,48 @@ def spacing_zyx(image: sitk.Image) -> np.ndarray:
     return np.asarray(image.GetSpacing(), dtype=float)[::-1]
 
 
-def crop_to_mask(
-    image: sitk.Image, mask: sitk.Image, margin_mm: float = 35.0
-) -> tuple[sitk.Image, sitk.Image]:
-    """Crop image and mask to the mask's bounding box plus ``margin_mm`` on every side.
+def bounding_box_with_margin(
+    mask: sitk.Image, margin_mm: float = 35.0
+) -> tuple[list[int], list[int]]:
+    """Index box of the mask's non-zero voxels plus ``margin_mm`` on every side, clamped.
 
-    Uses ``sitk.RegionOfInterest``, so the cropped images keep the correct origin
-    and every physical coordinate is unchanged.
+    The margin is converted to voxels separately for each axis using that axis's
+    spacing, rounding up, so the box is at least ``margin_mm`` wide everywhere even
+    when voxels are not cubic. The box never extends past the image.
+
+    Returns:
+        ``(start, size)`` as voxel indices in ``(x, y, z)`` order, the arguments
+        ``sitk.RegionOfInterest`` takes.
+
+    Raises:
+        ValueError: the mask is empty.
     """
     stats = sitk.LabelShapeStatisticsImageFilter()
     stats.Execute(sitk.Cast(mask > 0, sitk.sitkUInt8))
     if not stats.HasLabel(1):
         raise ValueError("Mask is empty")
     bbox = stats.GetBoundingBox(1)  # (x0, y0, z0, sx, sy, sz)
-    dim = image.GetDimension()
-    start, stop = [], []
+    dim = mask.GetDimension()
+    start, size = [], []
     for axis in range(dim):
-        pad = math.ceil(margin_mm / image.GetSpacing()[axis])
+        pad = math.ceil(margin_mm / mask.GetSpacing()[axis])
         lo = max(0, bbox[axis] - pad)
-        hi = min(image.GetSize()[axis], bbox[axis] + bbox[axis + dim] + pad)
+        hi = min(mask.GetSize()[axis], bbox[axis] + bbox[axis + dim] + pad)
         start.append(lo)
-        stop.append(hi)
-    size = [b - a for a, b in zip(start, stop, strict=True)]
+        size.append(hi - lo)
+    return start, size
+
+
+def crop_to_mask(
+    image: sitk.Image, mask: sitk.Image, margin_mm: float = 35.0
+) -> tuple[sitk.Image, sitk.Image]:
+    """Crop image and mask to the mask's bounding box plus ``margin_mm`` on every side.
+
+    The box comes from :func:`bounding_box_with_margin`. Uses
+    ``sitk.RegionOfInterest``, so the cropped images keep the correct origin and
+    every physical coordinate is unchanged.
+    """
+    start, size = bounding_box_with_margin(mask, margin_mm)
     return (
         sitk.RegionOfInterest(image, size, start),
         sitk.RegionOfInterest(mask, size, start),

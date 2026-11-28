@@ -1,0 +1,37 @@
+# Phase 2 preprocessing settings. Spec and reasons: docs/phase2_plan.md, section 3.
+#
+# Loaded by aorta_branch.config.load_config into a frozen PreprocessConfig.
+# Every key below is required, and unknown keys are an error. Changing any value
+# changes the config hash, so results go to a new cache folder.
+
+intensity:
+  # Values at or below this are "no data" (placeholders outside the scanned area):
+  # -2048 and the -2047/-2046 ring at its edge, and subject 24's values near -8192.
+  # Real tissue, even air with noise, stays far above -1500.
+  fill_at_or_below: -1500
+  fill_replacement: -1000    # replaced with air
+  clip_hu: [-1024, 3071]     # every value is clipped into this range
+
+mask:
+  keep_largest_component: true
+  connectivity: 26           # 6, 18 or 26 (26: touching at a corner counts)
+  removed_fraction_warning: 0.01   # warn if clean-up removes more than 1% of the mask
+
+crop:
+  margin_mm: 35.0            # around the cleaned mask's bounding box, every side
+
+levels:
+  # The same estimator settings Phase 1 used for outputs/phase1/cases.csv.
+  lumen_depth_mm: 2.0        # blood: voxels at least this far inside the mask
+  noise_window_mm: 4.0       # noise: width of the local-SD window
+  tissue_hu_range: [-50, 100]  # noise and tissue: windows whose mean is soft tissue
+  cutoff_fraction: 0.5       # cutoff_hu = tissue + fraction * (blood - tissue)
+
+denoise:
+  method: none               # none | gaussian | bilateral | anisotropic_diffusion | nl_means
+  params: {}                 # method-specific, in mm or in multiples of noise SD
+
+resample:
+  spacing_mm: 0.75           # isotropic output grid
+  image_interpolator: linear
+  mask_threshold: 0.5        # masks are interpolated as float, then kept where >= this

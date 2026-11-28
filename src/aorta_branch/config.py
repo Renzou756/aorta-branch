@@ -1,0 +1,269 @@
+"""Preprocessing settings: ``configs/preprocess.yaml`` as a frozen, typed config.
+
+Values that may change live in the YAML file, not in code. :func:`load_config`
+reads the file into a :class:`PreprocessConfig`, checking that every section and
+key is present and that no unknown key appears (a typo must fail loudly, not be
+silently ignored). :func:`config_hash` gives each distinct config a short,
+stable name, which the preprocessing cache uses as a folder name, so results
+made with different settings never overwrite each other.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass, field, fields
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any
+
+import yaml
+
+#: Default config file: ``<repo>/configs/preprocess.yaml``.
+DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[2] / "configs" / "preprocess.yaml"
+
+#: Denoising methods the config may name (docs/phase2_plan.md, section 6).
+DENOISE_METHODS = ("none", "gaussian", "bilateral", "anisotropic_diffusion", "nl_means")
+
+#: Interpolators allowed for the image (B-spline is excluded: it overshoots next to bone).
+IMAGE_INTERPOLATORS = ("linear",)
+
+#: Connectivity of mask pieces: faces (6), faces and edges (18), or also corners (26).
+CONNECTIVITIES = (6, 18, 26)
+
+
+class ConfigError(ValueError):
+    """The config file is missing a key, has an unknown key, or has an invalid value."""
+
+
+@dataclass(frozen=True)
+class IntensityConfig:
+    fill_at_or_below: float  # values <= this are placeholders, not measurements
+    fill_replacement: float
+    clip_hu: tuple[float, float]
+
+
+@dataclass(frozen=True)
+class MaskConfig:
+    keep_largest_component: bool
+    connectivity: int
+    removed_fraction_warning: float
+
+
+@dataclass(frozen=True)
+class CropConfig:
+    margin_mm: float
+
+
+@dataclass(frozen=True)
+class LevelsConfig:
+    lumen_depth_mm: float
+    noise_window_mm: float
+    tissue_hu_range: tuple[float, float]
+    cutoff_fraction: float
+
+
+@dataclass(frozen=True)
+class DenoiseConfig:
+    method: str
+    params: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
+
+
+@dataclass(frozen=True)
+class ResampleConfig:
+    spacing_mm: float
+    image_interpolator: str
+    mask_threshold: float
+
+
+@dataclass(frozen=True)
+class PreprocessConfig:
+    intensity: IntensityConfig
+    mask: MaskConfig
+    crop: CropConfig
+    levels: LevelsConfig
+    denoise: DenoiseConfig
+    resample: ResampleConfig
+
+    def to_dict(self) -> dict:
+        """Plain nested dict (lists, not tuples), the same shape as the YAML file."""
+        return _plain(self)
+
+    @property
+    def hash(self) -> str:
+        return config_hash(self)
+
+
+_SECTIONS: dict[str, type] = {
+    "intensity": IntensityConfig,
+    "mask": MaskConfig,
+    "crop": CropConfig,
+    "levels": LevelsConfig,
+    "denoise": DenoiseConfig,
+    "resample": ResampleConfig,
+}
+
+
+# --------------------------------------------------------------------------- loading
+
+
+def load_config(path: Path | str = DEFAULT_CONFIG_PATH) -> PreprocessConfig:
+    """Read and check a preprocessing config file (YAML)."""
+    with Path(path).open(encoding="utf-8") as f:
+        data = yaml.safe_load(f)
+    return config_from_dict(data, source=str(path))
+
+
+def config_from_dict(data: Any, source: str = "config") -> PreprocessConfig:
+    """Build a :class:`PreprocessConfig` from a nested dict, checking every key and value.
+
+    Raises:
+        ConfigError: a section or key is missing or unknown, or a value is invalid.
+    """
+    _check_keys(data, set(_SECTIONS), source)
+    sections = {}
+    for name, cls in _SECTIONS.items():
+        values = data[name]
+        _check_keys(values, {f.name for f in fields(cls)}, f"{source}: {name}")
+        sections[name] = values
+    try:
+        cfg = PreprocessConfig(
+            intensity=IntensityConfig(
+                fill_at_or_below=_number(sections["intensity"]["fill_at_or_below"]),
+                fill_replacement=_number(sections["intensity"]["fill_replacement"]),
+                clip_hu=_range(sections["intensity"]["clip_hu"]),
+            ),
+            mask=MaskConfig(
+                keep_largest_component=_bool(sections["mask"]["keep_largest_component"]),
+                connectivity=_choice(sections["mask"]["connectivity"], CONNECTIVITIES),
+                removed_fraction_warning=_fraction(sections["mask"]["removed_fraction_warning"]),
+            ),
+            crop=CropConfig(margin_mm=_non_negative(sections["crop"]["margin_mm"])),
+            levels=LevelsConfig(
+                lumen_depth_mm=_non_negative(sections["levels"]["lumen_depth_mm"]),
+                noise_window_mm=_positive(sections["levels"]["noise_window_mm"]),
+                tissue_hu_range=_range(sections["levels"]["tissue_hu_range"]),
+                cutoff_fraction=_fraction(sections["levels"]["cutoff_fraction"]),
+            ),
+            denoise=DenoiseConfig(
+                method=_choice(sections["denoise"]["method"], DENOISE_METHODS),
+                params=_params(sections["denoise"]["params"]),
+            ),
+            resample=ResampleConfig(
+                spacing_mm=_positive(sections["resample"]["spacing_mm"]),
+                image_interpolator=_choice(
+                    sections["resample"]["image_interpolator"], IMAGE_INTERPOLATORS
+                ),
+                mask_threshold=_open_fraction(sections["resample"]["mask_threshold"]),
+            ),
+        )
+        if cfg.intensity.fill_at_or_below >= cfg.intensity.clip_hu[0]:
+            raise ConfigError(
+                "intensity: fill_at_or_below must be below the low end of clip_hu, "
+                "or real values would be marked as no data"
+            )
+    except ConfigError as err:
+        raise ConfigError(f"{source}: {err}") from None
+    return cfg
+
+
+def config_hash(cfg: PreprocessConfig, length: int = 12) -> str:
+    """Short SHA-256 of the canonical (sorted-key JSON) form of the config.
+
+    Equal configs give equal hashes, whatever the key order in the file; any
+    changed value gives a different hash.
+    """
+    canonical = json.dumps(cfg.to_dict(), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:length]
+
+
+# --------------------------------------------------------------------------- checks
+
+
+def _check_keys(data: Any, expected: set[str], where: str) -> None:
+    if not isinstance(data, Mapping):
+        raise ConfigError(f"{where}: expected a mapping of keys, got {type(data).__name__}")
+    unknown = sorted(set(data) - expected)
+    missing = sorted(expected - set(data))
+    problems = []
+    if unknown:
+        problems.append(f"unknown keys {unknown}")
+    if missing:
+        problems.append(f"missing keys {missing}")
+    if problems:
+        raise ConfigError(f"{where}: " + "; ".join(problems))
+
+
+def _number(value: Any) -> float:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise ConfigError(f"expected a number, got {value!r}")
+    return float(value)
+
+
+def _positive(value: Any) -> float:
+    x = _number(value)
+    if x <= 0:
+        raise ConfigError(f"expected a positive number, got {value!r}")
+    return x
+
+
+def _non_negative(value: Any) -> float:
+    x = _number(value)
+    if x < 0:
+        raise ConfigError(f"expected a number >= 0, got {value!r}")
+    return x
+
+
+def _fraction(value: Any) -> float:
+    x = _number(value)
+    if not 0 <= x <= 1:
+        raise ConfigError(f"expected a fraction between 0 and 1, got {value!r}")
+    return x
+
+
+def _open_fraction(value: Any) -> float:
+    x = _number(value)
+    if not 0 < x < 1:
+        raise ConfigError(f"expected a fraction strictly between 0 and 1, got {value!r}")
+    return x
+
+
+def _range(value: Any) -> tuple[float, float]:
+    if not isinstance(value, list | tuple) or len(value) != 2:
+        raise ConfigError(f"expected [low, high], got {value!r}")
+    lo, hi = _number(value[0]), _number(value[1])
+    if lo >= hi:
+        raise ConfigError(f"expected low < high, got {value!r}")
+    return lo, hi
+
+
+def _bool(value: Any) -> bool:
+    if not isinstance(value, bool):
+        raise ConfigError(f"expected true or false, got {value!r}")
+    return value
+
+
+def _choice(value: Any, allowed: tuple) -> Any:
+    if isinstance(value, bool) or value not in allowed:
+        raise ConfigError(f"expected one of {list(allowed)}, got {value!r}")
+    return value
+
+
+def _params(value: Any) -> Mapping[str, Any]:
+    if value is None:
+        value = {}
+    if not isinstance(value, Mapping):
+        raise ConfigError(f"denoise params: expected a mapping, got {value!r}")
+    return MappingProxyType(json.loads(json.dumps(value)))  # deep copy, JSON-safe
+
+
+def _plain(obj: Any) -> Any:
+    """Recursively turn dataclasses, mappings and tuples into dicts and lists."""
+    if hasattr(obj, "__dataclass_fields__"):
+        return {f.name: _plain(getattr(obj, f.name)) for f in fields(obj)}
+    if isinstance(obj, Mapping):
+        return {str(k): _plain(v) for k, v in obj.items()}
+    if isinstance(obj, list | tuple):
+        return [_plain(v) for v in obj]
+    return obj
