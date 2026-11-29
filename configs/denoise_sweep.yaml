@@ -1,0 +1,35 @@
+# Settings swept for each denoiser in notebooks/02_preprocessing.ipynb (section 4).
+#
+# Display only: this file never changes how a scan is processed. Each method's
+# figure is a grid: one row per value of the "rows" setting, one column per
+# combination of the "cols" settings. Settings not listed keep their value from
+# configs/preprocess.yaml. Units are the same as there: mm, or multiples of the
+# patient's noise SD for settings ending in _k.
+#
+# Loaded by aorta_branch.phase2.load_sweep.
+
+gaussian:
+  rows: {}
+  cols:
+    sigma_mm: [0.5, 0.75, 1.0, 1.5, 2.0]
+
+bilateral:
+  rows:
+    domain_sigma_mm: [0.5, 1.0, 1.5, 2.0]
+  cols:
+    range_sigma_k: [1.0, 2.0, 3.0, 5.0]
+
+anisotropic_diffusion:
+  rows:
+    sigma_mm: [0.5, 1.0, 1.5, 2.0]
+  cols:
+    conductance: [0.5, 1.0, 2.0, 4.0]
+
+nl_means:
+  # Strength is swept fully; patch and search distance take two values each.
+  # On 0.8-0.9 mm voxels, 2.5 mm is 3 voxels and 4.2 mm is 5 voxels.
+  rows:
+    h_k: [0.4, 0.8, 1.2, 1.6]
+  cols:
+    patch_mm: [2.5, 4.2]
+    search_mm: [2.5, 4.2]

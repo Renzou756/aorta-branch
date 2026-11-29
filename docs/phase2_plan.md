@@ -203,6 +203,13 @@ bottom. Figures are saved to `outputs/phase2/`.
 4. **Summary table:** one row per case with the levels, cutoff, fraction removed from the
    mask, and warnings.
 
+**Amended in PR 3, by the user's choice:** a settings sweep is added before the stress
+test. One starting value per method is not a fair comparison, so each method's settings
+are swept on one typical, non-stress case (subject 7, the median CNR of the fine group),
+from a grid in `configs/denoise_sweep.yaml`, and shown as a grid of the same slab MIP
+(black and white, then greyscale). The user chooses the method and its settings from the
+sweep and the side-by-side figures; the comparison is not re-run with the chosen settings.
+
 ---
 
 ## 8. PR plan
@@ -277,7 +284,8 @@ bottom. Figures are saved to `outputs/phase2/`.
 - [ ] The denoising comparison figures exist for every candidate on the chosen cases, with
       the stress-test cases separate.
 - [ ] **Checkpoint: stop here.** In the PR description, point to the comparison figures and
-      ask the user to choose the denoiser. Do not choose it yourself.
+      ask the user to choose the denoiser (and, after the amendment above, its settings).
+      Do not choose it yourself.
 
 ### PR 4: `phase2/freeze`
 

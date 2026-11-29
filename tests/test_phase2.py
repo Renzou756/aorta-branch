@@ -77,3 +77,49 @@ def test_patient_window_is_centred_on_the_cutoff():
     lo, hi = plotting.patient_window(blood_hu=400.0, tissue_hu=40.0)
     assert (lo + hi) / 2 == pytest.approx(40.0 + 0.5 * (400.0 - 40.0))
     assert np.isclose(hi - lo, 2 * (400.0 - 40.0))
+
+
+def test_sweep_file_loads_and_expands_to_a_grid():
+    sweeps = phase2.load_sweep()
+    assert set(sweeps) == {"gaussian", "bilateral", "anisotropic_diffusion", "nl_means"}
+    nlm = sweeps["nl_means"]
+    assert len(nlm.row_settings()) == 4 and len(nlm.col_settings()) == 4  # 2 x 2 combinations
+    assert nlm.col_settings()[1] == {"patch_mm": 2.5, "search_mm": 4.2}
+    assert sweeps["gaussian"].row_settings() == [{}]
+
+
+def test_load_sweep_rejects_bad_grids(tmp_path):
+    bad = tmp_path / "sweep.yaml"
+    bad.write_text("none:\n  rows: {}\n  cols: {}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="cannot sweep"):
+        phase2.load_sweep(bad)
+    bad.write_text("gaussian:\n  rows: {a: [1], b: [2]}\n  cols: {}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="one setting"):
+        phase2.load_sweep(bad)
+
+
+def test_sweep_config_changes_only_the_swept_settings():
+    cfg = config.load_config()
+    point = phase2.sweep_config(cfg, "bilateral", {"range_sigma_k": 5.0})
+    assert point.denoise.method == "bilateral"
+    assert point.denoise.params["bilateral"]["range_sigma_k"] == 5.0
+    assert (
+        point.denoise.params["bilateral"]["domain_sigma_mm"]
+        == (cfg.denoise.params["bilateral"]["domain_sigma_mm"])
+    )
+    # A point equal to the config's own values has the same hash, so it reuses the cache.
+    same = phase2.sweep_config(cfg, "gaussian", dict(cfg.denoise.params["gaussian"]))
+    assert same.hash == phase2.with_method(cfg, "gaussian").hash
+
+
+def test_sweep_figure_renders(tmp_path):
+    image, mask, _, _ = aorta_scene(noise_sd=20.0)
+    cfg = config.load_config()
+    rows, cols = [{"sigma_mm": 0.5}, {"sigma_mm": 1.0}], [{}]
+    cells = {
+        (r, 0): preprocess.prepare(image, mask, phase2.sweep_config(cfg, "gaussian", rows[r]), "a")
+        for r in range(2)
+    }
+    fig = plotting.plot_sweep("synthetic", cells, rows, cols, save_to=tmp_path / "sweep.png")
+    assert (tmp_path / "sweep.png").is_file() and len(fig.axes) == 2
+    plt.close(fig)

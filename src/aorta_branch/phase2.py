@@ -9,19 +9,24 @@ user's choice from the comparison figures.
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Hashable, Iterable, Mapping
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import SimpleITK as sitk
+import yaml
 
 from aorta_branch import io, phase1, preprocess
-from aorta_branch.config import PreprocessConfig
+from aorta_branch.config import DEFAULT_CONFIG_PATH, DENOISE_METHODS, PreprocessConfig
 from aorta_branch.preprocess import PreparedCase
 
 DEFAULT_OUTPUT_DIR = io.DEFAULT_DATA_DIR.parent / "outputs" / "phase2"
+
+#: Settings swept per denoiser for the notebook (display only).
+DEFAULT_SWEEP_PATH = DEFAULT_CONFIG_PATH.parent / "denoise_sweep.yaml"
 
 
 def with_method(cfg: PreprocessConfig, method: str) -> PreprocessConfig:
@@ -98,3 +103,88 @@ def mask_centre_mm(mask: sitk.Image) -> tuple[float, float, float]:
     index = (float(xs.mean()), float(ys.mean()), float(k))
     x, y, z = mask.TransformContinuousIndexToPhysicalPoint(index)
     return float(x), float(y), float(z)
+
+
+# --------------------------------------------------------------------------- settings sweep
+
+
+@dataclass(frozen=True)
+class Sweep:
+    """A grid of settings for one denoiser: rows x columns.
+
+    ``rows`` holds at most one setting and its values. ``cols`` holds one or more
+    settings; every combination of their values is a column.
+    """
+
+    method: str
+    rows: dict[str, list[float]]
+    cols: dict[str, list[float]]
+
+    def row_settings(self) -> list[dict[str, float]]:
+        return _combinations(self.rows)
+
+    def col_settings(self) -> list[dict[str, float]]:
+        return _combinations(self.cols)
+
+
+def _combinations(settings: Mapping[str, list[float]]) -> list[dict[str, float]]:
+    """Every combination of the listed values, in order (one empty combination if none)."""
+    names = list(settings)
+    return [
+        dict(zip(names, values, strict=True)) for values in itertools.product(*settings.values())
+    ]
+
+
+def load_sweep(path: Path | str = DEFAULT_SWEEP_PATH) -> dict[str, Sweep]:
+    """Read the sweep grid file (``configs/denoise_sweep.yaml``).
+
+    Raises:
+        ValueError: an unknown method, a method without ``rows`` and ``cols``, or
+            more than one setting under ``rows``.
+    """
+    with Path(path).open(encoding="utf-8") as f:
+        data = yaml.safe_load(f)
+    sweeps = {}
+    for method, grid in data.items():
+        if method not in DENOISE_METHODS or method == "none":
+            raise ValueError(f"{path}: cannot sweep {method!r}")
+        if set(grid) != {"rows", "cols"}:
+            raise ValueError(f"{path}: {method} needs exactly 'rows' and 'cols'")
+        rows = {k: [float(v) for v in vs] for k, vs in (grid["rows"] or {}).items()}
+        cols = {k: [float(v) for v in vs] for k, vs in (grid["cols"] or {}).items()}
+        if len(rows) > 1:
+            raise ValueError(f"{path}: {method} 'rows' may hold one setting at most")
+        sweeps[method] = Sweep(method, rows, cols)
+    return sweeps
+
+
+def sweep_config(
+    cfg: PreprocessConfig, method: str, settings: Mapping[str, float]
+) -> PreprocessConfig:
+    """``cfg`` using ``method`` with some of its settings replaced."""
+    params = {m: dict(p) for m, p in cfg.denoise.params.items()}
+    params[method] = params.get(method, {}) | dict(settings)
+    return replace(cfg, denoise=replace(cfg.denoise, method=method, params=params))
+
+
+def run_sweep(
+    case: io.Case,
+    cfg: PreprocessConfig,
+    sweep: Sweep,
+    cache_dir: Path | str = preprocess.DEFAULT_CACHE_DIR,
+    verbose: bool = False,
+) -> dict[tuple[int, int], PreparedCase]:
+    """Prepare ``case`` at every point of the grid, keyed by ``(row, column)`` index.
+
+    Every point is an ordinary config, so results are cached like any other run.
+    """
+    out = {}
+    for r, row in enumerate(sweep.row_settings()):
+        for c, col in enumerate(sweep.col_settings()):
+            point = sweep_config(cfg, sweep.method, row | col)
+            if verbose:
+                print(f"{sweep.method} {row | col} ...", flush=True)
+            out[(r, c)] = preprocess.prepare_case(
+                case.image_path, case.mask_path, point, case.name, cache_dir=cache_dir
+            )
+    return out

@@ -1029,3 +1029,67 @@ def plot_denoise_overview(
     )
     fig.tight_layout(rect=(0, 0, 1, 1 - 0.5 / fig.get_figheight()))
     return save(fig, save_to)
+
+
+# --------------------------------------------------------------------------- settings sweep
+
+
+def _settings_label(settings: Mapping[str, float]) -> str:
+    return ", ".join(f"{k} {v:g}" for k, v in settings.items())
+
+
+def plot_sweep(
+    title: str,
+    cells: Mapping[tuple[int, int], Any],
+    row_settings: list[dict[str, float]],
+    col_settings: list[dict[str, float]],
+    binary: bool = True,
+    slab_mm: float = 10.0,
+    save_to: Path | str | None = None,
+) -> Figure:
+    """One denoiser over a grid of settings, on one case: the same slab MIP in every cell.
+
+    ``cells`` maps ``(row, column)`` to a :class:`aorta_branch.preprocess.PreparedCase`.
+    With ``binary`` each cell shows what the flood fill will see (white = at or
+    above the cutoff); otherwise the greyscale MIP in the patient's window.
+    Column labels add the voxel counts a method actually used, when it reports them.
+    """
+    nrows, ncols = len(row_settings), len(col_settings)
+    first = cells[(0, 0)]
+    lv = first.report.levels
+    window = patient_window(lv.blood_hu, lv.tissue_hu)
+    shape = slab_and_axial(first, slab_mm)["shape"]
+    aspect = shape[0] / shape[2]
+    col_w = 2.2
+    fig, axes = plt.subplots(
+        nrows,
+        ncols,
+        figsize=(col_w * ncols + 0.6, col_w * aspect * nrows + 1.3),
+        squeeze=False,
+    )
+    for (r, c), prepared in cells.items():
+        v = slab_and_axial(prepared, slab_mm)
+        ax = axes[r, c]
+        if binary:
+            _plane(
+                ax,
+                (v["mip"] >= lv.cutoff_hu).astype(float),
+                v["coronal_extent"],
+                "lower",
+                "",
+                (0, 1),
+            )
+        else:
+            _plane(ax, v["mip"], v["coronal_extent"], "lower", "", window)
+        if r == 0:
+            label = _settings_label(col_settings[c])
+            resolved = prepared.report.denoise.params
+            if "patch_voxels" in resolved:
+                label += f"\n({resolved['patch_voxels']} / {resolved['search_voxels']} voxels)"
+            ax.set_title(label, fontsize=8)
+        if c == 0 and row_settings[r]:
+            ax.set_ylabel(_settings_label(row_settings[r]), fontsize=8)
+    kind = "at or above the cutoff (what the flood fill sees)" if binary else "greyscale"
+    fig.suptitle(f"{title}: {slab_mm:.0f} mm coronal slab MIP, {kind}", fontsize=10)
+    fig.tight_layout(rect=(0, 0, 1, 1 - 0.5 / fig.get_figheight()))
+    return save(fig, save_to)
