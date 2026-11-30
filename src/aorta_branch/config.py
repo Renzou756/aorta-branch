@@ -1,4 +1,4 @@
-"""Preprocessing settings: ``configs/preprocess.yaml`` as a frozen, typed config.
+"""Settings files as frozen, typed configs: preprocessing (Phase 2), detection (Phase 3).
 
 Values that may change live in the YAML file, not in code. :func:`load_config`
 reads the file into a :class:`PreprocessConfig`, checking the ``version`` and that every section and
@@ -6,6 +6,9 @@ key is present and that no unknown key appears (a typo must fail loudly, not be
 silently ignored). :func:`config_hash` gives each distinct config a short,
 stable name, which the preprocessing cache uses as a folder name, so results
 made with different settings never overwrite each other.
+
+Phase 3's ``configs/detect.yaml`` is read the same way by :func:`load_detect_config`.
+Its version is 0 while the settings are still being developed.
 """
 
 from __future__ import annotations
@@ -22,6 +25,9 @@ import yaml
 
 #: Default config file: ``<repo>/configs/preprocess.yaml``.
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[2] / "configs" / "preprocess.yaml"
+
+#: Default detection config file: ``<repo>/configs/detect.yaml``.
+DEFAULT_DETECT_PATH = DEFAULT_CONFIG_PATH.parent / "detect.yaml"
 
 #: Denoising methods the config may name (docs/phase2_plan.md, section 6).
 DENOISE_METHODS = ("none", "gaussian", "bilateral", "anisotropic_diffusion", "nl_means")
@@ -89,6 +95,29 @@ class PreprocessConfig:
 
     def to_dict(self) -> dict:
         """Plain nested dict (lists, not tuples), the same shape as the YAML file."""
+        return _plain(self)
+
+    @property
+    def hash(self) -> str:
+        return config_hash(self)
+
+
+@dataclass(frozen=True)
+class EndsConfig:
+    surface_smoothing_mm: float
+    facing_angle_deg: float
+    direction_window_mm: float
+    blocked_margin_mm: float
+    blocked_depth_mm: float
+
+
+@dataclass(frozen=True)
+class DetectConfig:
+    version: int  # 0 while in development, 1 once frozen (docs/phase3_plan.md)
+    ends: EndsConfig
+
+    def to_dict(self) -> dict:
+        """Plain nested dict, the same shape as the YAML file."""
         return _plain(self)
 
     @property
@@ -170,7 +199,38 @@ def config_from_dict(data: Any, source: str = "config") -> PreprocessConfig:
     return cfg
 
 
-def config_hash(cfg: PreprocessConfig, length: int = 12) -> str:
+def load_detect_config(path: Path | str = DEFAULT_DETECT_PATH) -> DetectConfig:
+    """Read and check a detection config file (YAML)."""
+    with Path(path).open(encoding="utf-8") as f:
+        data = yaml.safe_load(f)
+    return detect_config_from_dict(data, source=str(path))
+
+
+def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
+    """Build a :class:`DetectConfig` from a nested dict, checking every key and value.
+
+    Raises:
+        ConfigError: a section or key is missing or unknown, or a value is invalid.
+    """
+    _check_keys(data, {"version", "ends"}, source)
+    ends = data["ends"]
+    _check_keys(ends, {f.name for f in fields(EndsConfig)}, f"{source}: ends")
+    try:
+        return DetectConfig(
+            version=_version(data["version"], minimum=0),
+            ends=EndsConfig(
+                surface_smoothing_mm=_positive(ends["surface_smoothing_mm"]),
+                facing_angle_deg=_acute_angle(ends["facing_angle_deg"]),
+                direction_window_mm=_positive(ends["direction_window_mm"]),
+                blocked_margin_mm=_non_negative(ends["blocked_margin_mm"]),
+                blocked_depth_mm=_positive(ends["blocked_depth_mm"]),
+            ),
+        )
+    except ConfigError as err:
+        raise ConfigError(f"{source}: {err}") from None
+
+
+def config_hash(cfg: PreprocessConfig | DetectConfig, length: int = 12) -> str:
     """Short SHA-256 of the canonical (sorted-key JSON) form of the config.
 
     Equal configs give equal hashes, whatever the key order in the file; any
@@ -197,10 +257,17 @@ def _check_keys(data: Any, expected: set[str], where: str) -> None:
         raise ConfigError(f"{where}: " + "; ".join(problems))
 
 
-def _version(value: Any) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-        raise ConfigError(f"version: expected a whole number of at least 1, got {value!r}")
+def _version(value: Any, minimum: int = 1) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+        raise ConfigError(f"version: expected a whole number of at least {minimum}, got {value!r}")
     return value
+
+
+def _acute_angle(value: Any) -> float:
+    x = _number(value)
+    if not 0 < x < 90:
+        raise ConfigError(f"expected an angle between 0 and 90 degrees, got {value!r}")
+    return x
 
 
 def _number(value: Any) -> float:

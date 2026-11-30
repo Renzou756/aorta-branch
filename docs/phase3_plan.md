@@ -1,0 +1,88 @@
+# aorta-branch: Phase 3 plan (finding the branches)
+
+Agreed with the user on 2026-11-29. Phase 2's output (clean CT, aorta mask, patient levels,
+0.75 mm grid) is the starting point and stays frozen.
+
+## 1. The question
+
+Where does a bright tube leave the aorta? Six methods are tested. Each gets the same input
+and returns the same kind of candidates (`src/aorta_branch/detect.py`), so they can be
+swapped like the Phase 2 denoisers.
+
+| Method | Idea |
+|---|---|
+| Plain flood fill | Follow every connected voxel above the cutoff |
+| Two-step flood fill | Fill a short way, block huge blobs (leaks), fill again further |
+| Wavefront | Grow ripple by ripple from the wall; stop a patch that suddenly balloons |
+| Frangi | Kernel: score tube shapes from local curvature |
+| OOF (optimally oriented flux) | Kernel: score tube shapes with small spheres of several sizes |
+| Wall scan | Shoot rays outward from the aorta wall |
+
+Considered and left out: a two-cutoff fill, morphological bulge, and consensus. All three
+fills therefore use the single half-way cutoff. Very thin branches that blur below it may be
+missed; that is accepted for now.
+
+## 2. The shared finish, the same for every method
+
+1. Ignore the cut ends of the aorta.
+2. Each separate patch touching the wall is one candidate (for the kernels, the wall patch
+   nearest the tube, up to about 3 mm away).
+3. Trace up to 10 mm, stopping at the first split.
+4. Measure the ostium, direction and diameter.
+5. Drop anything under 5 mm long or 2 mm wide (the challenge's rules).
+
+## 3. How the methods are compared
+
+- **Synthetic aortas** (`tests/phantoms.py`) with known branches: found, missed, false, and
+  error in mm. They are cleaner than patients: failing one shows a weakness, passing them
+  all does not prove a method works on patients.
+- **The 17 normal training scans:** judged by eye by the user ("looks correct").
+- **Subjects 16, 18 and 24:** shown separately, never used to choose anything.
+- **The held-out cases:** once, after everything is frozen. That is the only measured accuracy.
+
+## 4. Other decisions
+
+- Branches are named `branch_001`, and so on, as the challenge asks; no anatomical names.
+- Any branch leaving the supplied mask counts, in the chest too. The iliac split is out of scope.
+- Settings live in `configs/detect.yaml`, version 0 until frozen at the end of the phase.
+- No new dependencies are expected for detection.
+
+## 5. Held-out data: a recorded exposure
+
+While reviewing the hackathon team's public repository for background, its README's method
+section was read. It gives a few brightness figures and settings that probably come from the
+held-out cases, which the team used as its development set. No score tables, predictions or
+annotations were opened. None of those values is used here: every setting comes from the
+problem statement, from physics, from synthetic aortas, or from training scans. The cases are
+held out from this rebuild, not from the original hackathon entry, and the final report
+must say so.
+
+## 6. PR plan
+
+| # | Branch | Contents |
+|---|---|---|
+| 1 | `phase3/foundations` | Synthetic branching aortas, cut ends, shared format, `detect.yaml` |
+| 2 | `phase3/fills` | Plain fill, two-step fill, wavefront |
+| 3 | `phase3/kernels` | Frangi, OOF |
+| 4 | `phase3/wall-scan` | Wall scan |
+| 5 | `phase3/measure` | The rest of the shared finish |
+| 6 | `phase3/compare` | Notebook with all six side by side. **The user picks** |
+| 7 | `phase3/freeze` | Final settings, locked |
+
+The held-out test and the dashboard come after this and are planned then.
+
+## 7. PR 1: cut ends of the mask
+
+The mask covers only part of the aorta, and the aorta usually continues past the cut. At each
+tip the code finds the end face and blocks a short zone beyond it (15 mm deep, 2 mm wider than
+the face). The tips are the two points furthest apart *inside* the mask, so bends and tilt do
+not matter. The face is the direction most of the surface near the tip agrees on, because a
+scan cuts the aorta at its own edge, sometimes more than 45 degrees off the aorta's direction.
+
+Known limits:
+- **Subject 25's upper end** is the aortic root at the heart. It is irregular, not a flat cut,
+  so the face is only partly found and the zone is approximate. False candidates may appear there.
+- **Rounded ends:** the block covers the aorta's width from the edge of the face it finds, but
+  not the lower sides of the dome.
+- Blocking begins up to 2 mm before the cut, so an origin right at the edge is lost.
+- Subjects 17 and 25 are cut right at the iliac split, which the block covers.

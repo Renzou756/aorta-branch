@@ -1113,3 +1113,70 @@ def plot_sweep(
     fig.suptitle(f"{title}: {slab_mm:.0f} mm coronal slab MIP, {kind}", fontsize=10)
     fig.tight_layout(rect=(0, 0, 1, 1 - 0.5 / fig.get_figheight()))
     return save(fig, save_to)
+
+
+# --------------------------------------------------------------------------- Phase 3
+
+FACE_COLOUR = "#ffd600"
+BLOCKED_COLOUR = "#ff5252"
+
+
+def plot_ends(
+    inputs: Mapping[str, Any],
+    save_to: Path | str | None = None,
+    title: str = "Cut ends of the aorta mask",
+    half_mm: float = 30.0,
+    cases_per_row: int = 2,
+) -> Figure:
+    """Close-ups of both cut ends of each case, on coronal and sagittal slices.
+
+    ``inputs`` maps case names to :class:`aorta_branch.detect.DetectInput`. Each
+    slice goes through the middle of that end face. Space beyond the image is
+    drawn black. Red is the blocked zone, which lies outside the mask.
+    """
+    n_rows = int(np.ceil(len(inputs) / cases_per_row))
+    fig, axes = plt.subplots(
+        n_rows,
+        4 * cases_per_row,
+        figsize=(2.1 * 4 * cases_per_row, 2.35 * n_rows + 0.6),
+        squeeze=False,
+        layout="constrained",
+    )
+    for ax in axes.ravel():
+        ax.axis("off")
+    for number, (name, case) in enumerate(inputs.items()):
+        row, block = divmod(number, cases_per_row)
+        window = patient_window(case.levels.blood_hu, case.levels.tissue_hu)
+        half = int(round(half_mm / case.spacing_mm))
+        for e, end in enumerate(case.ends.ends):
+            index = case.reference.TransformPhysicalPointToContinuousIndex(end.centre_mm.tolist())
+            x, y, z = (int(round(v)) for v in index)
+            for v, view in enumerate(("coronal", "sagittal")):
+                ax = axes[row, 4 * block + 2 * e + v]
+                ax.axis("on")
+
+                def cut(array: np.ndarray, fill: float = 0.0, view=view, at=(z, y, x), half=half):
+                    k, j, i = at
+                    plane = array[:, j, :] if view == "coronal" else array[:, :, i]
+                    padded = np.pad(plane.astype(float), half, constant_values=fill)
+                    c = i if view == "coronal" else j
+                    return padded[k : k + 2 * half + 1, c : c + 2 * half + 1]
+
+                _plane(
+                    ax,
+                    cut(case.image_hu, fill=-1000.0),
+                    (-half_mm, half_mm, -half_mm, half_mm),
+                    "lower",
+                    f"{_short(name)} end {e + 1}, {view}",
+                    window=window,
+                    outlines=[
+                        (cut(case.ends.blocked) > 0, BLOCKED_COLOUR),
+                        (cut(case.aorta) > 0, MASK_COLOUR),
+                        (cut(case.ends.face) > 0, FACE_COLOUR),
+                    ],
+                )
+    fig.suptitle(
+        f"{title}\ngreen = aorta mask, yellow = end face found, red = blocked zone beyond it",
+        fontsize=12,
+    )
+    return save(fig, save_to)

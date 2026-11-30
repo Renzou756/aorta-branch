@@ -1,0 +1,19 @@
+# Phase 3 branch detection settings. Plan: docs/phase3_plan.md.
+#
+# NOT FROZEN (version 0). Values may still change until the end of Phase 3, using
+# training scans and synthetic aortas only: never the held-out cases, and never
+# the three low-contrast stress-test scans (16, 18 and 24).
+#
+# Loaded by aorta_branch.config.load_detect_config. Every key is required, and
+# unknown keys are an error.
+
+version: 0                   # 0 = still being developed; 1 = frozen
+
+ends:
+  # Where the supplied aorta mask is cut off. The aorta usually continues past the
+  # cut, so nothing there may be taken for a branch.
+  surface_smoothing_mm: 1.5  # smooths the voxel staircase before reading the surface's direction
+  facing_angle_deg: 45       # surface within this angle of the way the end face points belongs to it
+  direction_window_mm: 12    # stretch of centreline that gives the aorta's direction near a tip
+  blocked_margin_mm: 2       # block this much wider than the end face
+  blocked_depth_mm: 15       # and this far beyond it
