@@ -117,8 +117,7 @@ LEAK_RULES = ("thick", "whole")
 
 @dataclass(frozen=True)
 class TwoStepConfig:
-    first_reach_mm: float
-    second_reach_mm: float
+    leak_check_mm: float
     leak_rule: str
     thick_ball_mm: float
     whole_ml: float
@@ -126,7 +125,6 @@ class TwoStepConfig:
 
 @dataclass(frozen=True)
 class WavefrontConfig:
-    reach_mm: float
     ripple_mm: float
     balloon_factor: float
     balloon_ripples: int
@@ -143,7 +141,6 @@ class FillsConfig:
 @dataclass(frozen=True)
 class KernelsConfig:
     radii_mm: tuple[float, ...]
-    reach_mm: float
     gap_mm: float
     dim_limit: float
     frangi_threshold: float
@@ -276,14 +273,12 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
             fills=FillsConfig(
                 skin_mm=_non_negative(fills["skin_mm"]),
                 two_step=TwoStepConfig(
-                    first_reach_mm=_positive(two["first_reach_mm"]),
-                    second_reach_mm=_positive(two["second_reach_mm"]),
+                    leak_check_mm=_positive(two["leak_check_mm"]),
                     leak_rule=_choice(two["leak_rule"], LEAK_RULES),
                     thick_ball_mm=_positive(two["thick_ball_mm"]),
                     whole_ml=_positive(two["whole_ml"]),
                 ),
                 wavefront=WavefrontConfig(
-                    reach_mm=_positive(wave["reach_mm"]),
                     ripple_mm=_positive(wave["ripple_mm"]),
                     balloon_factor=_above_one(wave["balloon_factor"]),
                     balloon_ripples=_version(wave["balloon_ripples"], name="balloon_ripples"),
@@ -292,7 +287,6 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
             ),
             kernels=KernelsConfig(
                 radii_mm=_increasing(kernels["radii_mm"]),
-                reach_mm=_positive(kernels["reach_mm"]),
                 gap_mm=_positive(kernels["gap_mm"]),
                 dim_limit=_fraction(kernels["dim_limit"]),
                 frangi_threshold=_open_fraction(kernels["frangi_threshold"]),

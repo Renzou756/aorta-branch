@@ -24,14 +24,12 @@ fills:
   skin_mm: 2                 # count branches this far from the mask, past the blurred edge
 
   two_step:
-    first_reach_mm: 15       # first fill, only to look for leaks
-    second_reach_mm: 15      # second fill, with the leaks blocked
+    leak_check_mm: 15        # the first fill looks this far for leaks; the second has no limit
     leak_rule: thick         # thick: block only the fat part | whole: block the whole piece
     thick_ball_mm: 12        # "fat" = a ball this wide fits inside
     whole_ml: 5              # a whole piece bigger than this is a leak
 
   wavefront:
-    reach_mm: 15             # distance travelled, not straight-line
     ripple_mm: 1.5           # thickness of one ripple (two voxels)
     balloon_factor: 2        # this many times the usual size is ballooning
     balloon_ripples: 2       # for this many ripples in a row
@@ -40,7 +38,6 @@ fills:
 kernels:
   # STARTING VALUES, not choices: everything is picked together in PR 6.
   radii_mm: [1, 1.5, 2, 3, 4, 6]   # tube sizes tried (a branch at least 2 mm wide has radius 1)
-  reach_mm: 15               # score voxels this close to the aorta
   gap_mm: 3                  # a tube may start this far from the wall and still count
   dim_limit: 0.2             # ignore voxels dimmer than this (0 = tissue, 1 = blood)
   frangi_threshold: 0.3      # keep voxels scoring at least this

@@ -11,7 +11,7 @@ fills use. Each tube size is tried and the best score kept.
 
 Every size needs a 3x3 matrix per voxel. The matrices are made by multiplying the
 image's Fourier transform (one multiplication per matrix entry), and kept only for
-voxels near the aorta that are bright enough to matter.
+voxels bright enough to matter.
 
 Array order is ``[z, y, x]``; points in mm are ``(x, y, z)``, as in SimpleITK.
 """
@@ -35,6 +35,9 @@ BRIGHT_CAP = 1.3
 
 #: Extra voxels copied around the region, so opposite sides do not mix in the transform.
 _PAD = 12
+
+#: Voxels whose matrices are solved at once, to keep memory in check.
+_CHUNK = 1_000_000
 
 #: Frangi's usual shape settings (how round, and how unlike a blob).
 FRANGI_ALPHA = FRANGI_BETA = 0.5
@@ -66,8 +69,7 @@ def frangi_score(level: np.ndarray, want: np.ndarray, radii_vox: np.ndarray) -> 
 
     # A blurred disc answers most strongly at sigma = radius / sqrt(2).
     sigmas = radii_vox / np.sqrt(2)
-    for _, entries in _matrices(level, want, sigmas, hessian):
-        ordered = symmetric_eigenvalues(*entries)  # ascending
+    for _, piece, ordered in _eigenvalues(level, want, sigmas, hessian):
         size = np.argsort(np.abs(ordered), axis=0)
         l1, l2, l3 = np.take_along_axis(ordered, size, axis=0)
         tube = (l2 < 0) & (l3 < 0)
@@ -75,8 +77,9 @@ def frangi_score(level: np.ndarray, want: np.ndarray, radii_vox: np.ndarray) -> 
         plate = np.exp(-((l2 / l3) ** 2) / (2 * FRANGI_ALPHA**2))  # near 1 for a plate
         blob = np.exp(-(l1**2 / np.abs(l2 * l3)) / (2 * FRANGI_BETA**2))  # near 0 for a blob
         strength = 1 - np.exp(-(ordered**2).sum(axis=0) / (2 * FRANGI_C**2))
-        best = np.maximum(best, np.where(tube, (1 - plate) * blob * strength, 0.0))
-    return best.astype(np.float32)
+        score = np.where(tube, (1 - plate) * blob * strength, 0.0)
+        best[piece] = np.maximum(best[piece], score)
+    return best
 
 
 def oof_score(level: np.ndarray, want: np.ndarray, radii_vox: np.ndarray) -> np.ndarray:
@@ -85,13 +88,12 @@ def oof_score(level: np.ndarray, want: np.ndarray, radii_vox: np.ndarray) -> np.
     Scaled so that the middle of an ideal tube of blood, as wide as the sphere, scores 1.
     """
     best = np.zeros(int(want.sum()), dtype=np.float32)
-    for radius, entries in _matrices(level, want, radii_vox, oof_profile):
-        ordered = symmetric_eigenvalues(*entries)
+    for radius, piece, ordered in _eigenvalues(level, want, radii_vox, oof_profile):
         # Both crosswise directions must lose brightness; the weaker one decides, so an
         # edge or a plate (which loses it one way only) scores near zero.
         score = np.maximum(-ordered[1], 0.0) / oof_ideal(radius)
-        best = np.maximum(best, score)
-    return best.astype(np.float32)
+        best[piece] = np.maximum(best[piece], score)
+    return best
 
 
 # --------------------------------------------------------------------------- shared steps
@@ -105,7 +107,7 @@ def _candidates(
 ) -> list[Candidate]:
     k = cfg.kernels
     level = normalised(data)
-    want = data.allowed & (data.distance_mm <= k.reach_mm) & (level >= k.dim_limit)
+    want = data.allowed & (level >= k.dim_limit)
     if not want.any():
         return []
     margin = int(np.ceil(max(k.radii_mm) / data.spacing_mm)) + _PAD
@@ -151,6 +153,19 @@ def _matrices(
             back = cast(np.ndarray, fft.irfftn(weighted * grid[i] * grid[j], s=shape, workers=-1))
             entries.append(back[inner][want])
         yield float(size), entries
+
+
+def _eigenvalues(
+    level: np.ndarray,
+    want: np.ndarray,
+    sizes: np.ndarray,
+    profile: Callable[[np.ndarray, float], np.ndarray],
+) -> Iterator[tuple[float, slice, np.ndarray]]:
+    """For each size, the ascending eigenvalues, a manageable number of voxels at a time."""
+    for size, entries in _matrices(level, want, sizes, profile):
+        for first in range(0, len(entries[0]), _CHUNK):
+            piece = slice(first, first + _CHUNK)
+            yield size, piece, symmetric_eigenvalues(*(e[piece] for e in entries))
 
 
 def oof_profile(k: np.ndarray, radius: float, sigma: float = 1.0) -> np.ndarray:

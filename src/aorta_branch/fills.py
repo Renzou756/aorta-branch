@@ -4,6 +4,9 @@
 * :func:`two_step_fill`: fill a short way, block what looks like a leak, fill again further.
 * :func:`wavefront_fill`: grow ripple by ripple and stop where a patch suddenly balloons.
 
+Nothing is cut short or dropped here: a method's result is everything it follows. Measuring,
+the challenge's 10 mm trace and its size limits come after a method is picked.
+
 All three read the same yes/no picture (:meth:`DetectInput.bright`) and return
 :class:`Candidate` lists.
 
@@ -28,9 +31,6 @@ from skimage.segmentation import watershed
 from aorta_branch.config import FillsConfig
 from aorta_branch.detect import Candidate, DetectInput, travel_distance
 
-#: A branch must be followed at least this far beyond the wall (challenge rule).
-MIN_REACH_MM = 5.0
-
 #: Narrowest branch that counts is 2 mm wide (challenge rule). Patches smaller than its
 #: cross-section are too small for a growth ratio to mean anything.
 MIN_AREA_MM2 = np.pi * 1.0**2
@@ -49,18 +49,21 @@ def plain_fill(data: DetectInput, cfg: FillsConfig) -> list[Candidate]:
 
 
 def two_step_fill(data: DetectInput, cfg: FillsConfig) -> list[Candidate]:
-    """Fill to a short reach, block leaks, then fill again to a longer reach."""
+    """Fill a short way to look for leaks, block them, then fill again with no distance limit."""
     s = cfg.two_step
     bright = data.bright()
-    first = fill_from_aorta(data, bright & (data.distance_mm <= s.first_reach_mm))
+    first = fill_from_aorta(data, bright & (data.distance_mm <= s.leak_check_mm))
     if s.leak_rule == "thick":
-        leak = thick_parts(bright, s.thick_ball_mm / 2 / data.spacing_mm) & first
+        # The whole fat blob that the first fill ran into, not only the part it could see:
+        # otherwise the second fill would flow around the block into the rest of it.
+        blobs, _ = _label(thick_parts(bright, s.thick_ball_mm / 2 / data.spacing_mm))
+        met = np.unique(blobs[first])
+        leak = np.isin(blobs, met[met > 0])
     else:
         leak = _big_pieces(
             first & (data.distance_mm > cfg.skin_mm), s.whole_ml * 1000 / data.spacing_mm**3
         )
-    allowed = bright & ~leak & (data.distance_mm <= s.second_reach_mm)
-    return candidates_from_paint(data, fill_from_aorta(data, allowed), cfg.skin_mm)
+    return candidates_from_paint(data, fill_from_aorta(data, bright & ~leak), cfg.skin_mm)
 
 
 def wavefront_fill(data: DetectInput, cfg: FillsConfig) -> list[Candidate]:
@@ -71,30 +74,34 @@ def wavefront_fill(data: DetectInput, cfg: FillsConfig) -> list[Candidate]:
     dividing, so both halves stay with the same candidate.
     """
     w = cfg.wavefront
-    near = data.distance_mm <= w.reach_mm
-    box = _bounding_box(data.aorta | (near & data.bright()))
-    bright = (data.bright() & near)[box]
+    box = _bounding_box(data.aorta | data.bright())
+    bright = data.bright()[box]
     travelled = travel_distance(data.aorta[box], bright) * data.spacing_mm
-    reached = bright & (travelled > cfg.skin_mm) & (travelled <= w.reach_mm)
-    ripple = np.full(bright.shape, -1, dtype=np.int32)
-    ripple[reached] = ((travelled[reached] - cfg.skin_mm) / w.ripple_mm).astype(np.int32)
+    reached = bright & (travelled > cfg.skin_mm) & np.isfinite(travelled)
+    ripple = np.zeros(bright.shape, dtype=np.int32)  # 1, 2, 3, ... outward; 0 = not reached
+    ripple[reached] = 1 + ((travelled[reached] - cfg.skin_mm) / w.ripple_mm).astype(np.int32)
 
     area_per_voxel = data.spacing_mm**3 / w.ripple_mm
     widest_mm2 = np.pi * (w.max_width_mm / 2) ** 2
     owner = np.zeros(bright.shape, dtype=np.int32)  # which limb holds each voxel of the last ripple
     limbs: list[_Limb] = []
-    for number in range(int(ripple.max(initial=-1)) + 1):
-        here = ripple == number
-        labels, count = _label(here)
-        parents = _parents(labels, count, owner)
-        owner = np.zeros_like(owner)
+    last: list[np.ndarray] = []
+    for number, extent in enumerate(ndimage.find_objects(ripple), start=1):
+        if extent is None:
+            break
+        # One voxel wider than this ripple, so the previous one's touching voxels are inside.
+        around = tuple(slice(max(e.start - 1, 0), e.stop + 1) for e in extent)
+        origin = np.array([e.start for e in around])
+        labels, count = _label(ripple[around] == number)
+        parents = _parents(labels, count, owner[around])
+        for part in last:
+            owner[tuple(part.T)] = 0
+        last = []
         for label, window in enumerate(ndimage.find_objects(labels), start=1):
             if window is None:
                 continue
-            inside = labels[window] == label
-            offset = np.array([s.start for s in window])
-            voxels = np.argwhere(inside) + offset
-            if number == 0:
+            voxels = np.argwhere(labels[window] == label) + [e.start for e in window]
+            if number == 1:
                 pieces = [(_Limb(branch=label), voxels)]
             else:
                 pieces = [
@@ -104,8 +111,10 @@ def wavefront_fill(data: DetectInput, cfg: FillsConfig) -> list[Candidate]:
             for limb, part in pieces:
                 limbs.append(limb)
                 area = len(part) * area_per_voxel
+                part = part + origin
                 if limb.accept(part, area, w.balloon_factor, w.balloon_ripples, widest_mm2):
                     owner[tuple(part.T)] = len(limbs)  # its position in `limbs`, plus one
+                    last.append(part)
 
     kept: dict[int, list[np.ndarray]] = {}
     starts: dict[int, np.ndarray] = {}
@@ -118,7 +127,7 @@ def wavefront_fill(data: DetectInput, cfg: FillsConfig) -> list[Candidate]:
     for branch, parts in kept.items():
         voxels = np.unique(np.concatenate(parts), axis=0) + corner
         out.append(_candidate(data, voxels, starts[branch] + corner))
-    return [c for c in out if _reaches(data, c)]
+    return out
 
 
 METHODS: dict[str, Method] = {
@@ -181,7 +190,7 @@ def candidates_from_paint(
             back = data.distance_mm[tuple(start.T)]
         start = start[back <= back.min() + data.spacing_mm]
         out.append(_candidate(data, voxels, start))
-    return [c for c in out if _reaches(data, c)]
+    return out
 
 
 def thick_parts(binary: np.ndarray, radius_vox: float) -> np.ndarray:
@@ -207,7 +216,7 @@ class _Limb:
 
     def extend(self) -> _Limb:
         """A continuation in the next ripple: the same history, no voxels of its own yet."""
-        return _Limb(self.branch, areas=list(self.areas), waiting=list(self.waiting))
+        return _Limb(self.branch, areas=self.areas[-3:], waiting=list(self.waiting))
 
     def accept(
         self, voxels: np.ndarray, area: float, factor: float, patience: int, widest: float
@@ -301,16 +310,3 @@ def _candidate(data: DetectInput, voxels: np.ndarray, first_patch: np.ndarray) -
     wall = data.wall_voxels
     nearest = wall[int(np.argmin(((wall - middle) ** 2).sum(axis=1)))]
     return Candidate(start_mm=data.to_mm(nearest), voxels=voxels)
-
-
-def _reaches(data: DetectInput, candidate: Candidate) -> bool:
-    """Whether it can be followed far enough to count (a first, rough length check).
-
-    What counts is the distance travelled from the wall through bright voxels, so a
-    branch that runs alongside the aorta is not mistaken for part of the skin.
-    """
-    where = tuple(candidate.voxels.T)
-    if float(data.distance_mm[where].max()) >= MIN_REACH_MM:
-        return True
-    travelled = data.travel_mm[where]
-    return float(travelled[np.isfinite(travelled)].max(initial=0.0)) >= MIN_REACH_MM
