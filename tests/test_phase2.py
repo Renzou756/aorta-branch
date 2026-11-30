@@ -123,3 +123,16 @@ def test_sweep_figure_renders(tmp_path):
     fig = plotting.plot_sweep("synthetic", cells, rows, cols, save_to=tmp_path / "sweep.png")
     assert (tmp_path / "sweep.png").is_file() and len(fig.axes) == 2
     plt.close(fig)
+
+
+def test_prepared_contact_sheet_draws_one_panel_per_case(tmp_path):
+    image, mask, _, _ = aorta_scene(noise_sd=20.0)
+    cfg = phase2.with_method(config.load_config(), "none")  # speed; the layout is what is tested
+    one = preprocess.prepare(image, mask, cfg, "a")
+    out = tmp_path / "sheet.png"
+
+    fig = plotting.plot_prepared_contact_sheet({"subject001": one, "subject002": one}, save_to=out)
+
+    assert out.is_file() and out.stat().st_size > 0
+    assert [ax.get_title() for ax in fig.axes if ax.get_title()] == ["01", "02"]  # as in Phase 1
+    plt.close(fig)

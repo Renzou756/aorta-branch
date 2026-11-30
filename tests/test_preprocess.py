@@ -404,3 +404,26 @@ def test_an_image_without_noise_is_refused_clearly():
     image, mask, _, _ = aorta_scene(noise_sd=0.0)
     with pytest.raises(ValueError, match="no measurable noise"):
         preprocess.prepare(image, mask, cfg(), "synthetic")
+
+
+def test_cache_save_retries_a_briefly_locked_rename(tmp_path, monkeypatch):
+    """Windows can lock just-written files for a moment; the save must wait and retry."""
+    image, mask, _, _ = aorta_scene(noise_sd=20.0)
+    prepared = preprocess.prepare(image, mask, config.load_config(), "a")
+    real_rename = Path.rename
+    calls = {"n": 0}
+
+    def flaky_rename(self, target):
+        calls["n"] += 1
+        if calls["n"] <= 2:
+            raise PermissionError("[WinError 5] Access is denied")
+        return real_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", flaky_rename)
+    monkeypatch.setattr(preprocess.time, "sleep", lambda s: None)
+
+    folder = preprocess.save_prepared(prepared, tmp_path)
+
+    assert calls["n"] == 3
+    assert (folder / preprocess.REPORT_FILE).is_file()
+    assert not list(folder.parent.glob(".tmp-*"))

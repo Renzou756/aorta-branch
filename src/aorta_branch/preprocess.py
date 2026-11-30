@@ -39,6 +39,7 @@ import hashlib
 import json
 import shutil
 import tempfile
+import time
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -538,11 +539,29 @@ def save_prepared(prepared: PreparedCase, cache_dir: Path | str = DEFAULT_CACHE_
         )
         if folder.exists():
             shutil.rmtree(folder)
-        tmp.rename(folder)
+        _rename_with_retry(tmp, folder)
     finally:
         if tmp.exists():
             shutil.rmtree(tmp)
     return folder
+
+
+def _rename_with_retry(src: Path, dst: Path, attempts: int = 10, wait_s: float = 0.25) -> None:
+    """Rename ``src`` to ``dst``, retrying briefly if Windows reports the folder as in use.
+
+    On Windows, another program (typically antivirus scanning the files just
+    written) can hold a new file open for a moment, so the rename fails with
+    "access denied". Waiting a little and retrying is enough; any other error,
+    or a lock that outlasts every attempt, is raised.
+    """
+    for attempt in range(attempts):
+        try:
+            src.rename(dst)
+            return
+        except PermissionError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(wait_s)
 
 
 def load_prepared(

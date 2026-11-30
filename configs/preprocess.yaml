@@ -1,8 +1,14 @@
 # Phase 2 preprocessing settings. Spec and reasons: docs/phase2_plan.md, section 3.
 #
+# FROZEN at the end of Phase 2 (PR 4). Phase 3 builds on exactly these values.
+# Do not edit them to make a later result look better; if a change is ever
+# needed, record why and raise the version.
+#
 # Loaded by aorta_branch.config.load_config into a frozen PreprocessConfig.
 # Every key below is required, and unknown keys are an error. Changing any value
 # changes the config hash, so results go to a new cache folder.
+
+version: 1                   # 1 = frozen at the end of Phase 2
 
 intensity:
   # Values at or below this are "no data" (placeholders outside the scanned area):
@@ -28,20 +34,24 @@ levels:
   cutoff_fraction: 0.5       # cutoff_hu = tissue + fraction * (blood - tissue)
 
 denoise:
-  # Chosen by the user from side-by-side figures at the end of Phase 2 PR 3.
-  method: none               # none | gaussian | bilateral | anisotropic_diffusion | nl_means
-  # Settings for each method (only the chosen one is used). Distances are in mm;
+  # Chosen by the user, by eye, from the settings sweep on subject 7 (Phase 2 PR 3):
+  # the cleanest black-and-white picture, tissue staying black and thin branches
+  # staying white and connected to the aorta.
+  method: anisotropic_diffusion   # none | gaussian | bilateral | anisotropic_diffusion | nl_means
+  # Settings for each method (only the chosen one processes scans; the others are
+  # used only by the notebook's side-by-side comparison). Distances are in mm;
   # intensity settings ("_k") are multiples of the patient's measured noise SD.
-  # These are starting values for the visual comparison, not tuned.
+  # Gaussian and bilateral hold the settings the user preferred in the sweep;
+  # non-local means keeps its starting values (no preference was picked).
   params:
     gaussian:
-      sigma_mm: 0.75         # width of the blur
+      sigma_mm: 0.5          # width of the blur
     bilateral:
-      domain_sigma_mm: 1.0   # how far it reaches
+      domain_sigma_mm: 2.0   # how far it reaches
       range_sigma_k: 2.0     # values within ~2 noise SD of each other are averaged
     anisotropic_diffusion:
-      sigma_mm: 1.0          # reach in flat regions (exact along the finest axis)
-      conductance: 1.0       # edge strength that stops the flow, relative to the mean gradient
+      sigma_mm: 1.5          # reach in flat regions (exact along the finest axis)
+      conductance: 0.5       # edge strength that stops the flow, relative to the mean gradient
     nl_means:
       patch_mm: 3.0          # width of the patches that are compared
       search_mm: 4.5         # how far to look for similar patches
