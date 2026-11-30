@@ -26,7 +26,7 @@ fills:
   two_step:
     first_reach_mm: 15       # first fill, only to look for leaks (chosen by the user, with the next)
     second_reach_mm: 15      # second fill, with the leaks blocked
-    leak_rule: thick         # thick: block only the fat part | whole: block the whole piece
+    leak_rule: thick         # chosen by the user, with the ball. thick: block only the fat part | whole: block the whole piece
     thick_ball_mm: 12        # "fat" = a ball this wide fits inside
     whole_ml: 5              # a whole piece bigger than this is a leak
 
