@@ -22,7 +22,8 @@ Typical use::
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -199,3 +200,176 @@ def write_image(image: sitk.Image, path: Path | str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     sitk.WriteImage(image, str(path))
     return path
+
+
+# --------------------------------------------------------------------------- branching aortas
+
+TISSUE_HU = 50.0
+BLOOD_HU = 350.0
+VEIN_HU = 260.0  # dimmer than arterial blood, still above the half-way cutoff
+BONE_HU = 700.0
+AORTA_RADIUS_MM = 9.0
+FIELD_MM = (80.0, 80.0, 90.0)  # x and y centred on 0, z from 0
+
+
+@dataclass(frozen=True)
+class KnownBranch:
+    """A branch whose right answer is known, because we drew it."""
+
+    ostium_mm: np.ndarray  # where its axis crosses the aorta wall
+    direction: np.ndarray  # unit vector, outward
+    radius_mm: float
+
+
+@dataclass(frozen=True)
+class AortaPhantom:
+    name: str
+    image: sitk.Image  # HU, float32
+    mask: sitk.Image  # the aorta only, uint8
+    branches: list[KnownBranch]  # empty if a method should find nothing
+
+
+@dataclass
+class _Scene:
+    """Shapes to draw, in mm. Tubes are (points, radius); later groups cover earlier ones."""
+
+    aorta: Sequence[Vec3] = ((0, 0, -60), (0, 0, 150))
+    branches: list[KnownBranch] = field(default_factory=list)
+    blood: list[tuple[Sequence[Vec3], float]] = field(default_factory=list)
+    vein: list[tuple[Sequence[Vec3], float]] = field(default_factory=list)
+    bone: list[tuple[Sequence[Vec3], float]] = field(default_factory=list)
+    mask_z: tuple[float, float] = (-np.inf, np.inf)
+
+    def branch(self, z: float, angle_deg: float, radius: float, length: float = 60.0) -> np.ndarray:
+        """A straight branch, square to a straight aorta; returns its direction."""
+        a = np.radians(angle_deg)
+        direction = np.array([np.cos(a), np.sin(a), 0.0])
+        ostium = np.array([0.0, 0.0, z]) + AORTA_RADIUS_MM * direction
+        self.branches.append(KnownBranch(ostium, direction, radius))
+        self.blood.append((((0, 0, z), ostium + length * direction), radius))
+        return direction
+
+
+def _tube_distance(points: np.ndarray, line: Sequence[Vec3], radius: float) -> np.ndarray:
+    """Signed distance (mm) to a round-ended tube along a line of points; negative inside."""
+    best = np.full(points.shape[:-1], np.inf, dtype=np.float32)
+    nodes = np.asarray(line, dtype=float)
+    for a, b in zip(nodes[:-1], nodes[1:], strict=True):
+        ab = b - a
+        t = np.clip((points - a) @ ab / (ab @ ab), 0, 1)
+        best = np.minimum(best, np.linalg.norm(points - a - t[..., None] * ab, axis=-1))
+    return best - radius
+
+
+def _straight(s: _Scene) -> None:
+    for z, angle, radius in ((20, 0, 3.0), (35, 180, 2.5), (50, -90, 2.0), (65, 60, 1.5)):
+        s.branch(z, angle, radius)
+
+
+def _smallest(s: _Scene) -> None:
+    s.branch(45, 0, 1.0)  # 2 mm across: the smallest that counts
+
+
+def _close_pair(s: _Scene) -> None:
+    s.branch(42, 0, 1.5)
+    s.branch(48, 0, 1.5)  # 3 mm of wall between them
+
+
+def _trunk_split(s: _Scene) -> None:
+    u = s.branch(45, 0, 3.0, length=7.0)
+    fork = s.branches[0].ostium_mm + 7.0 * u
+    for side in (-1, 1):
+        s.blood.append(((fork, fork + np.array([30.0, 0.0, 20.0 * side])), 2.0))
+
+
+def _curved_branch(s: _Scene) -> None:
+    """Leaves square to the aorta, then bends down through a quarter circle of radius 10 mm."""
+    ostium = np.array([AORTA_RADIUS_MM, 0.0, 45.0])
+    s.branches.append(KnownBranch(ostium, np.array([1.0, 0.0, 0.0]), 2.0))
+    bend = np.linspace(0, np.pi / 2, 12)
+    arc = [(AORTA_RADIUS_MM + 2 + 10 * np.sin(t), 0.0, 45 - 10 * (1 - np.cos(t))) for t in bend]
+    s.blood.append((((0, 0, 45), ostium, *arc, (AORTA_RADIUS_MM + 12, 0, 10)), 2.0))
+
+
+def _leaks(s: _Scene) -> None:
+    """One real branch, a vein reached by a thin bridge, and bone bridged to the aorta."""
+    s.branch(45, 0, 2.0)
+    s.vein.append((((20, -7, -60), (20, -7, 150)), 4.0))  # 1 mm from the branch
+    s.vein.append((((20, -1, 45), (20, -4, 45)), 1.0))
+    s.bone.append((((0, 26, 25), (0, 26, 65)), 15.0))  # 2 mm behind the aorta
+    s.bone.append((((0, 8, 45), (0, 13, 45)), 1.0))
+
+
+def _continuing(s: _Scene) -> None:
+    """The mask stops well inside the image while the aorta goes on."""
+    s.mask_z = (20.0, 70.0)
+    s.branch(45, 0, 2.0)
+
+
+def _near_end(s: _Scene) -> None:
+    s.mask_z = (20.0, 70.0)
+    s.branch(65, 0, 1.5)  # 5 mm from the cut
+
+
+def _none(s: _Scene) -> None:
+    pass
+
+
+SCENES: dict[str, Callable[[_Scene], None]] = {
+    "straight": _straight,
+    "smallest": _smallest,
+    "close_pair": _close_pair,
+    "trunk_split": _trunk_split,
+    "curved_branch": _curved_branch,
+    "leaks": _leaks,
+    "continuing": _continuing,
+    "near_end": _near_end,
+    "none": _none,
+}
+
+
+def aorta_phantom(
+    name: str,
+    spacing_mm: float = 0.8,
+    noise_sd_hu: float = 0.0,
+    blur_mm: float = 0.6,
+    tilt_deg: float = 0.0,
+    seed: int = 0,
+) -> AortaPhantom:
+    """Draw one of :data:`SCENES` with known branches.
+
+    Edges are partial-volume averaged and blurred (``blur_mm`` is a Gaussian width),
+    as a scanner does. The anatomy stays at the same physical place whatever the
+    voxel size or the tilt of the grid.
+    """
+    scene = _Scene()
+    SCENES[name](scene)
+    size = [int(round(f / spacing_mm)) for f in FIELD_MM]
+    direction = np.asarray(rotation_about_axis("x", tilt_deg)).reshape(3, 3)
+    middle = np.array([0.0, 0.0, FIELD_MM[2] / 2])
+    origin = middle - direction @ ((np.array(size) - 1) / 2 * spacing_mm)
+    image = make_grid(size, (spacing_mm,) * 3, origin.tolist(), direction.ravel().tolist())
+    points = physical_coordinates(image)
+
+    aorta = _tube_distance(points, scene.aorta, AORTA_RADIUS_MM)
+    hu = np.full(aorta.shape, TISSUE_HU)
+    groups = (
+        (VEIN_HU, scene.vein),
+        (BONE_HU, scene.bone),
+        (BLOOD_HU, [(scene.aorta, AORTA_RADIUS_MM), *scene.blood]),
+    )
+    for value, tubes in groups:
+        for line, radius in tubes:
+            distance = _tube_distance(points, line, radius)
+            cover = np.clip(0.5 - distance / spacing_mm, 0, 1)  # share of the voxel inside
+            hu = np.where(cover > 0, np.maximum(hu, TISSUE_HU + cover * (value - TISSUE_HU)), hu)
+
+    drawn = sitk.GetImageFromArray(hu.astype(np.float32))
+    drawn.CopyInformation(image)
+    if blur_mm > 0:
+        drawn = sitk.SmoothingRecursiveGaussian(drawn, blur_mm)
+    if noise_sd_hu > 0:
+        drawn = add_noise(drawn, noise_sd_hu, seed)
+    z = points[..., 2]
+    inside = (aorta <= 0) & (z >= scene.mask_z[0]) & (z <= scene.mask_z[1])
+    return AortaPhantom(name, drawn, _as_mask(image, inside), scene.branches)

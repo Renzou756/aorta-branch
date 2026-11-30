@@ -74,6 +74,14 @@ Per-case tables are written to `outputs/phase1/` and figures to `outputs/phase1/
 
 The notebook ends with the evidence and options for each Phase 2 preprocessing question.
 
+## Phase 3: finding the branches (in progress)
+
+Six classical methods will be compared; see [`docs/phase3_plan.md`](docs/phase3_plan.md). So far the code finds where the supplied mask is cut off, so the rest of the aorta is never mistaken for a branch. Nothing is detected yet. To redraw the review figure (needs `data/`):
+
+```bash
+uv run python -m aorta_branch.phase3
+```
+
 ## Layout
 
 | Path | What it holds |
