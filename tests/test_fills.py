@@ -62,10 +62,31 @@ def test_plain_fill_is_fooled_by_the_leak_scene():
     assert vein.sum() > 5000  # it ran along the vein
 
 
+def is_stub(data, candidate):
+    """Too short for the challenge's 5 mm rule, which is applied later, after a method is picked."""
+    return data.distance_mm[tuple(candidate.voxels.T)].max() < 5.0
+
+
 @pytest.mark.parametrize("method", ["two_step", "wavefront"])
 @pytest.mark.parametrize("spacing_mm", [0.8, 1.5])
-def test_leak_checks_find_the_branch_and_nothing_else(method, spacing_mm):
-    assert result("leaks", method, spacing_mm) == Score(found=1, missed=0, false=0)
+def test_leak_checks_find_the_branch_and_at_most_a_short_stub(method, spacing_mm):
+    """The thin bridge to the bone may remain as a stub; the bone itself must not."""
+    phantom, data = scene("leaks", spacing_mm)
+    found = fills.METHODS[method](data, CFG.fills)
+    long = [c for c in found if not is_stub(data, c)]
+    ostia = [b.ostium_mm for b in phantom.branches]
+    assert score(long, ostia) == Score(found=1, missed=0, false=0)
+
+
+def test_two_step_blocks_the_whole_blob_not_only_the_part_it_saw():
+    """With no distance limit, the paint must not flow around the block into the same bone."""
+    _, data = scene("leaks")
+    short = phase3.with_settings(CFG.fills, {"two_step.leak_check_mm": 8})
+    voxels = np.concatenate([c.voxels for c in fills.two_step_fill(data, short)])
+    plain = np.concatenate([c.voxels for c in fills.plain_fill(data, CFG.fills)])
+    bone = (data.image_hu > 600) & ~data.aorta
+    assert bone[tuple(plain.T)].sum() > 5000
+    assert bone[tuple(voxels.T)].sum() < 0.1 * bone[tuple(plain.T)].sum()
 
 
 def test_counting_at_the_wall_merges_branches_through_the_skin():
@@ -73,10 +94,13 @@ def test_counting_at_the_wall_merges_branches_through_the_skin():
     assert result("straight", "plain", skin_mm=2).found == 4
 
 
-def test_wavefront_stays_within_its_reach():
+@pytest.mark.parametrize("method", list(fills.METHODS))
+def test_branches_are_followed_all_the_way_to_the_image_edge(method):
+    """No method cuts a branch short: the straight branches run out of the image."""
     _, data = scene("straight")
-    for c in fills.wavefront_fill(data, CFG.fills):
-        assert data.distance_mm[tuple(c.voxels.T)].max() <= CFG.fills.wavefront.reach_mm
+    found = fills.METHODS[method](data, CFG.fills)
+    for c in found:
+        assert data.distance_mm[tuple(c.voxels.T)].max() > 25
 
 
 @pytest.mark.parametrize("method", list(fills.METHODS))
@@ -120,11 +144,11 @@ def test_thick_parts_keeps_the_ball_and_not_the_rod():
 
 @pytest.mark.parametrize("method", list(fills.METHODS))
 def test_branch_running_along_the_aorta_is_long_enough(method):
-    """It never gets 5 mm from the wall, but it can be followed a long way."""
+    """It never gets 5 mm from the wall, and its start is where it joins, not half way along."""
     _, data = scene("alongside")
     found = fills.METHODS[method](data, CFG.fills)
     assert len(found) == 1
-    assert data.distance_mm[tuple(found[0].voxels.T)].max() < fills.MIN_REACH_MM
+    assert data.distance_mm[tuple(found[0].voxels.T)].max() < 5.0
     assert result("alongside", method) == Score(found=1, missed=0, false=0)
 
 

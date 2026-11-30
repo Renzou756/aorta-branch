@@ -120,13 +120,11 @@ def settings_label(settings: Settings) -> str:
         return f"thick part, {settings['fills.two_step.thick_ball_mm']} mm ball"
     if rule == "whole":
         return f"whole piece, over {settings['fills.two_step.whole_ml']} mL"
-    if "fills.two_step.first_reach_mm" in settings:
-        first, second = (settings[f"fills.two_step.{k}_reach_mm"] for k in ("first", "second"))
-        return f"check {first} mm, fill {second} mm"
     names = {
         "fills.skin_mm": "skin {} mm",
         "fills.wavefront.balloon_factor": "balloon {}x",
         "fills.wavefront.max_width_mm": "max width {} mm",
+        "fills.two_step.leak_check_mm": "leak check {} mm",
     }
     return ", ".join(names.get(k, k + " {}").format(v) for k, v in settings.items())
 

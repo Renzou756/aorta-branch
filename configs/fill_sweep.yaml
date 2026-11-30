@@ -26,12 +26,12 @@ balloon:                     # when the wavefront calls it a leak
     - {fills.wavefront.balloon_factor: 2}
     - {fills.wavefront.balloon_factor: 3}
 
-reach:                       # two-step: how far the leak check looks, then how far it fills
+leak_check:                  # two-step: how far the first fill looks for leaks
   methods: [two_step]
   settings:
-    - {fills.two_step.first_reach_mm: 10, fills.two_step.second_reach_mm: 15}
-    - {fills.two_step.first_reach_mm: 15, fills.two_step.second_reach_mm: 15}
-    - {fills.two_step.first_reach_mm: 20, fills.two_step.second_reach_mm: 20}
+    - {fills.two_step.leak_check_mm: 10}
+    - {fills.two_step.leak_check_mm: 15}
+    - {fills.two_step.leak_check_mm: 20}
 
 width:                       # wavefront: wider than this at any ripple is never a branch
   methods: [wavefront]

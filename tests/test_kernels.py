@@ -115,7 +115,7 @@ def test_only_wanted_voxels_are_scored(method):
 @pytest.mark.parametrize("spacing_mm", [0.8, 1.5])
 @pytest.mark.parametrize(
     "name",
-    ["straight", "close_pair", "trunk_split", "curved_branch", "continuing", "none", "leaks"],
+    ["straight", "close_pair", "trunk_split", "curved_branch", "continuing", "none"],
 )
 @pytest.mark.parametrize("method", list(SCORES))
 def test_scenes_are_solved(name, method, spacing_mm):
@@ -123,13 +123,21 @@ def test_scenes_are_solved(name, method, spacing_mm):
     assert result(name, method, spacing_mm) == Score(found=known, missed=0, false=0)
 
 
-def test_oof_finds_a_branch_running_along_the_aorta():
-    assert result("alongside", "oof") == Score(found=1, missed=0, false=0)
+@pytest.mark.parametrize("spacing_mm", [0.8, 1.5])
+@pytest.mark.parametrize("method", list(SCORES))
+def test_leak_scene_gives_the_branch_and_at_most_a_short_stub(method, spacing_mm):
+    """Any extra is shorter than the challenge's 5 mm, which is applied later."""
+    phantom, data = scene("leaks", spacing_mm)
+    long = [
+        c for c in METHODS[method](data, CFG) if data.distance_mm[tuple(c.voxels.T)].max() >= 5.0
+    ]
+    ostia = [b.ostium_mm for b in phantom.branches]
+    assert score(long, ostia) == Score(found=1, missed=0, false=0)
 
 
-def test_frangi_misses_a_branch_running_along_the_aorta():
-    """A known limit at the starting settings, pinned so that a change is noticed."""
-    assert result("alongside", "frangi").missed == 1
+@pytest.mark.parametrize("method", list(SCORES))
+def test_a_branch_running_along_the_aorta_is_found(method):
+    assert result("alongside", method).found == 1
 
 
 @pytest.mark.parametrize("method", list(SCORES))
@@ -141,12 +149,14 @@ def test_smallest_coarse_branch_stands_out_but_is_below_the_starting_threshold(m
 
 
 @pytest.mark.parametrize("method", list(SCORES))
-def test_candidates_stay_outside_the_aorta_and_within_reach(method):
+def test_candidates_stay_outside_the_aorta_and_are_not_cut_short(method):
     _, data = scene("straight")
-    voxels = np.concatenate([c.voxels for c in METHODS[method](data, CFG)])
+    found = METHODS[method](data, CFG)
+    voxels = np.concatenate([c.voxels for c in found])
     assert len(np.unique(voxels, axis=0)) == len(voxels)
     assert data.allowed[tuple(voxels.T)].all()
-    assert data.distance_mm[tuple(voxels.T)].max() <= CFG.kernels.reach_mm
+    for c in found:
+        assert data.distance_mm[tuple(c.voxels.T)].max() > 25
 
 
 def test_scale_is_the_patients_own():

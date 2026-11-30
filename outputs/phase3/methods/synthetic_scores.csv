@@ -44,7 +44,7 @@ wavefront,smallest (0.8 mm),1,1,0,0
 wavefront,close_pair (0.8 mm),2,2,0,0
 wavefront,trunk_split (0.8 mm),1,1,0,0
 wavefront,curved_branch (0.8 mm),1,1,0,0
-wavefront,leaks (0.8 mm),1,1,0,0
+wavefront,leaks (0.8 mm),1,1,0,1
 wavefront,continuing (0.8 mm),1,1,0,0
 wavefront,near_end (0.8 mm),1,1,0,0
 wavefront,alongside (0.8 mm),1,1,0,0
@@ -54,7 +54,7 @@ wavefront,smallest (1.5 mm),1,0,1,0
 wavefront,close_pair (1.5 mm),2,2,0,0
 wavefront,trunk_split (1.5 mm),1,1,0,0
 wavefront,curved_branch (1.5 mm),1,1,0,0
-wavefront,leaks (1.5 mm),1,1,0,0
+wavefront,leaks (1.5 mm),1,1,0,1
 wavefront,continuing (1.5 mm),1,1,0,0
 wavefront,near_end (1.5 mm),1,1,0,0
 wavefront,alongside (1.5 mm),1,1,0,0
@@ -64,10 +64,10 @@ frangi,smallest (0.8 mm),1,1,0,0
 frangi,close_pair (0.8 mm),2,2,0,0
 frangi,trunk_split (0.8 mm),1,1,0,0
 frangi,curved_branch (0.8 mm),1,1,0,0
-frangi,leaks (0.8 mm),1,1,0,0
+frangi,leaks (0.8 mm),1,1,0,1
 frangi,continuing (0.8 mm),1,1,0,0
 frangi,near_end (0.8 mm),1,1,0,0
-frangi,alongside (0.8 mm),1,0,1,0
+frangi,alongside (0.8 mm),1,1,0,0
 frangi,none (0.8 mm),0,0,0,0
 frangi,straight (1.5 mm),4,4,0,0
 frangi,smallest (1.5 mm),1,0,1,0
@@ -84,7 +84,7 @@ oof,smallest (0.8 mm),1,1,0,0
 oof,close_pair (0.8 mm),2,2,0,0
 oof,trunk_split (0.8 mm),1,1,0,0
 oof,curved_branch (0.8 mm),1,1,0,0
-oof,leaks (0.8 mm),1,1,0,0
+oof,leaks (0.8 mm),1,1,0,1
 oof,continuing (0.8 mm),1,1,0,0
 oof,near_end (0.8 mm),1,1,0,0
 oof,alongside (0.8 mm),1,1,0,0
