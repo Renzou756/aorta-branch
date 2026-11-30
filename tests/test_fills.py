@@ -151,7 +151,7 @@ def test_sweep_file_loads_and_applies():
         labels = {phase3.settings_label(s) for s in sweep.settings}
         assert len(labels) == len(sweep.settings)
         for s in sweep.settings:
-            phase3.with_settings(CFG.fills, s)
+            phase3.with_settings(CFG, s)
     changed = phase3.with_settings(CFG.fills, {"two_step.whole_ml": 7, "skin_mm": 1})
     assert (changed.two_step.whole_ml, changed.skin_mm) == (7, 1)
     assert CFG.fills.skin_mm == 2

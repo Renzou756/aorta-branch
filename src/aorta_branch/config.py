@@ -141,10 +141,21 @@ class FillsConfig:
 
 
 @dataclass(frozen=True)
+class KernelsConfig:
+    radii_mm: tuple[float, ...]
+    reach_mm: float
+    gap_mm: float
+    dim_limit: float
+    frangi_threshold: float
+    oof_threshold: float
+
+
+@dataclass(frozen=True)
 class DetectConfig:
     version: int  # 0 while in development, 1 once frozen (docs/phase3_plan.md)
     ends: EndsConfig
     fills: FillsConfig
+    kernels: KernelsConfig
 
     def to_dict(self) -> dict:
         """Plain nested dict, the same shape as the YAML file."""
@@ -242,11 +253,13 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
     Raises:
         ConfigError: a section or key is missing or unknown, or a value is invalid.
     """
-    _check_keys(data, {"version", "ends", "fills"}, source)
+    _check_keys(data, {"version", "ends", "fills", "kernels"}, source)
     ends = data["ends"]
     _check_keys(ends, {f.name for f in fields(EndsConfig)}, f"{source}: ends")
     fills = data["fills"]
     _check_keys(fills, {f.name for f in fields(FillsConfig)}, f"{source}: fills")
+    kernels = data["kernels"]
+    _check_keys(kernels, {f.name for f in fields(KernelsConfig)}, f"{source}: kernels")
     two, wave = fills["two_step"], fills["wavefront"]
     _check_keys(two, {f.name for f in fields(TwoStepConfig)}, f"{source}: fills.two_step")
     _check_keys(wave, {f.name for f in fields(WavefrontConfig)}, f"{source}: fills.wavefront")
@@ -276,6 +289,14 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
                     balloon_ripples=_version(wave["balloon_ripples"], name="balloon_ripples"),
                     max_width_mm=_positive(wave["max_width_mm"]),
                 ),
+            ),
+            kernels=KernelsConfig(
+                radii_mm=_increasing(kernels["radii_mm"]),
+                reach_mm=_positive(kernels["reach_mm"]),
+                gap_mm=_positive(kernels["gap_mm"]),
+                dim_limit=_fraction(kernels["dim_limit"]),
+                frangi_threshold=_open_fraction(kernels["frangi_threshold"]),
+                oof_threshold=_positive(kernels["oof_threshold"]),
             ),
         )
     except ConfigError as err:
@@ -313,6 +334,15 @@ def _version(value: Any, minimum: int = 1, name: str = "version") -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
         raise ConfigError(f"{name}: expected a whole number of at least {minimum}, got {value!r}")
     return value
+
+
+def _increasing(value: Any) -> tuple[float, ...]:
+    if not isinstance(value, list | tuple) or not value:
+        raise ConfigError(f"expected a list of numbers, got {value!r}")
+    numbers = tuple(_positive(v) for v in value)
+    if list(numbers) != sorted(set(numbers)):
+        raise ConfigError(f"expected increasing numbers, got {value!r}")
+    return numbers
 
 
 def _above_one(value: Any) -> float:
