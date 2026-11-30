@@ -1,0 +1,541 @@
+sweep,method,setting,scene,known,found,missed,false
+skin,plain,skin 0 mm,straight (0.8 mm),4,3,1,1
+skin,plain,skin 0 mm,smallest (0.8 mm),1,1,0,0
+skin,plain,skin 0 mm,close_pair (0.8 mm),2,2,0,0
+skin,plain,skin 0 mm,trunk_split (0.8 mm),1,1,0,0
+skin,plain,skin 0 mm,curved_branch (0.8 mm),1,1,0,0
+skin,plain,skin 0 mm,leaks (0.8 mm),1,1,0,1
+skin,plain,skin 0 mm,continuing (0.8 mm),1,1,0,0
+skin,plain,skin 0 mm,near_end (0.8 mm),1,1,0,0
+skin,plain,skin 0 mm,alongside (0.8 mm),1,1,0,0
+skin,plain,skin 0 mm,none (0.8 mm),0,0,0,0
+skin,plain,skin 0 mm,straight (1.5 mm),4,2,2,2
+skin,plain,skin 0 mm,smallest (1.5 mm),1,0,1,0
+skin,plain,skin 0 mm,close_pair (1.5 mm),2,1,1,0
+skin,plain,skin 0 mm,trunk_split (1.5 mm),1,0,1,1
+skin,plain,skin 0 mm,curved_branch (1.5 mm),1,0,1,1
+skin,plain,skin 0 mm,leaks (1.5 mm),1,0,1,2
+skin,plain,skin 0 mm,continuing (1.5 mm),1,0,1,1
+skin,plain,skin 0 mm,near_end (1.5 mm),1,0,1,1
+skin,plain,skin 0 mm,alongside (1.5 mm),1,0,1,1
+skin,plain,skin 0 mm,none (1.5 mm),0,0,0,0
+skin,plain,skin 1 mm,straight (0.8 mm),4,4,0,0
+skin,plain,skin 1 mm,smallest (0.8 mm),1,1,0,0
+skin,plain,skin 1 mm,close_pair (0.8 mm),2,2,0,0
+skin,plain,skin 1 mm,trunk_split (0.8 mm),1,1,0,0
+skin,plain,skin 1 mm,curved_branch (0.8 mm),1,1,0,0
+skin,plain,skin 1 mm,leaks (0.8 mm),1,1,0,1
+skin,plain,skin 1 mm,continuing (0.8 mm),1,1,0,0
+skin,plain,skin 1 mm,near_end (0.8 mm),1,1,0,0
+skin,plain,skin 1 mm,alongside (0.8 mm),1,1,0,0
+skin,plain,skin 1 mm,none (0.8 mm),0,0,0,0
+skin,plain,skin 1 mm,straight (1.5 mm),4,4,0,0
+skin,plain,skin 1 mm,smallest (1.5 mm),1,0,1,0
+skin,plain,skin 1 mm,close_pair (1.5 mm),2,2,0,0
+skin,plain,skin 1 mm,trunk_split (1.5 mm),1,1,0,0
+skin,plain,skin 1 mm,curved_branch (1.5 mm),1,1,0,0
+skin,plain,skin 1 mm,leaks (1.5 mm),1,1,0,1
+skin,plain,skin 1 mm,continuing (1.5 mm),1,1,0,0
+skin,plain,skin 1 mm,near_end (1.5 mm),1,1,0,0
+skin,plain,skin 1 mm,alongside (1.5 mm),1,1,0,0
+skin,plain,skin 1 mm,none (1.5 mm),0,0,0,0
+skin,plain,skin 2 mm,straight (0.8 mm),4,4,0,0
+skin,plain,skin 2 mm,smallest (0.8 mm),1,1,0,0
+skin,plain,skin 2 mm,close_pair (0.8 mm),2,2,0,0
+skin,plain,skin 2 mm,trunk_split (0.8 mm),1,1,0,0
+skin,plain,skin 2 mm,curved_branch (0.8 mm),1,1,0,0
+skin,plain,skin 2 mm,leaks (0.8 mm),1,1,0,1
+skin,plain,skin 2 mm,continuing (0.8 mm),1,1,0,0
+skin,plain,skin 2 mm,near_end (0.8 mm),1,1,0,0
+skin,plain,skin 2 mm,alongside (0.8 mm),1,1,0,0
+skin,plain,skin 2 mm,none (0.8 mm),0,0,0,0
+skin,plain,skin 2 mm,straight (1.5 mm),4,4,0,0
+skin,plain,skin 2 mm,smallest (1.5 mm),1,0,1,0
+skin,plain,skin 2 mm,close_pair (1.5 mm),2,2,0,0
+skin,plain,skin 2 mm,trunk_split (1.5 mm),1,1,0,0
+skin,plain,skin 2 mm,curved_branch (1.5 mm),1,1,0,0
+skin,plain,skin 2 mm,leaks (1.5 mm),1,1,0,1
+skin,plain,skin 2 mm,continuing (1.5 mm),1,1,0,0
+skin,plain,skin 2 mm,near_end (1.5 mm),1,1,0,0
+skin,plain,skin 2 mm,alongside (1.5 mm),1,1,0,0
+skin,plain,skin 2 mm,none (1.5 mm),0,0,0,0
+skin,plain,skin 3 mm,straight (0.8 mm),4,4,0,0
+skin,plain,skin 3 mm,smallest (0.8 mm),1,1,0,0
+skin,plain,skin 3 mm,close_pair (0.8 mm),2,2,0,0
+skin,plain,skin 3 mm,trunk_split (0.8 mm),1,1,0,0
+skin,plain,skin 3 mm,curved_branch (0.8 mm),1,1,0,0
+skin,plain,skin 3 mm,leaks (0.8 mm),1,1,0,1
+skin,plain,skin 3 mm,continuing (0.8 mm),1,1,0,0
+skin,plain,skin 3 mm,near_end (0.8 mm),1,1,0,0
+skin,plain,skin 3 mm,alongside (0.8 mm),1,1,0,0
+skin,plain,skin 3 mm,none (0.8 mm),0,0,0,0
+skin,plain,skin 3 mm,straight (1.5 mm),4,4,0,0
+skin,plain,skin 3 mm,smallest (1.5 mm),1,0,1,0
+skin,plain,skin 3 mm,close_pair (1.5 mm),2,2,0,0
+skin,plain,skin 3 mm,trunk_split (1.5 mm),1,1,0,0
+skin,plain,skin 3 mm,curved_branch (1.5 mm),1,1,0,0
+skin,plain,skin 3 mm,leaks (1.5 mm),1,1,0,1
+skin,plain,skin 3 mm,continuing (1.5 mm),1,1,0,0
+skin,plain,skin 3 mm,near_end (1.5 mm),1,1,0,0
+skin,plain,skin 3 mm,alongside (1.5 mm),1,0,1,0
+skin,plain,skin 3 mm,none (1.5 mm),0,0,0,0
+skin,two_step,skin 0 mm,straight (0.8 mm),4,3,1,1
+skin,two_step,skin 0 mm,smallest (0.8 mm),1,1,0,0
+skin,two_step,skin 0 mm,close_pair (0.8 mm),2,2,0,0
+skin,two_step,skin 0 mm,trunk_split (0.8 mm),1,1,0,0
+skin,two_step,skin 0 mm,curved_branch (0.8 mm),1,1,0,0
+skin,two_step,skin 0 mm,leaks (0.8 mm),1,1,0,0
+skin,two_step,skin 0 mm,continuing (0.8 mm),1,1,0,0
+skin,two_step,skin 0 mm,near_end (0.8 mm),1,1,0,0
+skin,two_step,skin 0 mm,alongside (0.8 mm),1,1,0,0
+skin,two_step,skin 0 mm,none (0.8 mm),0,0,0,0
+skin,two_step,skin 0 mm,straight (1.5 mm),4,2,2,2
+skin,two_step,skin 0 mm,smallest (1.5 mm),1,0,1,0
+skin,two_step,skin 0 mm,close_pair (1.5 mm),2,1,1,0
+skin,two_step,skin 0 mm,trunk_split (1.5 mm),1,0,1,1
+skin,two_step,skin 0 mm,curved_branch (1.5 mm),1,0,1,1
+skin,two_step,skin 0 mm,leaks (1.5 mm),1,0,1,1
+skin,two_step,skin 0 mm,continuing (1.5 mm),1,0,1,1
+skin,two_step,skin 0 mm,near_end (1.5 mm),1,0,1,1
+skin,two_step,skin 0 mm,alongside (1.5 mm),1,0,1,1
+skin,two_step,skin 0 mm,none (1.5 mm),0,0,0,0
+skin,two_step,skin 1 mm,straight (0.8 mm),4,4,0,0
+skin,two_step,skin 1 mm,smallest (0.8 mm),1,1,0,0
+skin,two_step,skin 1 mm,close_pair (0.8 mm),2,2,0,0
+skin,two_step,skin 1 mm,trunk_split (0.8 mm),1,1,0,0
+skin,two_step,skin 1 mm,curved_branch (0.8 mm),1,1,0,0
+skin,two_step,skin 1 mm,leaks (0.8 mm),1,1,0,0
+skin,two_step,skin 1 mm,continuing (0.8 mm),1,1,0,0
+skin,two_step,skin 1 mm,near_end (0.8 mm),1,1,0,0
+skin,two_step,skin 1 mm,alongside (0.8 mm),1,1,0,0
+skin,two_step,skin 1 mm,none (0.8 mm),0,0,0,0
+skin,two_step,skin 1 mm,straight (1.5 mm),4,4,0,0
+skin,two_step,skin 1 mm,smallest (1.5 mm),1,0,1,0
+skin,two_step,skin 1 mm,close_pair (1.5 mm),2,2,0,0
+skin,two_step,skin 1 mm,trunk_split (1.5 mm),1,1,0,0
+skin,two_step,skin 1 mm,curved_branch (1.5 mm),1,1,0,0
+skin,two_step,skin 1 mm,leaks (1.5 mm),1,1,0,0
+skin,two_step,skin 1 mm,continuing (1.5 mm),1,1,0,0
+skin,two_step,skin 1 mm,near_end (1.5 mm),1,1,0,0
+skin,two_step,skin 1 mm,alongside (1.5 mm),1,1,0,0
+skin,two_step,skin 1 mm,none (1.5 mm),0,0,0,0
+skin,two_step,skin 2 mm,straight (0.8 mm),4,4,0,0
+skin,two_step,skin 2 mm,smallest (0.8 mm),1,1,0,0
+skin,two_step,skin 2 mm,close_pair (0.8 mm),2,2,0,0
+skin,two_step,skin 2 mm,trunk_split (0.8 mm),1,1,0,0
+skin,two_step,skin 2 mm,curved_branch (0.8 mm),1,1,0,0
+skin,two_step,skin 2 mm,leaks (0.8 mm),1,1,0,0
+skin,two_step,skin 2 mm,continuing (0.8 mm),1,1,0,0
+skin,two_step,skin 2 mm,near_end (0.8 mm),1,1,0,0
+skin,two_step,skin 2 mm,alongside (0.8 mm),1,1,0,0
+skin,two_step,skin 2 mm,none (0.8 mm),0,0,0,0
+skin,two_step,skin 2 mm,straight (1.5 mm),4,4,0,0
+skin,two_step,skin 2 mm,smallest (1.5 mm),1,0,1,0
+skin,two_step,skin 2 mm,close_pair (1.5 mm),2,2,0,0
+skin,two_step,skin 2 mm,trunk_split (1.5 mm),1,1,0,0
+skin,two_step,skin 2 mm,curved_branch (1.5 mm),1,1,0,0
+skin,two_step,skin 2 mm,leaks (1.5 mm),1,1,0,0
+skin,two_step,skin 2 mm,continuing (1.5 mm),1,1,0,0
+skin,two_step,skin 2 mm,near_end (1.5 mm),1,1,0,0
+skin,two_step,skin 2 mm,alongside (1.5 mm),1,1,0,0
+skin,two_step,skin 2 mm,none (1.5 mm),0,0,0,0
+skin,two_step,skin 3 mm,straight (0.8 mm),4,4,0,0
+skin,two_step,skin 3 mm,smallest (0.8 mm),1,1,0,0
+skin,two_step,skin 3 mm,close_pair (0.8 mm),2,2,0,0
+skin,two_step,skin 3 mm,trunk_split (0.8 mm),1,1,0,0
+skin,two_step,skin 3 mm,curved_branch (0.8 mm),1,1,0,0
+skin,two_step,skin 3 mm,leaks (0.8 mm),1,1,0,0
+skin,two_step,skin 3 mm,continuing (0.8 mm),1,1,0,0
+skin,two_step,skin 3 mm,near_end (0.8 mm),1,1,0,0
+skin,two_step,skin 3 mm,alongside (0.8 mm),1,1,0,0
+skin,two_step,skin 3 mm,none (0.8 mm),0,0,0,0
+skin,two_step,skin 3 mm,straight (1.5 mm),4,4,0,0
+skin,two_step,skin 3 mm,smallest (1.5 mm),1,0,1,0
+skin,two_step,skin 3 mm,close_pair (1.5 mm),2,2,0,0
+skin,two_step,skin 3 mm,trunk_split (1.5 mm),1,1,0,0
+skin,two_step,skin 3 mm,curved_branch (1.5 mm),1,1,0,0
+skin,two_step,skin 3 mm,leaks (1.5 mm),1,1,0,0
+skin,two_step,skin 3 mm,continuing (1.5 mm),1,1,0,0
+skin,two_step,skin 3 mm,near_end (1.5 mm),1,1,0,0
+skin,two_step,skin 3 mm,alongside (1.5 mm),1,0,1,0
+skin,two_step,skin 3 mm,none (1.5 mm),0,0,0,0
+skin,wavefront,skin 0 mm,straight (0.8 mm),4,3,1,1
+skin,wavefront,skin 0 mm,smallest (0.8 mm),1,1,0,0
+skin,wavefront,skin 0 mm,close_pair (0.8 mm),2,2,0,0
+skin,wavefront,skin 0 mm,trunk_split (0.8 mm),1,1,0,0
+skin,wavefront,skin 0 mm,curved_branch (0.8 mm),1,1,0,0
+skin,wavefront,skin 0 mm,leaks (0.8 mm),1,1,0,0
+skin,wavefront,skin 0 mm,continuing (0.8 mm),1,1,0,0
+skin,wavefront,skin 0 mm,near_end (0.8 mm),1,1,0,0
+skin,wavefront,skin 0 mm,alongside (0.8 mm),1,1,0,0
+skin,wavefront,skin 0 mm,none (0.8 mm),0,0,0,0
+skin,wavefront,skin 0 mm,straight (1.5 mm),4,2,2,1
+skin,wavefront,skin 0 mm,smallest (1.5 mm),1,0,1,0
+skin,wavefront,skin 0 mm,close_pair (1.5 mm),2,1,1,0
+skin,wavefront,skin 0 mm,trunk_split (1.5 mm),1,0,1,1
+skin,wavefront,skin 0 mm,curved_branch (1.5 mm),1,0,1,1
+skin,wavefront,skin 0 mm,leaks (1.5 mm),1,0,1,1
+skin,wavefront,skin 0 mm,continuing (1.5 mm),1,0,1,1
+skin,wavefront,skin 0 mm,near_end (1.5 mm),1,0,1,1
+skin,wavefront,skin 0 mm,alongside (1.5 mm),1,0,1,1
+skin,wavefront,skin 0 mm,none (1.5 mm),0,0,0,0
+skin,wavefront,skin 1 mm,straight (0.8 mm),4,4,0,0
+skin,wavefront,skin 1 mm,smallest (0.8 mm),1,1,0,0
+skin,wavefront,skin 1 mm,close_pair (0.8 mm),2,2,0,0
+skin,wavefront,skin 1 mm,trunk_split (0.8 mm),1,1,0,0
+skin,wavefront,skin 1 mm,curved_branch (0.8 mm),1,1,0,0
+skin,wavefront,skin 1 mm,leaks (0.8 mm),1,1,0,0
+skin,wavefront,skin 1 mm,continuing (0.8 mm),1,1,0,0
+skin,wavefront,skin 1 mm,near_end (0.8 mm),1,1,0,0
+skin,wavefront,skin 1 mm,alongside (0.8 mm),1,1,0,0
+skin,wavefront,skin 1 mm,none (0.8 mm),0,0,0,0
+skin,wavefront,skin 1 mm,straight (1.5 mm),4,4,0,0
+skin,wavefront,skin 1 mm,smallest (1.5 mm),1,0,1,0
+skin,wavefront,skin 1 mm,close_pair (1.5 mm),2,2,0,0
+skin,wavefront,skin 1 mm,trunk_split (1.5 mm),1,1,0,0
+skin,wavefront,skin 1 mm,curved_branch (1.5 mm),1,1,0,0
+skin,wavefront,skin 1 mm,leaks (1.5 mm),1,1,0,0
+skin,wavefront,skin 1 mm,continuing (1.5 mm),1,1,0,0
+skin,wavefront,skin 1 mm,near_end (1.5 mm),1,1,0,0
+skin,wavefront,skin 1 mm,alongside (1.5 mm),1,1,0,0
+skin,wavefront,skin 1 mm,none (1.5 mm),0,0,0,0
+skin,wavefront,skin 2 mm,straight (0.8 mm),4,4,0,0
+skin,wavefront,skin 2 mm,smallest (0.8 mm),1,1,0,0
+skin,wavefront,skin 2 mm,close_pair (0.8 mm),2,2,0,0
+skin,wavefront,skin 2 mm,trunk_split (0.8 mm),1,1,0,0
+skin,wavefront,skin 2 mm,curved_branch (0.8 mm),1,1,0,0
+skin,wavefront,skin 2 mm,leaks (0.8 mm),1,1,0,0
+skin,wavefront,skin 2 mm,continuing (0.8 mm),1,1,0,0
+skin,wavefront,skin 2 mm,near_end (0.8 mm),1,1,0,0
+skin,wavefront,skin 2 mm,alongside (0.8 mm),1,1,0,0
+skin,wavefront,skin 2 mm,none (0.8 mm),0,0,0,0
+skin,wavefront,skin 2 mm,straight (1.5 mm),4,4,0,0
+skin,wavefront,skin 2 mm,smallest (1.5 mm),1,0,1,0
+skin,wavefront,skin 2 mm,close_pair (1.5 mm),2,2,0,0
+skin,wavefront,skin 2 mm,trunk_split (1.5 mm),1,1,0,0
+skin,wavefront,skin 2 mm,curved_branch (1.5 mm),1,1,0,0
+skin,wavefront,skin 2 mm,leaks (1.5 mm),1,1,0,0
+skin,wavefront,skin 2 mm,continuing (1.5 mm),1,1,0,0
+skin,wavefront,skin 2 mm,near_end (1.5 mm),1,1,0,0
+skin,wavefront,skin 2 mm,alongside (1.5 mm),1,1,0,0
+skin,wavefront,skin 2 mm,none (1.5 mm),0,0,0,0
+skin,wavefront,skin 3 mm,straight (0.8 mm),4,4,0,0
+skin,wavefront,skin 3 mm,smallest (0.8 mm),1,1,0,0
+skin,wavefront,skin 3 mm,close_pair (0.8 mm),2,2,0,0
+skin,wavefront,skin 3 mm,trunk_split (0.8 mm),1,1,0,0
+skin,wavefront,skin 3 mm,curved_branch (0.8 mm),1,1,0,0
+skin,wavefront,skin 3 mm,leaks (0.8 mm),1,0,1,0
+skin,wavefront,skin 3 mm,continuing (0.8 mm),1,0,1,0
+skin,wavefront,skin 3 mm,near_end (0.8 mm),1,1,0,0
+skin,wavefront,skin 3 mm,alongside (0.8 mm),1,1,0,0
+skin,wavefront,skin 3 mm,none (0.8 mm),0,0,0,0
+skin,wavefront,skin 3 mm,straight (1.5 mm),4,4,0,0
+skin,wavefront,skin 3 mm,smallest (1.5 mm),1,0,1,0
+skin,wavefront,skin 3 mm,close_pair (1.5 mm),2,2,0,0
+skin,wavefront,skin 3 mm,trunk_split (1.5 mm),1,1,0,0
+skin,wavefront,skin 3 mm,curved_branch (1.5 mm),1,1,0,0
+skin,wavefront,skin 3 mm,leaks (1.5 mm),1,1,0,0
+skin,wavefront,skin 3 mm,continuing (1.5 mm),1,1,0,0
+skin,wavefront,skin 3 mm,near_end (1.5 mm),1,1,0,0
+skin,wavefront,skin 3 mm,alongside (1.5 mm),1,1,0,0
+skin,wavefront,skin 3 mm,none (1.5 mm),0,0,0,0
+leak,two_step,"thick part, 8 mm ball",straight (0.8 mm),4,4,0,0
+leak,two_step,"thick part, 8 mm ball",smallest (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 8 mm ball",close_pair (0.8 mm),2,2,0,0
+leak,two_step,"thick part, 8 mm ball",trunk_split (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 8 mm ball",curved_branch (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 8 mm ball",leaks (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 8 mm ball",continuing (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 8 mm ball",near_end (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 8 mm ball",alongside (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 8 mm ball",none (0.8 mm),0,0,0,0
+leak,two_step,"thick part, 8 mm ball",straight (1.5 mm),4,4,0,0
+leak,two_step,"thick part, 8 mm ball",smallest (1.5 mm),1,0,1,0
+leak,two_step,"thick part, 8 mm ball",close_pair (1.5 mm),2,2,0,0
+leak,two_step,"thick part, 8 mm ball",trunk_split (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 8 mm ball",curved_branch (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 8 mm ball",leaks (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 8 mm ball",continuing (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 8 mm ball",near_end (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 8 mm ball",alongside (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 8 mm ball",none (1.5 mm),0,0,0,0
+leak,two_step,"thick part, 12 mm ball",straight (0.8 mm),4,4,0,0
+leak,two_step,"thick part, 12 mm ball",smallest (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 12 mm ball",close_pair (0.8 mm),2,2,0,0
+leak,two_step,"thick part, 12 mm ball",trunk_split (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 12 mm ball",curved_branch (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 12 mm ball",leaks (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 12 mm ball",continuing (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 12 mm ball",near_end (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 12 mm ball",alongside (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 12 mm ball",none (0.8 mm),0,0,0,0
+leak,two_step,"thick part, 12 mm ball",straight (1.5 mm),4,4,0,0
+leak,two_step,"thick part, 12 mm ball",smallest (1.5 mm),1,0,1,0
+leak,two_step,"thick part, 12 mm ball",close_pair (1.5 mm),2,2,0,0
+leak,two_step,"thick part, 12 mm ball",trunk_split (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 12 mm ball",curved_branch (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 12 mm ball",leaks (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 12 mm ball",continuing (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 12 mm ball",near_end (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 12 mm ball",alongside (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 12 mm ball",none (1.5 mm),0,0,0,0
+leak,two_step,"thick part, 16 mm ball",straight (0.8 mm),4,4,0,0
+leak,two_step,"thick part, 16 mm ball",smallest (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 16 mm ball",close_pair (0.8 mm),2,2,0,0
+leak,two_step,"thick part, 16 mm ball",trunk_split (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 16 mm ball",curved_branch (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 16 mm ball",leaks (0.8 mm),1,1,0,1
+leak,two_step,"thick part, 16 mm ball",continuing (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 16 mm ball",near_end (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 16 mm ball",alongside (0.8 mm),1,1,0,0
+leak,two_step,"thick part, 16 mm ball",none (0.8 mm),0,0,0,0
+leak,two_step,"thick part, 16 mm ball",straight (1.5 mm),4,4,0,0
+leak,two_step,"thick part, 16 mm ball",smallest (1.5 mm),1,0,1,0
+leak,two_step,"thick part, 16 mm ball",close_pair (1.5 mm),2,2,0,0
+leak,two_step,"thick part, 16 mm ball",trunk_split (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 16 mm ball",curved_branch (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 16 mm ball",leaks (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 16 mm ball",continuing (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 16 mm ball",near_end (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 16 mm ball",alongside (1.5 mm),1,1,0,0
+leak,two_step,"thick part, 16 mm ball",none (1.5 mm),0,0,0,0
+leak,two_step,"whole piece, over 2 mL",straight (0.8 mm),4,4,0,0
+leak,two_step,"whole piece, over 2 mL",smallest (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 2 mL",close_pair (0.8 mm),2,2,0,0
+leak,two_step,"whole piece, over 2 mL",trunk_split (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 2 mL",curved_branch (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 2 mL",leaks (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 2 mL",continuing (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 2 mL",near_end (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 2 mL",alongside (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 2 mL",none (0.8 mm),0,0,0,0
+leak,two_step,"whole piece, over 2 mL",straight (1.5 mm),4,4,0,0
+leak,two_step,"whole piece, over 2 mL",smallest (1.5 mm),1,0,1,0
+leak,two_step,"whole piece, over 2 mL",close_pair (1.5 mm),2,2,0,0
+leak,two_step,"whole piece, over 2 mL",trunk_split (1.5 mm),1,1,0,0
+leak,two_step,"whole piece, over 2 mL",curved_branch (1.5 mm),1,1,0,0
+leak,two_step,"whole piece, over 2 mL",leaks (1.5 mm),1,1,0,0
+leak,two_step,"whole piece, over 2 mL",continuing (1.5 mm),1,1,0,0
+leak,two_step,"whole piece, over 2 mL",near_end (1.5 mm),1,1,0,0
+leak,two_step,"whole piece, over 2 mL",alongside (1.5 mm),1,1,0,0
+leak,two_step,"whole piece, over 2 mL",none (1.5 mm),0,0,0,0
+leak,two_step,"whole piece, over 5 mL",straight (0.8 mm),4,4,0,0
+leak,two_step,"whole piece, over 5 mL",smallest (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 5 mL",close_pair (0.8 mm),2,2,0,0
+leak,two_step,"whole piece, over 5 mL",trunk_split (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 5 mL",curved_branch (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 5 mL",leaks (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 5 mL",continuing (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 5 mL",near_end (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 5 mL",alongside (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 5 mL",none (0.8 mm),0,0,0,0
+leak,two_step,"whole piece, over 5 mL",straight (1.5 mm),4,4,0,0
+leak,two_step,"whole piece, over 5 mL",smallest (1.5 mm),1,0,1,0
+leak,two_step,"whole piece, over 5 mL",close_pair (1.5 mm),2,2,0,0
+leak,two_step,"whole piece, over 5 mL",trunk_split (1.5 mm),1,1,0,0
+leak,two_step,"whole piece, over 5 mL",curved_branch (1.5 mm),1,1,0,0
+leak,two_step,"whole piece, over 5 mL",leaks (1.5 mm),1,1,0,0
+leak,two_step,"whole piece, over 5 mL",continuing (1.5 mm),1,1,0,0
+leak,two_step,"whole piece, over 5 mL",near_end (1.5 mm),1,1,0,0
+leak,two_step,"whole piece, over 5 mL",alongside (1.5 mm),1,1,0,0
+leak,two_step,"whole piece, over 5 mL",none (1.5 mm),0,0,0,0
+leak,two_step,"whole piece, over 10 mL",straight (0.8 mm),4,4,0,0
+leak,two_step,"whole piece, over 10 mL",smallest (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 10 mL",close_pair (0.8 mm),2,2,0,0
+leak,two_step,"whole piece, over 10 mL",trunk_split (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 10 mL",curved_branch (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 10 mL",leaks (0.8 mm),1,1,0,1
+leak,two_step,"whole piece, over 10 mL",continuing (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 10 mL",near_end (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 10 mL",alongside (0.8 mm),1,1,0,0
+leak,two_step,"whole piece, over 10 mL",none (0.8 mm),0,0,0,0
+leak,two_step,"whole piece, over 10 mL",straight (1.5 mm),4,4,0,0
+leak,two_step,"whole piece, over 10 mL",smallest (1.5 mm),1,0,1,0
+leak,two_step,"whole piece, over 10 mL",close_pair (1.5 mm),2,2,0,0
+leak,two_step,"whole piece, over 10 mL",trunk_split (1.5 mm),1,1,0,0
+leak,two_step,"whole piece, over 10 mL",curved_branch (1.5 mm),1,1,0,0
+leak,two_step,"whole piece, over 10 mL",leaks (1.5 mm),1,1,0,1
+leak,two_step,"whole piece, over 10 mL",continuing (1.5 mm),1,1,0,0
+leak,two_step,"whole piece, over 10 mL",near_end (1.5 mm),1,1,0,0
+leak,two_step,"whole piece, over 10 mL",alongside (1.5 mm),1,1,0,0
+leak,two_step,"whole piece, over 10 mL",none (1.5 mm),0,0,0,0
+balloon,wavefront,balloon 1.5x,straight (0.8 mm),4,4,0,0
+balloon,wavefront,balloon 1.5x,smallest (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 1.5x,close_pair (0.8 mm),2,2,0,0
+balloon,wavefront,balloon 1.5x,trunk_split (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 1.5x,curved_branch (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 1.5x,leaks (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 1.5x,continuing (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 1.5x,near_end (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 1.5x,alongside (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 1.5x,none (0.8 mm),0,0,0,0
+balloon,wavefront,balloon 1.5x,straight (1.5 mm),4,4,0,0
+balloon,wavefront,balloon 1.5x,smallest (1.5 mm),1,0,1,0
+balloon,wavefront,balloon 1.5x,close_pair (1.5 mm),2,2,0,0
+balloon,wavefront,balloon 1.5x,trunk_split (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 1.5x,curved_branch (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 1.5x,leaks (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 1.5x,continuing (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 1.5x,near_end (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 1.5x,alongside (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 1.5x,none (1.5 mm),0,0,0,0
+balloon,wavefront,balloon 2x,straight (0.8 mm),4,4,0,0
+balloon,wavefront,balloon 2x,smallest (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 2x,close_pair (0.8 mm),2,2,0,0
+balloon,wavefront,balloon 2x,trunk_split (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 2x,curved_branch (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 2x,leaks (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 2x,continuing (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 2x,near_end (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 2x,alongside (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 2x,none (0.8 mm),0,0,0,0
+balloon,wavefront,balloon 2x,straight (1.5 mm),4,4,0,0
+balloon,wavefront,balloon 2x,smallest (1.5 mm),1,0,1,0
+balloon,wavefront,balloon 2x,close_pair (1.5 mm),2,2,0,0
+balloon,wavefront,balloon 2x,trunk_split (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 2x,curved_branch (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 2x,leaks (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 2x,continuing (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 2x,near_end (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 2x,alongside (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 2x,none (1.5 mm),0,0,0,0
+balloon,wavefront,balloon 3x,straight (0.8 mm),4,4,0,0
+balloon,wavefront,balloon 3x,smallest (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 3x,close_pair (0.8 mm),2,2,0,0
+balloon,wavefront,balloon 3x,trunk_split (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 3x,curved_branch (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 3x,leaks (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 3x,continuing (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 3x,near_end (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 3x,alongside (0.8 mm),1,1,0,0
+balloon,wavefront,balloon 3x,none (0.8 mm),0,0,0,0
+balloon,wavefront,balloon 3x,straight (1.5 mm),4,4,0,0
+balloon,wavefront,balloon 3x,smallest (1.5 mm),1,0,1,0
+balloon,wavefront,balloon 3x,close_pair (1.5 mm),2,2,0,0
+balloon,wavefront,balloon 3x,trunk_split (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 3x,curved_branch (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 3x,leaks (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 3x,continuing (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 3x,near_end (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 3x,alongside (1.5 mm),1,1,0,0
+balloon,wavefront,balloon 3x,none (1.5 mm),0,0,0,0
+reach,two_step,"check 10 mm, fill 15 mm",straight (0.8 mm),4,4,0,0
+reach,two_step,"check 10 mm, fill 15 mm",smallest (0.8 mm),1,1,0,0
+reach,two_step,"check 10 mm, fill 15 mm",close_pair (0.8 mm),2,2,0,0
+reach,two_step,"check 10 mm, fill 15 mm",trunk_split (0.8 mm),1,1,0,0
+reach,two_step,"check 10 mm, fill 15 mm",curved_branch (0.8 mm),1,1,0,0
+reach,two_step,"check 10 mm, fill 15 mm",leaks (0.8 mm),1,1,0,0
+reach,two_step,"check 10 mm, fill 15 mm",continuing (0.8 mm),1,1,0,0
+reach,two_step,"check 10 mm, fill 15 mm",near_end (0.8 mm),1,1,0,0
+reach,two_step,"check 10 mm, fill 15 mm",alongside (0.8 mm),1,1,0,0
+reach,two_step,"check 10 mm, fill 15 mm",none (0.8 mm),0,0,0,0
+reach,two_step,"check 10 mm, fill 15 mm",straight (1.5 mm),4,4,0,0
+reach,two_step,"check 10 mm, fill 15 mm",smallest (1.5 mm),1,0,1,0
+reach,two_step,"check 10 mm, fill 15 mm",close_pair (1.5 mm),2,2,0,0
+reach,two_step,"check 10 mm, fill 15 mm",trunk_split (1.5 mm),1,1,0,0
+reach,two_step,"check 10 mm, fill 15 mm",curved_branch (1.5 mm),1,1,0,0
+reach,two_step,"check 10 mm, fill 15 mm",leaks (1.5 mm),1,1,0,0
+reach,two_step,"check 10 mm, fill 15 mm",continuing (1.5 mm),1,1,0,0
+reach,two_step,"check 10 mm, fill 15 mm",near_end (1.5 mm),1,1,0,0
+reach,two_step,"check 10 mm, fill 15 mm",alongside (1.5 mm),1,1,0,0
+reach,two_step,"check 10 mm, fill 15 mm",none (1.5 mm),0,0,0,0
+reach,two_step,"check 15 mm, fill 15 mm",straight (0.8 mm),4,4,0,0
+reach,two_step,"check 15 mm, fill 15 mm",smallest (0.8 mm),1,1,0,0
+reach,two_step,"check 15 mm, fill 15 mm",close_pair (0.8 mm),2,2,0,0
+reach,two_step,"check 15 mm, fill 15 mm",trunk_split (0.8 mm),1,1,0,0
+reach,two_step,"check 15 mm, fill 15 mm",curved_branch (0.8 mm),1,1,0,0
+reach,two_step,"check 15 mm, fill 15 mm",leaks (0.8 mm),1,1,0,0
+reach,two_step,"check 15 mm, fill 15 mm",continuing (0.8 mm),1,1,0,0
+reach,two_step,"check 15 mm, fill 15 mm",near_end (0.8 mm),1,1,0,0
+reach,two_step,"check 15 mm, fill 15 mm",alongside (0.8 mm),1,1,0,0
+reach,two_step,"check 15 mm, fill 15 mm",none (0.8 mm),0,0,0,0
+reach,two_step,"check 15 mm, fill 15 mm",straight (1.5 mm),4,4,0,0
+reach,two_step,"check 15 mm, fill 15 mm",smallest (1.5 mm),1,0,1,0
+reach,two_step,"check 15 mm, fill 15 mm",close_pair (1.5 mm),2,2,0,0
+reach,two_step,"check 15 mm, fill 15 mm",trunk_split (1.5 mm),1,1,0,0
+reach,two_step,"check 15 mm, fill 15 mm",curved_branch (1.5 mm),1,1,0,0
+reach,two_step,"check 15 mm, fill 15 mm",leaks (1.5 mm),1,1,0,0
+reach,two_step,"check 15 mm, fill 15 mm",continuing (1.5 mm),1,1,0,0
+reach,two_step,"check 15 mm, fill 15 mm",near_end (1.5 mm),1,1,0,0
+reach,two_step,"check 15 mm, fill 15 mm",alongside (1.5 mm),1,1,0,0
+reach,two_step,"check 15 mm, fill 15 mm",none (1.5 mm),0,0,0,0
+reach,two_step,"check 20 mm, fill 20 mm",straight (0.8 mm),4,4,0,0
+reach,two_step,"check 20 mm, fill 20 mm",smallest (0.8 mm),1,1,0,0
+reach,two_step,"check 20 mm, fill 20 mm",close_pair (0.8 mm),2,2,0,0
+reach,two_step,"check 20 mm, fill 20 mm",trunk_split (0.8 mm),1,1,0,0
+reach,two_step,"check 20 mm, fill 20 mm",curved_branch (0.8 mm),1,1,0,0
+reach,two_step,"check 20 mm, fill 20 mm",leaks (0.8 mm),1,1,0,0
+reach,two_step,"check 20 mm, fill 20 mm",continuing (0.8 mm),1,1,0,0
+reach,two_step,"check 20 mm, fill 20 mm",near_end (0.8 mm),1,1,0,0
+reach,two_step,"check 20 mm, fill 20 mm",alongside (0.8 mm),1,1,0,0
+reach,two_step,"check 20 mm, fill 20 mm",none (0.8 mm),0,0,0,0
+reach,two_step,"check 20 mm, fill 20 mm",straight (1.5 mm),4,4,0,0
+reach,two_step,"check 20 mm, fill 20 mm",smallest (1.5 mm),1,0,1,0
+reach,two_step,"check 20 mm, fill 20 mm",close_pair (1.5 mm),2,2,0,0
+reach,two_step,"check 20 mm, fill 20 mm",trunk_split (1.5 mm),1,1,0,0
+reach,two_step,"check 20 mm, fill 20 mm",curved_branch (1.5 mm),1,1,0,0
+reach,two_step,"check 20 mm, fill 20 mm",leaks (1.5 mm),1,1,0,0
+reach,two_step,"check 20 mm, fill 20 mm",continuing (1.5 mm),1,1,0,0
+reach,two_step,"check 20 mm, fill 20 mm",near_end (1.5 mm),1,1,0,0
+reach,two_step,"check 20 mm, fill 20 mm",alongside (1.5 mm),1,1,0,0
+reach,two_step,"check 20 mm, fill 20 mm",none (1.5 mm),0,0,0,0
+width,wavefront,max width 12 mm,straight (0.8 mm),4,4,0,0
+width,wavefront,max width 12 mm,smallest (0.8 mm),1,1,0,0
+width,wavefront,max width 12 mm,close_pair (0.8 mm),2,2,0,0
+width,wavefront,max width 12 mm,trunk_split (0.8 mm),1,1,0,0
+width,wavefront,max width 12 mm,curved_branch (0.8 mm),1,1,0,0
+width,wavefront,max width 12 mm,leaks (0.8 mm),1,1,0,0
+width,wavefront,max width 12 mm,continuing (0.8 mm),1,1,0,0
+width,wavefront,max width 12 mm,near_end (0.8 mm),1,1,0,0
+width,wavefront,max width 12 mm,alongside (0.8 mm),1,1,0,0
+width,wavefront,max width 12 mm,none (0.8 mm),0,0,0,0
+width,wavefront,max width 12 mm,straight (1.5 mm),4,4,0,0
+width,wavefront,max width 12 mm,smallest (1.5 mm),1,0,1,0
+width,wavefront,max width 12 mm,close_pair (1.5 mm),2,2,0,0
+width,wavefront,max width 12 mm,trunk_split (1.5 mm),1,1,0,0
+width,wavefront,max width 12 mm,curved_branch (1.5 mm),1,1,0,0
+width,wavefront,max width 12 mm,leaks (1.5 mm),1,1,0,0
+width,wavefront,max width 12 mm,continuing (1.5 mm),1,1,0,0
+width,wavefront,max width 12 mm,near_end (1.5 mm),1,1,0,0
+width,wavefront,max width 12 mm,alongside (1.5 mm),1,1,0,0
+width,wavefront,max width 12 mm,none (1.5 mm),0,0,0,0
+width,wavefront,max width 16 mm,straight (0.8 mm),4,4,0,0
+width,wavefront,max width 16 mm,smallest (0.8 mm),1,1,0,0
+width,wavefront,max width 16 mm,close_pair (0.8 mm),2,2,0,0
+width,wavefront,max width 16 mm,trunk_split (0.8 mm),1,1,0,0
+width,wavefront,max width 16 mm,curved_branch (0.8 mm),1,1,0,0
+width,wavefront,max width 16 mm,leaks (0.8 mm),1,1,0,0
+width,wavefront,max width 16 mm,continuing (0.8 mm),1,1,0,0
+width,wavefront,max width 16 mm,near_end (0.8 mm),1,1,0,0
+width,wavefront,max width 16 mm,alongside (0.8 mm),1,1,0,0
+width,wavefront,max width 16 mm,none (0.8 mm),0,0,0,0
+width,wavefront,max width 16 mm,straight (1.5 mm),4,4,0,0
+width,wavefront,max width 16 mm,smallest (1.5 mm),1,0,1,0
+width,wavefront,max width 16 mm,close_pair (1.5 mm),2,2,0,0
+width,wavefront,max width 16 mm,trunk_split (1.5 mm),1,1,0,0
+width,wavefront,max width 16 mm,curved_branch (1.5 mm),1,1,0,0
+width,wavefront,max width 16 mm,leaks (1.5 mm),1,1,0,0
+width,wavefront,max width 16 mm,continuing (1.5 mm),1,1,0,0
+width,wavefront,max width 16 mm,near_end (1.5 mm),1,1,0,0
+width,wavefront,max width 16 mm,alongside (1.5 mm),1,1,0,0
+width,wavefront,max width 16 mm,none (1.5 mm),0,0,0,0
+width,wavefront,max width 20 mm,straight (0.8 mm),4,4,0,0
+width,wavefront,max width 20 mm,smallest (0.8 mm),1,1,0,0
+width,wavefront,max width 20 mm,close_pair (0.8 mm),2,2,0,0
+width,wavefront,max width 20 mm,trunk_split (0.8 mm),1,1,0,0
+width,wavefront,max width 20 mm,curved_branch (0.8 mm),1,1,0,0
+width,wavefront,max width 20 mm,leaks (0.8 mm),1,1,0,0
+width,wavefront,max width 20 mm,continuing (0.8 mm),1,1,0,0
+width,wavefront,max width 20 mm,near_end (0.8 mm),1,1,0,0
+width,wavefront,max width 20 mm,alongside (0.8 mm),1,1,0,0
+width,wavefront,max width 20 mm,none (0.8 mm),0,0,0,0
+width,wavefront,max width 20 mm,straight (1.5 mm),4,4,0,0
+width,wavefront,max width 20 mm,smallest (1.5 mm),1,0,1,0
+width,wavefront,max width 20 mm,close_pair (1.5 mm),2,2,0,0
+width,wavefront,max width 20 mm,trunk_split (1.5 mm),1,1,0,0
+width,wavefront,max width 20 mm,curved_branch (1.5 mm),1,1,0,0
+width,wavefront,max width 20 mm,leaks (1.5 mm),1,1,0,0
+width,wavefront,max width 20 mm,continuing (1.5 mm),1,1,0,0
+width,wavefront,max width 20 mm,near_end (1.5 mm),1,1,0,0
+width,wavefront,max width 20 mm,alongside (1.5 mm),1,1,0,0
+width,wavefront,max width 20 mm,none (1.5 mm),0,0,0,0

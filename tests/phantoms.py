@@ -311,6 +311,13 @@ def _near_end(s: _Scene) -> None:
     s.branch(65, 0, 1.5)  # 5 mm from the cut
 
 
+def _alongside(s: _Scene) -> None:
+    """Leaves the aorta, then runs down beside it, never more than 5 mm from the wall."""
+    ostium = np.array([AORTA_RADIUS_MM, 0.0, 65.0])
+    s.branches.append(KnownBranch(ostium, np.array([1.0, 0.0, 0.0]), 1.2))
+    s.blood.append((((0, 0, 65), (AORTA_RADIUS_MM + 3, 0, 65), (AORTA_RADIUS_MM + 3, 0, 20)), 1.2))
+
+
 def _none(s: _Scene) -> None:
     pass
 
@@ -324,6 +331,7 @@ SCENES: dict[str, Callable[[_Scene], None]] = {
     "leaks": _leaks,
     "continuing": _continuing,
     "near_end": _near_end,
+    "alongside": _alongside,
     "none": _none,
 }
 

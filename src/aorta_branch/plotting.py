@@ -1180,3 +1180,68 @@ def plot_ends(
         fontsize=12,
     )
     return save(fig, save_to)
+
+
+def _projection_views(data: Any, candidates: Any) -> np.ndarray:
+    """Coronal and sagittal views side by side as an RGB picture, superior at the top.
+
+    Grey: brightest value along the line of sight, with anything much brighter than
+    this patient's blood (mostly bone) hidden. Colours: one per candidate.
+    Patient left is on the viewer's right in the coronal view, and anterior is on the
+    left in the sagittal view.
+    """
+    lv = data.levels
+    low, high = patient_window(lv.blood_hu, lv.tissue_hu)
+    image = np.where(data.image_hu > 1.3 * lv.blood_hu, lv.tissue_hu, data.image_hu)
+    labels = np.zeros(data.aorta.shape, dtype=np.uint8)
+    for n, candidate in enumerate(candidates):
+        labels[tuple(candidate.voxels.T)] = n % 254 + 1
+    colours = np.vstack([np.zeros(3), plt.get_cmap("tab20")(np.arange(254) % 20)[:, :3]])
+    views = []
+    for axis in (1, 2):  # along y (coronal), along x (sagittal)
+        grey = np.clip((image.max(axis=axis) - low) / (high - low), 0, 1) * 0.75
+        rgb = np.repeat(grey[..., None], 3, axis=-1)
+        aorta = data.aorta.any(axis=axis)
+        rgb[aorta] = 0.6 * rgb[aorta] + 0.4 * np.array([0.0, 0.9, 0.46])
+        flat = labels.max(axis=axis)
+        rgb[flat > 0] = colours[flat[flat > 0]]
+        views.append(rgb)
+    gap = np.ones((views[0].shape[0], 4, 3))
+    return np.hstack([views[0], gap, views[1]])[::-1]
+
+
+def plot_candidate_grid(
+    inputs: Mapping[str, Any],
+    columns: Mapping[str, Mapping[str, Any]],
+    save_to: Path | str | None = None,
+    title: str = "",
+) -> Figure:
+    """Cases down, methods or settings across; each candidate in its own colour.
+
+    ``columns`` maps a column title to ``{case name: candidates}``.
+    """
+    shapes = [data.aorta.shape for data in inputs.values()]
+    heights = [nz / (ny + nx) for nz, ny, nx in shapes]
+    width = 3.6
+    fig, axes = plt.subplots(
+        len(inputs),
+        len(columns),
+        figsize=(width * len(columns), width * sum(heights) + 0.35 * len(inputs) + 0.8),
+        height_ratios=heights,
+        squeeze=False,
+        layout="constrained",
+    )
+    for row, (name, data) in zip(axes, inputs.items(), strict=True):
+        for ax, (label, found) in zip(row, columns.items(), strict=True):
+            ax.imshow(_projection_views(data, found[name]), interpolation="nearest")
+            ax.set_title(f"{_short(name)}: {label} ({len(found[name])})", fontsize=8)
+            ax.axis("off")
+    fig.suptitle(
+        f"{title}\ncoronal | sagittal; green = aorta, each candidate its own colour, "
+        "(n) = number of candidates",
+        fontsize=10,
+    )
+    if save_to is not None:
+        Path(save_to).parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(save_to, dpi=130, bbox_inches="tight")
+    return fig

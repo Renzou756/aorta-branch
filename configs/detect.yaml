@@ -17,3 +17,22 @@ ends:
   direction_window_mm: 12    # stretch of centreline that gives the aorta's direction near a tip
   blocked_margin_mm: 2       # block this much wider than the end face
   blocked_depth_mm: 15       # and this far beyond it
+
+fills:
+  # STARTING VALUES, not choices: configs/fill_sweep.yaml compares alternatives and the
+  # user picks from the pictures.
+  skin_mm: 2                 # count branches this far from the mask, past the blurred edge
+
+  two_step:
+    first_reach_mm: 10       # first fill, only to look for leaks
+    second_reach_mm: 15      # second fill, with the leaks blocked
+    leak_rule: thick         # thick: block only the fat part | whole: block the whole piece
+    thick_ball_mm: 12        # "fat" = a ball this wide fits inside
+    whole_ml: 5              # a whole piece bigger than this is a leak
+
+  wavefront:
+    reach_mm: 15             # distance travelled, not straight-line
+    ripple_mm: 1.5           # thickness of one ripple (two voxels)
+    balloon_factor: 2        # this many times the usual size is ballooning
+    balloon_ripples: 2       # for this many ripples in a row
+    max_width_mm: 12         # wider than this is never a branch
