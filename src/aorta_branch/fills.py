@@ -138,11 +138,16 @@ def fill_from_aorta(data: DetectInput, open_voxels: np.ndarray) -> np.ndarray:
     return np.isin(labels, reached[reached > 0]) & open_voxels
 
 
-def candidates_from_paint(data: DetectInput, paint: np.ndarray, skin_mm: float) -> list[Candidate]:
+def candidates_from_paint(
+    data: DetectInput, paint: np.ndarray, skin_mm: float, gap_mm: float | None = None
+) -> list[Candidate]:
     """One candidate per separate painted patch, counted ``skin_mm`` away from the mask.
 
     Patches joined further out (by a leak, or because two branches touch) stay
     separate: each painted voxel goes to the patch it is nearest to along the paint.
+
+    With ``gap_mm``, paint need not touch the wall: it counts if it comes that close
+    (the kernels are weak right at the wall).
     """
     if not paint.any():
         return []
@@ -151,13 +156,14 @@ def candidates_from_paint(data: DetectInput, paint: np.ndarray, skin_mm: float) 
     corner = np.array([s.start for s in box])
 
     # A patch is a thin layer, just thick enough (a voxel's diagonal) not to fall apart.
-    layer_end = skin_mm + np.sqrt(3) * data.spacing_mm
+    layer_end = max(skin_mm + np.sqrt(3) * data.spacing_mm, gap_mm or 0.0)
     patches, _ = _label(paint & (distance > skin_mm) & (distance <= layer_end))
     # Keep only patches whose own way back to the wall is short; a vessel that merely
     # passes by at this distance is not leaving the aorta here.
-    inner, _ = _label(paint & (distance <= layer_end))
-    at_wall = np.unique(inner[paint & (distance <= 1.5 * data.spacing_mm)])
-    patches[~np.isin(inner, at_wall[at_wall > 0])] = 0
+    if gap_mm is None:
+        inner, _ = _label(paint & (distance <= layer_end))
+        at_wall = np.unique(inner[paint & (distance <= 1.5 * data.spacing_mm)])
+        patches[~np.isin(inner, at_wall[at_wall > 0])] = 0
 
     outside = paint & (distance > skin_mm)
     labels = watershed(np.zeros(paint.shape, dtype=np.uint8), patches, mask=outside, connectivity=3)
@@ -171,6 +177,8 @@ def candidates_from_paint(data: DetectInput, paint: np.ndarray, skin_mm: float) 
         # A vessel running beside the aorta gives a long patch; it starts where the way
         # back to the wall is shortest, not in the middle of that run.
         back = data.travel_mm[tuple(start.T)]
+        if not np.isfinite(back).any():  # dimmer than the cutoff all the way
+            back = data.distance_mm[tuple(start.T)]
         start = start[back <= back.min() + data.spacing_mm]
         out.append(_candidate(data, voxels, start))
     return [c for c in out if _reaches(data, c)]

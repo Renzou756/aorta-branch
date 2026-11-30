@@ -36,3 +36,12 @@ fills:
     balloon_factor: 2        # this many times the usual size is ballooning
     balloon_ripples: 2       # for this many ripples in a row
     max_width_mm: 12         # wider than this is never a branch
+
+kernels:
+  # STARTING VALUES, not choices: everything is picked together in PR 6.
+  radii_mm: [1, 1.5, 2, 3, 4, 6]   # tube sizes tried (a branch at least 2 mm wide has radius 1)
+  reach_mm: 15               # score voxels this close to the aorta
+  gap_mm: 3                  # a tube may start this far from the wall and still count
+  dim_limit: 0.2             # ignore voxels dimmer than this (0 = tissue, 1 = blood)
+  frangi_threshold: 0.3      # keep voxels scoring at least this
+  oof_threshold: 0.3         # the same, where 1 = the middle of an ideal tube of blood

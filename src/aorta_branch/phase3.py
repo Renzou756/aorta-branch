@@ -7,7 +7,7 @@ Cases come from the Phase 2 cache (or are prepared once). Regenerate the figures
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, fields, replace
+from dataclasses import dataclass, fields, is_dataclass, replace
 from pathlib import Path
 from time import perf_counter
 from typing import Any
@@ -22,12 +22,11 @@ from aorta_branch.config import (
     DEFAULT_DETECT_PATH,
     ConfigError,
     DetectConfig,
-    FillsConfig,
     load_config,
     load_detect_config,
 )
 from aorta_branch.detect import Candidate, DetectInput, build_input
-from aorta_branch.fills import METHODS
+from aorta_branch.methods import METHODS
 from aorta_branch.score import score
 
 DEFAULT_OUTPUT_DIR = io.DEFAULT_DATA_DIR.parent / "outputs" / "phase3"
@@ -73,7 +72,9 @@ def make_ends_figures(
 
 # --------------------------------------------------------------------------- settings sweeps
 
-Settings = Mapping[str, Any]  # e.g. {"two_step.leak_rule": "thick", "two_step.thick_ball_mm": 8}
+Settings = Mapping[
+    str, Any
+]  # e.g. {"fills.two_step.leak_rule": "thick", "two_step.thick_ball_mm": 8}
 CaseCandidates = dict[str, list[Candidate]]  # by case name
 
 
@@ -97,44 +98,47 @@ def load_fill_sweeps(path: Path | str = DEFAULT_SWEEP_PATH) -> dict[str, FillSwe
     return sweeps
 
 
-def with_settings(cfg: FillsConfig, settings: Settings) -> FillsConfig:
-    """The same config with some values changed; unknown names are an error."""
-    for name, value in settings.items():
-        section, _, key = name.rpartition(".")
-        target = getattr(cfg, section) if section else cfg
-        if key not in {f.name for f in fields(target)}:
-            raise ConfigError(f"fill sweep: unknown setting {name}")
-        changed = replace(target, **{key: value})
-        cfg = replace(cfg, **{section: changed}) if section else changed
+def with_settings[T](cfg: T, settings: Settings) -> T:
+    """The same config with some values changed, e.g. ``{"fills.two_step.whole_ml": 5}``."""
+    for path, value in settings.items():
+        cfg = _changed(cfg, path.split("."), value, path)
     return cfg
+
+
+def _changed(cfg: Any, keys: list[str], value: Any, path: str) -> Any:
+    if not is_dataclass(cfg) or keys[0] not in {f.name for f in fields(cfg)}:
+        raise ConfigError(f"unknown setting {path}")
+    if len(keys) > 1:
+        value = _changed(getattr(cfg, keys[0]), keys[1:], value, path)
+    return replace(cfg, **{keys[0]: value})  # type: ignore[type-var]
 
 
 def settings_label(settings: Settings) -> str:
     """Short text for a column title, e.g. ``thick, 8 mm ball``."""
-    rule = settings.get("two_step.leak_rule")
+    rule = settings.get("fills.two_step.leak_rule")
     if rule == "thick":
-        return f"thick part, {settings['two_step.thick_ball_mm']} mm ball"
+        return f"thick part, {settings['fills.two_step.thick_ball_mm']} mm ball"
     if rule == "whole":
-        return f"whole piece, over {settings['two_step.whole_ml']} mL"
-    if "two_step.first_reach_mm" in settings:
-        first, second = (settings[f"two_step.{k}_reach_mm"] for k in ("first", "second"))
+        return f"whole piece, over {settings['fills.two_step.whole_ml']} mL"
+    if "fills.two_step.first_reach_mm" in settings:
+        first, second = (settings[f"fills.two_step.{k}_reach_mm"] for k in ("first", "second"))
         return f"check {first} mm, fill {second} mm"
     names = {
-        "skin_mm": "skin {} mm",
-        "wavefront.balloon_factor": "balloon {}x",
-        "wavefront.max_width_mm": "max width {} mm",
+        "fills.skin_mm": "skin {} mm",
+        "fills.wavefront.balloon_factor": "balloon {}x",
+        "fills.wavefront.max_width_mm": "max width {} mm",
     }
     return ", ".join(names.get(k, k + " {}").format(v) for k, v in settings.items())
 
 
-def run_method(inputs: Mapping[str, DetectInput], method: str, cfg: FillsConfig) -> CaseCandidates:
+def run_method(inputs: Mapping[str, DetectInput], method: str, cfg: DetectConfig) -> CaseCandidates:
     return {name: METHODS[method](data, cfg) for name, data in inputs.items()}
 
 
 def score_table(
     inputs: Mapping[str, DetectInput],
     known_mm: Mapping[str, np.ndarray],
-    cfg: FillsConfig,
+    cfg: DetectConfig,
     sweeps: Mapping[str, FillSweep],
 ) -> pd.DataFrame:
     """Every sweep setting on synthetic aortas: found, missed and false per scene."""
@@ -160,8 +164,17 @@ def score_table(
     return pd.DataFrame(rows)
 
 
+def method_scores(
+    inputs: Mapping[str, DetectInput], known_mm: Mapping[str, Any], cfg: DetectConfig
+) -> pd.DataFrame:
+    """Every method on synthetic aortas, at the config's own settings."""
+    sweep = {"methods": FillSweep(tuple(METHODS), ({},))}
+    table = score_table(inputs, known_mm, cfg, sweep)
+    return table.drop(columns=["sweep", "setting"])
+
+
 def count_table(
-    inputs: Mapping[str, DetectInput], cfg: FillsConfig, methods: Iterable[str] = tuple(METHODS)
+    inputs: Mapping[str, DetectInput], cfg: DetectConfig, methods: Iterable[str] = tuple(METHODS)
 ) -> pd.DataFrame:
     """Candidates and seconds per real case and method, at the config's own settings."""
     rows = []
@@ -177,7 +190,7 @@ def count_table(
 
 def make_sweep_figures(
     inputs: Mapping[str, DetectInput],
-    cfg: FillsConfig,
+    cfg: DetectConfig,
     sweeps: Mapping[str, FillSweep],
     output_dir: Path | str = DEFAULT_OUTPUT_DIR,
 ) -> list[Path]:
@@ -198,7 +211,7 @@ def make_sweep_figures(
 
 def make_case_figures(
     inputs: dict[str, DetectInput],
-    cfg: FillsConfig,
+    cfg: DetectConfig,
     output_dir: Path | str = DEFAULT_OUTPUT_DIR,
 ) -> list[Path]:
     """Every case, all methods side by side; stress-test cases in their own figure."""
@@ -212,8 +225,8 @@ def make_case_figures(
             continue
         chosen = {n: inputs[n] for n in members}
         columns = {m: run_method(chosen, m, cfg) for m in METHODS}
-        path = Path(output_dir) / "fills" / f"{label}.png"
-        title = "The three fills at their starting settings (raw candidates)"
+        path = Path(output_dir) / "methods" / f"{label}.png"
+        title = "Every method at its starting settings (raw candidates)"
         if label == "cases_stress_test":
             title += ", low-contrast stress test"
         plt.close(plotting.plot_candidate_grid(chosen, columns, save_to=path, title=title))

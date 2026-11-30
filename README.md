@@ -76,11 +76,12 @@ The notebook ends with the evidence and options for each Phase 2 preprocessing q
 
 ## Phase 3: finding the branches (in progress)
 
-Six classical methods are being compared; see [`docs/phase3_plan.md`](docs/phase3_plan.md). The three flood fills are in place and give raw candidates; nothing is measured yet. To redraw the figures (needs `data/`):
+Six classical methods are being compared; see [`docs/phase3_plan.md`](docs/phase3_plan.md). Five are in place (three flood fills, Frangi and OOF) and give raw candidates; nothing is measured yet. To redraw the figures (needs `data/`):
 
 ```bash
-uv run python -m aorta_branch.phase3     # cut ends of the aorta mask
-uv run python scripts/phase3_fills.py    # the three fills: scores, sweeps, case pictures (about 10 minutes)
+uv run python -m aorta_branch.phase3      # cut ends of the aorta mask
+uv run python scripts/phase3_methods.py   # every method: scores, case pictures, times
+uv run python scripts/phase3_fills.py     # settings sweeps of the fills
 ```
 
 ## Layout

@@ -1,41 +1,41 @@
 # Settings compared for the fills (display only). Each sweep changes one thing and keeps
-# the rest as in configs/detect.yaml. Keys are "section.key" inside `fills`.
+# the rest as in configs/detect.yaml. Keys are paths in that file.
 
 skin:                        # every method
   methods: [plain, two_step, wavefront]
   settings:
-    - {skin_mm: 0}
-    - {skin_mm: 1}
-    - {skin_mm: 2}
-    - {skin_mm: 3}
+    - {fills.skin_mm: 0}
+    - {fills.skin_mm: 1}
+    - {fills.skin_mm: 2}
+    - {fills.skin_mm: 3}
 
 leak:                        # what the two-step fill throws away
   methods: [two_step]
   settings:
-    - {two_step.leak_rule: thick, two_step.thick_ball_mm: 8}
-    - {two_step.leak_rule: thick, two_step.thick_ball_mm: 12}
-    - {two_step.leak_rule: thick, two_step.thick_ball_mm: 16}
-    - {two_step.leak_rule: whole, two_step.whole_ml: 2}
-    - {two_step.leak_rule: whole, two_step.whole_ml: 5}
-    - {two_step.leak_rule: whole, two_step.whole_ml: 10}
+    - {fills.two_step.leak_rule: thick, fills.two_step.thick_ball_mm: 8}
+    - {fills.two_step.leak_rule: thick, fills.two_step.thick_ball_mm: 12}
+    - {fills.two_step.leak_rule: thick, fills.two_step.thick_ball_mm: 16}
+    - {fills.two_step.leak_rule: whole, fills.two_step.whole_ml: 2}
+    - {fills.two_step.leak_rule: whole, fills.two_step.whole_ml: 5}
+    - {fills.two_step.leak_rule: whole, fills.two_step.whole_ml: 10}
 
 balloon:                     # when the wavefront calls it a leak
   methods: [wavefront]
   settings:
-    - {wavefront.balloon_factor: 1.5}
-    - {wavefront.balloon_factor: 2}
-    - {wavefront.balloon_factor: 3}
+    - {fills.wavefront.balloon_factor: 1.5}
+    - {fills.wavefront.balloon_factor: 2}
+    - {fills.wavefront.balloon_factor: 3}
 
 reach:                       # two-step: how far the leak check looks, then how far it fills
   methods: [two_step]
   settings:
-    - {two_step.first_reach_mm: 10, two_step.second_reach_mm: 15}
-    - {two_step.first_reach_mm: 15, two_step.second_reach_mm: 15}
-    - {two_step.first_reach_mm: 20, two_step.second_reach_mm: 20}
+    - {fills.two_step.first_reach_mm: 10, fills.two_step.second_reach_mm: 15}
+    - {fills.two_step.first_reach_mm: 15, fills.two_step.second_reach_mm: 15}
+    - {fills.two_step.first_reach_mm: 20, fills.two_step.second_reach_mm: 20}
 
 width:                       # wavefront: wider than this at any ripple is never a branch
   methods: [wavefront]
   settings:
-    - {wavefront.max_width_mm: 12}
-    - {wavefront.max_width_mm: 16}
-    - {wavefront.max_width_mm: 20}
+    - {fills.wavefront.max_width_mm: 12}
+    - {fills.wavefront.max_width_mm: 16}
+    - {fills.wavefront.max_width_mm: 20}
