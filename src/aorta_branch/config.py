@@ -111,10 +111,40 @@ class EndsConfig:
     blocked_depth_mm: float
 
 
+#: What the two-step fill blocks when it finds a leak.
+LEAK_RULES = ("thick", "whole")
+
+
+@dataclass(frozen=True)
+class TwoStepConfig:
+    first_reach_mm: float
+    second_reach_mm: float
+    leak_rule: str
+    thick_ball_mm: float
+    whole_ml: float
+
+
+@dataclass(frozen=True)
+class WavefrontConfig:
+    reach_mm: float
+    ripple_mm: float
+    balloon_factor: float
+    balloon_ripples: int
+    max_width_mm: float
+
+
+@dataclass(frozen=True)
+class FillsConfig:
+    skin_mm: float
+    two_step: TwoStepConfig
+    wavefront: WavefrontConfig
+
+
 @dataclass(frozen=True)
 class DetectConfig:
     version: int  # 0 while in development, 1 once frozen (docs/phase3_plan.md)
     ends: EndsConfig
+    fills: FillsConfig
 
     def to_dict(self) -> dict:
         """Plain nested dict, the same shape as the YAML file."""
@@ -212,9 +242,14 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
     Raises:
         ConfigError: a section or key is missing or unknown, or a value is invalid.
     """
-    _check_keys(data, {"version", "ends"}, source)
+    _check_keys(data, {"version", "ends", "fills"}, source)
     ends = data["ends"]
     _check_keys(ends, {f.name for f in fields(EndsConfig)}, f"{source}: ends")
+    fills = data["fills"]
+    _check_keys(fills, {f.name for f in fields(FillsConfig)}, f"{source}: fills")
+    two, wave = fills["two_step"], fills["wavefront"]
+    _check_keys(two, {f.name for f in fields(TwoStepConfig)}, f"{source}: fills.two_step")
+    _check_keys(wave, {f.name for f in fields(WavefrontConfig)}, f"{source}: fills.wavefront")
     try:
         return DetectConfig(
             version=_version(data["version"], minimum=0),
@@ -224,6 +259,23 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
                 direction_window_mm=_positive(ends["direction_window_mm"]),
                 blocked_margin_mm=_non_negative(ends["blocked_margin_mm"]),
                 blocked_depth_mm=_positive(ends["blocked_depth_mm"]),
+            ),
+            fills=FillsConfig(
+                skin_mm=_non_negative(fills["skin_mm"]),
+                two_step=TwoStepConfig(
+                    first_reach_mm=_positive(two["first_reach_mm"]),
+                    second_reach_mm=_positive(two["second_reach_mm"]),
+                    leak_rule=_choice(two["leak_rule"], LEAK_RULES),
+                    thick_ball_mm=_positive(two["thick_ball_mm"]),
+                    whole_ml=_positive(two["whole_ml"]),
+                ),
+                wavefront=WavefrontConfig(
+                    reach_mm=_positive(wave["reach_mm"]),
+                    ripple_mm=_positive(wave["ripple_mm"]),
+                    balloon_factor=_above_one(wave["balloon_factor"]),
+                    balloon_ripples=_version(wave["balloon_ripples"], name="balloon_ripples"),
+                    max_width_mm=_positive(wave["max_width_mm"]),
+                ),
             ),
         )
     except ConfigError as err:
@@ -257,10 +309,17 @@ def _check_keys(data: Any, expected: set[str], where: str) -> None:
         raise ConfigError(f"{where}: " + "; ".join(problems))
 
 
-def _version(value: Any, minimum: int = 1) -> int:
+def _version(value: Any, minimum: int = 1, name: str = "version") -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
-        raise ConfigError(f"version: expected a whole number of at least {minimum}, got {value!r}")
+        raise ConfigError(f"{name}: expected a whole number of at least {minimum}, got {value!r}")
     return value
+
+
+def _above_one(value: Any) -> float:
+    x = _number(value)
+    if x <= 1:
+        raise ConfigError(f"expected a number above 1, got {value!r}")
+    return x
 
 
 def _acute_angle(value: Any) -> float:

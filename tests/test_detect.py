@@ -36,7 +36,7 @@ def test_known_answers_match_what_was_drawn(name, spacing_mm):
         assert np.linalg.norm(b.direction) == pytest.approx(1.0)
         # On the wall, bright 5 mm further out, and tissue beside the branch.
         assert np.linalg.norm(b.ostium_mm[:2]) == pytest.approx(phantoms.AORTA_RADIUS_MM)
-        if name != "curved_branch" and b.radius_mm >= 1.5 * spacing_mm:
+        if name not in ("curved_branch", "alongside") and b.radius_mm >= 1.5 * spacing_mm:
             assert hu_at(phantom.image, b.ostium_mm + 5 * b.direction) > 300
     assert set(np.unique(sitk.GetArrayFromImage(phantom.mask))) == {0, 1}
 
@@ -52,6 +52,7 @@ def test_expected_number_of_branches():
         "leaks": 1,
         "continuing": 1,
         "near_end": 1,
+        "alongside": 1,
         "none": 0,
     }
 

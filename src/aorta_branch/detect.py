@@ -10,14 +10,21 @@ Array order is ``[z, y, x]``; points in mm are ``(x, y, z)``, as in SimpleITK.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cached_property
+from typing import cast
 
 import numpy as np
 import SimpleITK as sitk
+from scipy import ndimage
+from skimage.graph import MCP_Geometric
 
 from aorta_branch import io
 from aorta_branch.config import DetectConfig
 from aorta_branch.ends import AortaEnds, find_ends
 from aorta_branch.preprocess import Levels, PreparedCase
+
+#: How far from the aorta :attr:`DetectInput.travel_mm` looks.
+TRAVEL_LIMIT_MM = 15.0
 
 
 @dataclass(frozen=True)
@@ -28,6 +35,7 @@ class DetectInput:
     image_hu: np.ndarray  # float32
     aorta: np.ndarray  # bool: the supplied mask
     allowed: np.ndarray  # bool: outside the aorta, measured, and not beyond a cut end
+    distance_mm: np.ndarray  # float32: distance to the aorta mask (0 inside it)
     levels: Levels  # this patient's blood, tissue, noise and cutoff
     ends: AortaEnds
     reference: sitk.Image  # the grid, for converting to mm
@@ -39,6 +47,25 @@ class DetectInput:
     def bright(self) -> np.ndarray:
         """Bool: allowed voxels at or above this patient's cutoff (where fills may go)."""
         return self.allowed & (self.image_hu >= self.levels.cutoff_hu)
+
+    @cached_property
+    def wall_voxels(self) -> np.ndarray:
+        """``(n, 3)`` indices of the mask's surface voxels, end faces excluded."""
+        inner = cast(np.ndarray, ndimage.binary_erosion(self.aorta, border_value=1))
+        return np.argwhere(self.aorta & ~inner & ~self.ends.face)
+
+    @cached_property
+    def travel_mm(self) -> np.ndarray:
+        """Distance travelled from the aorta through bright voxels (inf if not reached).
+
+        Only voxels within ``TRAVEL_LIMIT_MM`` of the aorta are used, to keep it quick.
+        """
+        near = self.bright() & (self.distance_mm <= TRAVEL_LIMIT_MM)
+        out = np.full(near.shape, np.inf, dtype=np.float32)
+        where = np.argwhere(near | self.aorta)
+        box = tuple(slice(a, b + 1) for a, b in zip(where.min(0), where.max(0), strict=True))
+        out[box] = travel_distance(self.aorta[box], near[box]) * self.spacing_mm
+        return out
 
     def to_mm(self, index_zyx: np.ndarray) -> np.ndarray:
         """Physical ``(x, y, z)`` of (possibly fractional) ``[z, y, x]`` indices."""
@@ -64,7 +91,21 @@ def build_input(prepared: PreparedCase, cfg: DetectConfig) -> DetectInput:
         image_hu=sitk.GetArrayFromImage(prepared.image),
         aorta=aorta,
         allowed=valid & ~aorta & ~ends.blocked,
+        distance_mm=cast(np.ndarray, ndimage.distance_transform_edt(~aorta)).astype(np.float32)
+        * float(prepared.aorta_mask.GetSpacing()[0]),
         levels=prepared.report.levels,
         ends=ends,
         reference=prepared.aorta_mask,
     )
+
+
+def travel_distance(aorta: np.ndarray, bright: np.ndarray) -> np.ndarray:
+    """Shortest distance (voxels) from the aorta to each bright voxel through bright voxels."""
+    cost = np.where(bright | aorta, 1.0, -1.0)
+    edge = aorta & cast(np.ndarray, ndimage.binary_dilation(bright, np.ones((3, 3, 3), dtype=bool)))
+    if not edge.any():
+        return np.full(aorta.shape, np.inf)
+    # Start on the aorta's surface and never travel back through the aorta.
+    cost[aorta & ~edge] = -1.0
+    travelled, _ = MCP_Geometric(cost).find_costs(np.argwhere(edge))
+    return travelled
