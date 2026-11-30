@@ -353,6 +353,7 @@ def plot_contact_sheet(
     items: list[tuple[str, np.ndarray, np.ndarray, tuple]],
     ncols: int = 5,
     save_to: Path | str | None = None,
+    title: str = "Every training case: 20 mm coronal slab MIP, aorta mask outlined",
 ) -> Figure:
     """Figure 5 (overview): coronal slab MIPs of every case in one grid."""
     nrows = int(np.ceil(len(items) / ncols))
@@ -362,7 +363,7 @@ def plot_contact_sheet(
     for ax, (name, mip, outline, extent) in zip(axes.ravel(), items, strict=False):
         _show(ax, mip, outline, extent, "lower", name)
         ax.axis("on")
-    fig.suptitle("Every training case: 20 mm coronal slab MIP, aorta mask outlined", y=1.0)
+    fig.suptitle(title, y=1.0)
     fig.tight_layout()
     return save(fig, save_to)
 
@@ -378,6 +379,25 @@ def make_gallery(cases: Iterable[io.Case], out_dir: Path | str, show: bool = Fal
             plt.close(fig)
         items.append((_short(case.name), *coronal_slab_mip(image, mask)))
     return plot_contact_sheet(items, save_to=out_dir / "fig5_contact_sheet.png")
+
+
+def plot_prepared_contact_sheet(
+    prepared: Mapping[str, Any],
+    save_to: Path | str | None = None,
+    title: str = "Every training case after preprocessing: 20 mm coronal slab MIP, "
+    "cleaned aorta mask outlined",
+) -> Figure:
+    """Phase 1's contact sheet layout, drawn from preprocessed cases.
+
+    ``prepared`` maps case names to :class:`aorta_branch.preprocess.PreparedCase`
+    (anything with ``image`` and ``aorta_mask``). The window is the same fixed CT
+    window as Phase 1's figure 5, so the two sheets can be compared directly.
+    """
+    items = [
+        (_short(name), *coronal_slab_mip(case.image, case.aorta_mask))
+        for name, case in prepared.items()
+    ]
+    return plot_contact_sheet(items, save_to=save_to, title=title)
 
 
 # --------------------------------------------------------------------------- summary (figure 6)

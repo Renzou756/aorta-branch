@@ -1,7 +1,7 @@
 """Preprocessing settings: ``configs/preprocess.yaml`` as a frozen, typed config.
 
 Values that may change live in the YAML file, not in code. :func:`load_config`
-reads the file into a :class:`PreprocessConfig`, checking that every section and
+reads the file into a :class:`PreprocessConfig`, checking the ``version`` and that every section and
 key is present and that no unknown key appears (a typo must fail loudly, not be
 silently ignored). :func:`config_hash` gives each distinct config a short,
 stable name, which the preprocessing cache uses as a folder name, so results
@@ -79,6 +79,7 @@ class ResampleConfig:
 
 @dataclass(frozen=True)
 class PreprocessConfig:
+    version: int  # 1 = frozen at the end of Phase 2 (docs/phase2_plan.md, PR 4)
     intensity: IntensityConfig
     mask: MaskConfig
     crop: CropConfig
@@ -121,7 +122,7 @@ def config_from_dict(data: Any, source: str = "config") -> PreprocessConfig:
     Raises:
         ConfigError: a section or key is missing or unknown, or a value is invalid.
     """
-    _check_keys(data, set(_SECTIONS), source)
+    _check_keys(data, {"version", *_SECTIONS}, source)
     sections = {}
     for name, cls in _SECTIONS.items():
         values = data[name]
@@ -129,6 +130,7 @@ def config_from_dict(data: Any, source: str = "config") -> PreprocessConfig:
         sections[name] = values
     try:
         cfg = PreprocessConfig(
+            version=_version(data["version"]),
             intensity=IntensityConfig(
                 fill_at_or_below=_number(sections["intensity"]["fill_at_or_below"]),
                 fill_replacement=_number(sections["intensity"]["fill_replacement"]),
@@ -193,6 +195,12 @@ def _check_keys(data: Any, expected: set[str], where: str) -> None:
         problems.append(f"missing keys {missing}")
     if problems:
         raise ConfigError(f"{where}: " + "; ".join(problems))
+
+
+def _version(value: Any) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ConfigError(f"version: expected a whole number of at least 1, got {value!r}")
+    return value
 
 
 def _number(value: Any) -> float:

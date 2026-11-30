@@ -237,7 +237,8 @@ def test_unknown_method_is_refused():
 
 @pytest.mark.parametrize("method", METHODS)
 def test_prepare_runs_each_method_set_through_the_config(method):
-    base = config.load_config()
+    loaded = config.load_config()
+    base = replace(loaded, denoise=replace(loaded.denoise, method="none"))
     cfg = replace(base, denoise=replace(base.denoise, method=method))
     image, mask, _, _ = aorta_scene(noise_sd=20.0)
 
@@ -245,4 +246,5 @@ def test_prepare_runs_each_method_set_through_the_config(method):
 
     assert prepared.report.denoise.method == method
     assert prepared.report.denoise.params  # resolved settings are recorded
-    assert prepared.report.config_hash != base.hash
+    if method != "none":
+        assert prepared.report.config_hash != base.hash
