@@ -42,3 +42,12 @@ kernels:
   dim_limit: 0.2             # ignore voxels dimmer than this (0 = tissue, 1 = blood)
   frangi_threshold: 0.3      # keep voxels scoring at least this
   oof_threshold: 0.3         # the same, where 1 = the middle of an ideal tube of blood
+
+wall_scan:
+  # STARTING VALUES, not choices: everything is picked together in PR 6.
+  surface_smoothing_mm: 1.5  # smooths the voxel staircase before reading which way is out
+  ray_mm: 5                  # a ray must stay bright this far to be a hit (the challenge's 5 mm)
+  tilts_deg: [0, 30, 55]     # rays straight out, and rings of eight tilted this much
+  step_mm: 1                 # how far to move between looks
+  look_mm: 3                 # how far to look ahead when re-aiming
+  turn_deg: 60               # sharpest turn allowed per step
