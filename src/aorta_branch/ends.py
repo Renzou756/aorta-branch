@@ -87,7 +87,7 @@ def find_ends(mask_image: sitk.Image, cfg: EndsConfig) -> AortaEnds:
 
     inside = cast(np.ndarray, ndimage.distance_transform_edt(box)) * step
     path = _centreline(box, inside)
-    normals = _outward_normals(box, cfg.surface_smoothing_mm / step)
+    normals = outward_normals(box, cfg.surface_smoothing_mm / step)
     surface = box & ~cast(np.ndarray, ndimage.binary_erosion(box))
 
     radius = float(np.median(inside[tuple(path.T)]))
@@ -150,7 +150,7 @@ def _furthest(travel: np.ndarray, box: np.ndarray, start: tuple) -> tuple:
     return np.unravel_index(int(np.argmax(np.where(box, costs, -np.inf))), box.shape)
 
 
-def _outward_normals(box: np.ndarray, sigma_vox: float) -> np.ndarray:
+def outward_normals(box: np.ndarray, sigma_vox: float) -> np.ndarray:
     """Unit vectors ``[z, y, x, 3]`` pointing from inside to outside (zero in flat regions)."""
     smooth = ndimage.gaussian_filter(box.astype(np.float32), sigma_vox)
     grad = np.stack([np.gradient(-smooth, axis=a) for a in range(3)], axis=-1)

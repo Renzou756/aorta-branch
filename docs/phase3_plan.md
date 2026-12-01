@@ -148,3 +148,23 @@ not use the fills' cutoff (they ignore voxels below 0.2 on that scale).
 All methods together (`src/aorta_branch/methods.py`) are run by
 `uv run python scripts/phase3_methods.py`: scores, case pictures and times in
 `outputs/phase3/methods/`.
+
+## 11. PR 4: the wall scan
+
+`src/aorta_branch/wallscan.py`, the sixth and last method.
+
+1. **Look:** every wall point shoots 17 short rays (straight out, and rings tilted 30 and 55
+   degrees). A ray that stays above the cutoff for 5 mm is a hit. This is how the method decides
+   "branch or not"; it does not cut the branch.
+2. **Group:** neighbouring hits looking the same way are one branch, and groups whose paths run
+   together from the start are merged.
+3. **Follow, re-aiming** (the user's choice, over straight rays only): step 1 mm, aim down the
+   brightest direction in a 60 degree cone, move to the middle of the vessel, repeat until it goes
+   dark. No length limit.
+
+Filling from each hit was left out: it would be another flood fill.
+
+Known limits: it follows one side of a split; a branch that bends away within the first 5 mm is
+missed; bone touching the aorta gives false hits, and inside bone or the heart it wanders; one
+vessel is sometimes found twice on real scans (seen in subjects 4 and 7); and it shares the fills' cutoff, so the 2 mm
+branch at 1.5 mm voxels is missed.

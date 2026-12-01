@@ -148,11 +148,22 @@ class KernelsConfig:
 
 
 @dataclass(frozen=True)
+class WallScanConfig:
+    surface_smoothing_mm: float
+    ray_mm: float
+    tilts_deg: tuple[float, ...]
+    step_mm: float
+    look_mm: float
+    turn_deg: float
+
+
+@dataclass(frozen=True)
 class DetectConfig:
     version: int  # 0 while in development, 1 once frozen (docs/phase3_plan.md)
     ends: EndsConfig
     fills: FillsConfig
     kernels: KernelsConfig
+    wall_scan: WallScanConfig
 
     def to_dict(self) -> dict:
         """Plain nested dict, the same shape as the YAML file."""
@@ -250,13 +261,15 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
     Raises:
         ConfigError: a section or key is missing or unknown, or a value is invalid.
     """
-    _check_keys(data, {"version", "ends", "fills", "kernels"}, source)
+    _check_keys(data, {"version", "ends", "fills", "kernels", "wall_scan"}, source)
     ends = data["ends"]
     _check_keys(ends, {f.name for f in fields(EndsConfig)}, f"{source}: ends")
     fills = data["fills"]
     _check_keys(fills, {f.name for f in fields(FillsConfig)}, f"{source}: fills")
     kernels = data["kernels"]
     _check_keys(kernels, {f.name for f in fields(KernelsConfig)}, f"{source}: kernels")
+    scan = data["wall_scan"]
+    _check_keys(scan, {f.name for f in fields(WallScanConfig)}, f"{source}: wall_scan")
     two, wave = fills["two_step"], fills["wavefront"]
     _check_keys(two, {f.name for f in fields(TwoStepConfig)}, f"{source}: fills.two_step")
     _check_keys(wave, {f.name for f in fields(WavefrontConfig)}, f"{source}: fills.wavefront")
@@ -291,6 +304,14 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
                 dim_limit=_fraction(kernels["dim_limit"]),
                 frangi_threshold=_open_fraction(kernels["frangi_threshold"]),
                 oof_threshold=_positive(kernels["oof_threshold"]),
+            ),
+            wall_scan=WallScanConfig(
+                surface_smoothing_mm=_positive(scan["surface_smoothing_mm"]),
+                ray_mm=_positive(scan["ray_mm"]),
+                tilts_deg=_tilts(scan["tilts_deg"]),
+                step_mm=_positive(scan["step_mm"]),
+                look_mm=_positive(scan["look_mm"]),
+                turn_deg=_acute_angle(scan["turn_deg"]),
             ),
         )
     except ConfigError as err:
@@ -337,6 +358,15 @@ def _increasing(value: Any) -> tuple[float, ...]:
     if list(numbers) != sorted(set(numbers)):
         raise ConfigError(f"expected increasing numbers, got {value!r}")
     return numbers
+
+
+def _tilts(value: Any) -> tuple[float, ...]:
+    if not isinstance(value, list | tuple) or not value:
+        raise ConfigError(f"expected a list of angles, got {value!r}")
+    tilts = tuple(_non_negative(v) for v in value)
+    if list(tilts) != sorted(set(tilts)) or tilts[-1] >= 90:
+        raise ConfigError(f"expected increasing angles below 90 degrees, got {value!r}")
+    return tilts
 
 
 def _above_one(value: Any) -> float:
