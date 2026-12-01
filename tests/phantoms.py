@@ -208,6 +208,7 @@ TISSUE_HU = 50.0
 BLOOD_HU = 350.0
 VEIN_HU = 260.0  # dimmer than arterial blood, still above the half-way cutoff
 BONE_HU = 700.0
+SPONGY_HU = 300.0  # the inside of a bone: as good as blood, to a brightness cutoff
 AORTA_RADIUS_MM = 9.0
 FIELD_MM = (80.0, 80.0, 90.0)  # x and y centred on 0, z from 0
 
@@ -238,6 +239,7 @@ class _Scene:
     blood: list[tuple[Sequence[Vec3], float]] = field(default_factory=list)
     vein: list[tuple[Sequence[Vec3], float]] = field(default_factory=list)
     bone: list[tuple[Sequence[Vec3], float]] = field(default_factory=list)
+    spongy: list[tuple[Sequence[Vec3], float]] = field(default_factory=list)
     mask_z: tuple[float, float] = (-np.inf, np.inf)
 
     def branch(self, z: float, angle_deg: float, radius: float, length: float = 60.0) -> np.ndarray:
@@ -318,6 +320,25 @@ def _alongside(s: _Scene) -> None:
     s.blood.append((((0, 0, 65), (AORTA_RADIUS_MM + 3, 0, 65), (AORTA_RADIUS_MM + 3, 0, 20)), 1.2))
 
 
+def _vertebra(s: _Scene) -> None:
+    """A hard shell with a spongy inside, bridged to the aorta, and a branch passing close by."""
+    s.branch(45, -90, 2.0)
+    middle = ((0, 28, 25), (0, 28, 65))
+    s.bone.append((middle, 15.0))  # 4 mm behind the aorta
+    s.spongy.append((middle, 13.0))
+    s.bone.append((((0, 8, 45), (0, 16, 45)), 1.0))
+    ostium = np.array([-AORTA_RADIUS_MM, 0.0, 55.0])
+    s.branches.append(KnownBranch(ostium, np.array([-1.0, 0.0, 0.0]), 1.5))
+    s.blood.append((((0, 0, 55), (-13, 0, 55), (-19, 14, 55), (-19, 34, 55)), 1.5))
+
+
+def _calcium(s: _Scene) -> None:
+    """Hard, bone-bright specks in the wall of a branch."""
+    s.branch(45, 0, 2.0)
+    for x in (14.0, 22.0, 30.0):
+        s.bone.append((((x - 1, 1.5, 45), (x + 1, 1.5, 45)), 1.0))
+
+
 def _none(s: _Scene) -> None:
     pass
 
@@ -332,6 +353,8 @@ SCENES: dict[str, Callable[[_Scene], None]] = {
     "continuing": _continuing,
     "near_end": _near_end,
     "alongside": _alongside,
+    "vertebra": _vertebra,
+    "calcium": _calcium,
     "none": _none,
 }
 
@@ -364,12 +387,16 @@ def aorta_phantom(
     groups = (
         (VEIN_HU, scene.vein),
         (BONE_HU, scene.bone),
+        (SPONGY_HU, scene.spongy),
         (BLOOD_HU, [(scene.aorta, AORTA_RADIUS_MM), *scene.blood]),
     )
     for value, tubes in groups:
         for line, radius in tubes:
             distance = _tube_distance(points, line, radius)
             cover = np.clip(0.5 - distance / spacing_mm, 0, 1)  # share of the voxel inside
+            if value == SPONGY_HU:  # replaces the bone it is inside
+                hu = hu + cover * (value - hu)
+                continue
             hu = np.where(cover > 0, np.maximum(hu, TISSUE_HU + cover * (value - TISSUE_HU)), hu)
 
     drawn = sitk.GetImageFromArray(hu.astype(np.float32))

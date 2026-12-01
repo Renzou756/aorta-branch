@@ -18,6 +18,14 @@ ends:
   blocked_margin_mm: 2       # block this much wider than the end face
   blocked_depth_mm: 15       # and this far beyond it
 
+bone_blocker:
+  # An extra step before any method, on or off: bone becomes off limits.
+  # STARTING VALUES, not choices: on/off and the settings are picked in PR 6.
+  enabled: false
+  shell_level: 1.25          # "very bright", where 0 = this patient's tissue and 1 = their blood
+  close_mm: 6                # bridge gaps in the bright shell up to this wide
+  min_piece_ml: 2            # smaller pieces are not blocked (they may be calcium in an artery)
+
 fills:
   # STARTING VALUES, not choices: configs/fill_sweep.yaml lists alternatives, and the user
   # picks everything together in PR 6 (docs/phase3_plan.md).

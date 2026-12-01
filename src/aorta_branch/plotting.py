@@ -1245,3 +1245,43 @@ def plot_candidate_grid(
         Path(save_to).parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(save_to, dpi=130, bbox_inches="tight")
     return fig
+
+
+def plot_bone(
+    inputs: Mapping[str, Any], save_to: Path | str | None = None, title: str = ""
+) -> Figure:
+    """One axial, sagittal and coronal slice per case: aorta green, blocked bone red.
+
+    Slices pass through the middle of the aorta; the coronal one through the middle of
+    whatever was blocked, so that it shows bone.
+    """
+    across = 2  # cases per row
+    rows = -(-len(inputs) // across)
+    fig, axes = plt.subplots(
+        rows, 3 * across, figsize=(15, 2.9 * rows + 0.8), squeeze=False, layout="constrained"
+    )
+    for ax in axes.ravel():
+        ax.axis("off")
+    for n, (name, data) in enumerate(inputs.items()):
+        k, j, i = (int(v) for v in np.median(np.argwhere(data.aorta), axis=0))
+        if data.bone.any():
+            j = int(np.median(np.argwhere(data.bone)[:, 1]))
+        cuts = (
+            (slice(k, k + 1), slice(None), slice(None)),
+            (slice(None, None, -1), slice(None), slice(i, i + 1)),
+            (slice(None, None, -1), slice(j, j + 1), slice(None)),
+        )
+        for col, (cut, view) in enumerate(zip(cuts, ("axial", "sagittal", "coronal"), strict=True)):
+            ax = axes[n // across, 3 * (n % across) + col]
+            ax.imshow(np.squeeze(data.image_hu[cut]), cmap="gray", vmin=-150, vmax=700)
+            for shape, colour in ((data.bone, (1, 0.1, 0.1, 0.5)), (data.aorta, (0, 1, 0, 0.35))):
+                flat = np.squeeze(shape[cut])
+                overlay = np.zeros((*flat.shape, 4))
+                overlay[flat] = colour
+                ax.imshow(overlay, interpolation="nearest")
+            ax.set_title(f"{_short(name)}: {view}", fontsize=8)
+    fig.suptitle(f"{title}\ngreen = aorta, red = blocked", fontsize=10)
+    if save_to is not None:
+        Path(save_to).parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(save_to, dpi=110, bbox_inches="tight")
+    return fig
