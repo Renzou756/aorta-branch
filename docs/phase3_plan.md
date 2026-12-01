@@ -215,3 +215,6 @@ is taken out of the "allowed" voxels. The CT and the methods do not change.
   used to set anything.
 
 Run by `uv run python scripts/phase3_bone.py` into `outputs/phase3/bone_blocker/`.
+
+**To sweep in 6a (the user's decision):** the blocker's brightness level at 1.15, 1.25 and 1.4. A
+lower one removes more bone but may block real vessels.
