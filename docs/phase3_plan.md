@@ -164,6 +164,10 @@ All methods together (`src/aorta_branch/methods.py`) are run by
 
 Filling from each hit was left out: it would be another flood fill.
 
+**To sweep in PR 6 (the user's decision):** ray lengths 2, 3 and 5 mm. On the synthetic aortas a
+2 mm ray catches a branch that bends away at once (25 of 26 found, against 23 at 5 mm), at the cost
+of more candidates on some real scans. 5 mm stays the starting value.
+
 Known limits: it follows one side of a split; a branch that bends away within the first 5 mm is
 missed; bone touching the aorta gives false hits, and inside bone or the heart it wanders; one
 vessel is sometimes found twice on real scans (seen in subjects 4 and 7); and it shares the fills' cutoff, so the 2 mm
