@@ -19,6 +19,7 @@ from scipy import ndimage
 from skimage.graph import MCP_Geometric
 
 from aorta_branch import io
+from aorta_branch.bone import find_bone
 from aorta_branch.config import DetectConfig
 from aorta_branch.ends import AortaEnds, find_ends
 from aorta_branch.preprocess import Levels, PreparedCase
@@ -34,11 +35,12 @@ class DetectInput:
     case_id: str
     image_hu: np.ndarray  # float32
     aorta: np.ndarray  # bool: the supplied mask
-    allowed: np.ndarray  # bool: outside the aorta, measured, and not beyond a cut end
+    allowed: np.ndarray  # bool: outside the aorta, measured, not beyond a cut end, not bone
     distance_mm: np.ndarray  # float32: distance to the aorta mask (0 inside it)
     levels: Levels  # this patient's blood, tissue, noise and cutoff
     ends: AortaEnds
     reference: sitk.Image  # the grid, for converting to mm
+    bone: np.ndarray  # bool: taken out of ``allowed`` by the bone blocker (all False when off)
 
     @property
     def spacing_mm(self) -> float:
@@ -82,20 +84,30 @@ class Candidate:
 
 
 def build_input(prepared: PreparedCase, cfg: DetectConfig) -> DetectInput:
-    """Turn a preprocessed case into what the methods need, with the cut ends blocked."""
+    """Turn a preprocessed case into what the methods need.
+
+    The cut ends are blocked, and so is bone if the blocker is enabled in the config.
+    """
     aorta = sitk.GetArrayFromImage(prepared.aorta_mask) > 0
     valid = sitk.GetArrayFromImage(prepared.valid_mask) > 0
+    image_hu = sitk.GetArrayFromImage(prepared.image)
+    levels = prepared.report.levels
     ends = find_ends(prepared.aorta_mask, cfg.ends)
+    bone = np.zeros_like(aorta)
+    if cfg.bone_blocker.enabled:
+        spacing_mm = float(prepared.aorta_mask.GetSpacing()[0])
+        bone = find_bone(image_hu, valid & ~aorta, levels, spacing_mm, cfg.bone_blocker)
     return DetectInput(
         case_id=prepared.case_id,
-        image_hu=sitk.GetArrayFromImage(prepared.image),
+        image_hu=image_hu,
         aorta=aorta,
-        allowed=valid & ~aorta & ~ends.blocked,
+        allowed=valid & ~aorta & ~ends.blocked & ~bone,
         distance_mm=cast(np.ndarray, ndimage.distance_transform_edt(~aorta)).astype(np.float32)
         * float(prepared.aorta_mask.GetSpacing()[0]),
-        levels=prepared.report.levels,
+        levels=levels,
         ends=ends,
         reference=prepared.aorta_mask,
+        bone=bone,
     )
 
 

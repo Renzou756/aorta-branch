@@ -81,6 +81,7 @@ Six classical methods are being compared; see [`docs/phase3_plan.md`](docs/phase
 ```bash
 uv run python -m aorta_branch.phase3      # cut ends of the aorta mask
 uv run python scripts/phase3_methods.py   # every method: scores, case pictures, times
+uv run python scripts/phase3_bone.py      # the bone blocker, off and on
 uv run python scripts/phase3_fills.py     # settings sweeps of the fills
 ```
 

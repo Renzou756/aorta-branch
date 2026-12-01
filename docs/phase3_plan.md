@@ -185,3 +185,33 @@ Known limits: it follows one side of a split; a branch that bends away within th
 missed; bone touching the aorta gives false hits, and inside bone or the heart it wanders; one
 vessel is sometimes found twice on real scans (seen in subjects 4 and 7); and it shares the fills' cutoff, so the 2 mm
 branch at 1.5 mm voxels is missed.
+
+## 12. PR 5: the bone blocker
+
+`src/aorta_branch/bone.py`, switched by `bone_blocker.enabled` in `detect.yaml` (off by default).
+It is an extra step in `detect.build_input`, before any method: very bright voxels, gaps closed,
+inside filled (in 3D and slice by slice along each axis), pieces under 2 mL ignored. What is left
+is taken out of the "allowed" voxels. The CT and the methods do not change.
+
+- **The first idea of "very bright" (1.4 on the tissue 0, blood 1 scale, 3 mm gaps) missed most
+  vertebral bodies.** Their front shell is thin and about as bright as blood. The starting values
+  are now 1.25 and 6 mm: a lower level blocks more bone but comes closer to blood (the aorta's own
+  99.5th percentile is at most 1.14 in the 17 normal scans). Picked by looking at those scans, as
+  starting values only; on/off and the settings are picked in PR 6.
+- **Effect on the 17 normal scans** (candidate volume, not accuracy): Frangi 318 to 119 mL, OOF 276
+  to 114 mL, plain 2647 to 1903 mL, two-step 2105 to 1509 mL, wall scan 355 to 274 mL, wavefront
+  about the same (162 to 164 mL). The number of candidates barely changes.
+- **Frangi and OOF still see bone** when they score shapes; they only cannot mark it.
+- **Synthetic aortas:** no known branch is lost by any method. Two new scenes: `vertebra` (hard
+  shell, spongy inside, a bridge to the aorta, a branch passing close by) and `calcium` (hard specks
+  in a branch wall, which must not be blocked). False candidates go down for the wall scan (9 to
+  4), Frangi and OOF (by 1 each), and up for two-step (2 to 4) and wavefront (4 to 5), probably
+  because the bridge to the bone is left as a stub once the bone behind it is gone.
+- **Known limits:** many vertebral bodies are only partly blocked, so fills still get in; very
+  bright blood elsewhere is blocked too (a large vein by the heart in subject 25, and something
+  bright in front of the spine in subject 13); the slice-by-slice filling also blocks thin sheets
+  of the spinal canal. On two of the low-contrast scans it blocks far too much (subject 18: 1.7 L,
+  subject 24: 0.8 L), because there blood is hardly brighter than tissue. Those scans were not
+  used to set anything.
+
+Run by `uv run python scripts/phase3_bone.py` into `outputs/phase3/bone_blocker/`.

@@ -8,6 +8,8 @@ plain,leaks (0.8 mm),1,1,0,1
 plain,continuing (0.8 mm),1,1,0,0
 plain,near_end (0.8 mm),1,1,0,0
 plain,alongside (0.8 mm),1,1,0,0
+plain,vertebra (0.8 mm),2,2,0,1
+plain,calcium (0.8 mm),1,1,0,0
 plain,none (0.8 mm),0,0,0,0
 plain,straight (1.5 mm),4,4,0,0
 plain,smallest (1.5 mm),1,0,1,0
@@ -18,6 +20,8 @@ plain,leaks (1.5 mm),1,1,0,1
 plain,continuing (1.5 mm),1,1,0,0
 plain,near_end (1.5 mm),1,1,0,0
 plain,alongside (1.5 mm),1,1,0,0
+plain,vertebra (1.5 mm),2,2,0,1
+plain,calcium (1.5 mm),1,1,0,0
 plain,none (1.5 mm),0,0,0,0
 two_step,straight (0.8 mm),4,4,0,0
 two_step,smallest (0.8 mm),1,1,0,0
@@ -28,6 +32,8 @@ two_step,leaks (0.8 mm),1,1,0,0
 two_step,continuing (0.8 mm),1,1,0,0
 two_step,near_end (0.8 mm),1,1,0,0
 two_step,alongside (0.8 mm),1,1,0,0
+two_step,vertebra (0.8 mm),2,2,0,1
+two_step,calcium (0.8 mm),1,1,0,0
 two_step,none (0.8 mm),0,0,0,0
 two_step,straight (1.5 mm),4,4,0,0
 two_step,smallest (1.5 mm),1,0,1,0
@@ -38,6 +44,8 @@ two_step,leaks (1.5 mm),1,1,0,0
 two_step,continuing (1.5 mm),1,1,0,0
 two_step,near_end (1.5 mm),1,1,0,0
 two_step,alongside (1.5 mm),1,1,0,0
+two_step,vertebra (1.5 mm),2,2,0,1
+two_step,calcium (1.5 mm),1,1,0,0
 two_step,none (1.5 mm),0,0,0,0
 wavefront,straight (0.8 mm),4,4,0,0
 wavefront,smallest (0.8 mm),1,1,0,0
@@ -48,6 +56,8 @@ wavefront,leaks (0.8 mm),1,1,0,1
 wavefront,continuing (0.8 mm),1,1,0,0
 wavefront,near_end (0.8 mm),1,1,0,0
 wavefront,alongside (0.8 mm),1,1,0,0
+wavefront,vertebra (0.8 mm),2,2,0,1
+wavefront,calcium (0.8 mm),1,1,0,0
 wavefront,none (0.8 mm),0,0,0,0
 wavefront,straight (1.5 mm),4,4,0,0
 wavefront,smallest (1.5 mm),1,0,1,0
@@ -58,6 +68,8 @@ wavefront,leaks (1.5 mm),1,1,0,1
 wavefront,continuing (1.5 mm),1,1,0,0
 wavefront,near_end (1.5 mm),1,1,0,0
 wavefront,alongside (1.5 mm),1,1,0,0
+wavefront,vertebra (1.5 mm),2,2,0,1
+wavefront,calcium (1.5 mm),1,1,0,0
 wavefront,none (1.5 mm),0,0,0,0
 frangi,straight (0.8 mm),4,4,0,0
 frangi,smallest (0.8 mm),1,1,0,0
@@ -68,6 +80,8 @@ frangi,leaks (0.8 mm),1,1,0,1
 frangi,continuing (0.8 mm),1,1,0,0
 frangi,near_end (0.8 mm),1,1,0,0
 frangi,alongside (0.8 mm),1,1,0,0
+frangi,vertebra (0.8 mm),2,2,0,1
+frangi,calcium (0.8 mm),1,1,0,0
 frangi,none (0.8 mm),0,0,0,0
 frangi,straight (1.5 mm),4,4,0,0
 frangi,smallest (1.5 mm),1,0,1,0
@@ -78,6 +92,8 @@ frangi,leaks (1.5 mm),1,1,0,0
 frangi,continuing (1.5 mm),1,1,0,0
 frangi,near_end (1.5 mm),1,1,0,0
 frangi,alongside (1.5 mm),1,0,1,5
+frangi,vertebra (1.5 mm),2,2,0,0
+frangi,calcium (1.5 mm),1,1,0,0
 frangi,none (1.5 mm),0,0,0,0
 oof,straight (0.8 mm),4,4,0,0
 oof,smallest (0.8 mm),1,1,0,0
@@ -88,6 +104,8 @@ oof,leaks (0.8 mm),1,1,0,1
 oof,continuing (0.8 mm),1,1,0,0
 oof,near_end (0.8 mm),1,1,0,0
 oof,alongside (0.8 mm),1,1,0,0
+oof,vertebra (0.8 mm),2,2,0,1
+oof,calcium (0.8 mm),1,1,0,0
 oof,none (0.8 mm),0,0,0,0
 oof,straight (1.5 mm),4,4,0,0
 oof,smallest (1.5 mm),1,0,1,0
@@ -98,6 +116,8 @@ oof,leaks (1.5 mm),1,1,0,0
 oof,continuing (1.5 mm),1,1,0,0
 oof,near_end (1.5 mm),1,1,0,0
 oof,alongside (1.5 mm),1,1,0,0
+oof,vertebra (1.5 mm),2,2,0,1
+oof,calcium (1.5 mm),1,1,0,0
 oof,none (1.5 mm),0,0,0,0
 wall_scan,straight (0.8 mm),4,4,0,0
 wall_scan,smallest (0.8 mm),1,1,0,0
@@ -108,6 +128,8 @@ wall_scan,leaks (0.8 mm),1,1,0,1
 wall_scan,continuing (0.8 mm),1,1,0,0
 wall_scan,near_end (0.8 mm),1,1,0,0
 wall_scan,alongside (0.8 mm),1,0,1,0
+wall_scan,vertebra (0.8 mm),2,2,0,2
+wall_scan,calcium (0.8 mm),1,1,0,1
 wall_scan,none (0.8 mm),0,0,0,0
 wall_scan,straight (1.5 mm),4,4,0,0
 wall_scan,smallest (1.5 mm),1,0,1,0
@@ -118,4 +140,6 @@ wall_scan,leaks (1.5 mm),1,1,0,3
 wall_scan,continuing (1.5 mm),1,1,0,0
 wall_scan,near_end (1.5 mm),1,1,0,0
 wall_scan,alongside (1.5 mm),1,0,1,0
+wall_scan,vertebra (1.5 mm),2,2,0,2
+wall_scan,calcium (1.5 mm),1,1,0,0
 wall_scan,none (1.5 mm),0,0,0,0

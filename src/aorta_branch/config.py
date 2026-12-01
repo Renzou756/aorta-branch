@@ -111,6 +111,14 @@ class EndsConfig:
     blocked_depth_mm: float
 
 
+@dataclass(frozen=True)
+class BoneBlockerConfig:
+    enabled: bool
+    shell_level: float
+    close_mm: float
+    min_piece_ml: float
+
+
 #: What the two-step fill blocks when it finds a leak.
 LEAK_RULES = ("thick", "whole")
 
@@ -161,6 +169,7 @@ class WallScanConfig:
 class DetectConfig:
     version: int  # 0 while in development, 1 once frozen (docs/phase3_plan.md)
     ends: EndsConfig
+    bone_blocker: BoneBlockerConfig
     fills: FillsConfig
     kernels: KernelsConfig
     wall_scan: WallScanConfig
@@ -261,9 +270,11 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
     Raises:
         ConfigError: a section or key is missing or unknown, or a value is invalid.
     """
-    _check_keys(data, {"version", "ends", "fills", "kernels", "wall_scan"}, source)
+    _check_keys(data, {f.name for f in fields(DetectConfig)}, source)
     ends = data["ends"]
     _check_keys(ends, {f.name for f in fields(EndsConfig)}, f"{source}: ends")
+    bone = data["bone_blocker"]
+    _check_keys(bone, {f.name for f in fields(BoneBlockerConfig)}, f"{source}: bone_blocker")
     fills = data["fills"]
     _check_keys(fills, {f.name for f in fields(FillsConfig)}, f"{source}: fills")
     kernels = data["kernels"]
@@ -282,6 +293,12 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
                 direction_window_mm=_positive(ends["direction_window_mm"]),
                 blocked_margin_mm=_non_negative(ends["blocked_margin_mm"]),
                 blocked_depth_mm=_positive(ends["blocked_depth_mm"]),
+            ),
+            bone_blocker=BoneBlockerConfig(
+                enabled=_bool(bone["enabled"]),
+                shell_level=_above_one(bone["shell_level"]),
+                close_mm=_non_negative(bone["close_mm"]),
+                min_piece_ml=_positive(bone["min_piece_ml"]),
             ),
             fills=FillsConfig(
                 skin_mm=_non_negative(fills["skin_mm"]),

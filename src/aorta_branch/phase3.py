@@ -232,6 +232,84 @@ def make_case_figures(
     return paths
 
 
+# --------------------------------------------------------------------------- bone blocker
+
+
+def bone_settings(cfg: DetectConfig) -> dict[str, DetectConfig]:
+    """The same config with the bone blocker off and on."""
+    return {
+        label: with_settings(cfg, {"bone_blocker.enabled": enabled})
+        for label, enabled in (("off", False), ("on", True))
+    }
+
+
+def bone_scores(
+    inputs: Mapping[str, Mapping[str, DetectInput]],
+    known_mm: Mapping[str, Any],
+    settings: Mapping[str, DetectConfig],
+) -> pd.DataFrame:
+    """:func:`method_scores` with the blocker off and on (``inputs`` by "off" and "on")."""
+    tables = [
+        method_scores(inputs[label], known_mm, cfg).assign(bone_blocker=label)
+        for label, cfg in settings.items()
+    ]
+    return pd.concat(tables, ignore_index=True)
+
+
+def make_bone_outputs(
+    inputs: Mapping[str, dict[str, DetectInput]],
+    settings: Mapping[str, DetectConfig],
+    output_dir: Path | str = DEFAULT_OUTPUT_DIR,
+) -> pd.DataFrame:
+    """Pictures of what is blocked and of every method off and on; returns the counts.
+
+    ``inputs`` holds the cases by "off" and "on". Stress-test cases get their own figures.
+    """
+    folder = Path(output_dir) / "bone_blocker"
+    rows = []
+    for group, part in (("", 0), ("_stress_test", 1)):
+        cases = {label: split_by_contrast(by_case)[part] for label, by_case in inputs.items()}
+        if not cases["on"]:
+            continue
+        note = ", low-contrast stress test" if part else ""
+        plt.close(
+            plotting.plot_bone(
+                cases["on"],
+                save_to=folder / f"blocked{group}.png",
+                title=f"What the bone blocker blocks{note}",
+            )
+        )
+        for method in METHODS:
+            columns = {
+                f"blocker {label}": run_method(cases[label], method, cfg)
+                for label, cfg in settings.items()
+            }
+            plt.close(
+                plotting.plot_candidate_grid(
+                    cases["off"],
+                    columns,
+                    save_to=folder / f"{method}{group}.png",
+                    title=f"{method}: bone blocker off and on{note}",
+                )
+            )
+            for label in settings:
+                for name, found in columns[f"blocker {label}"].items():
+                    data = cases[label][name]
+                    to_ml = data.spacing_mm**3 / 1000
+                    rows.append(
+                        {
+                            "case": name,
+                            "stress_test": bool(part),
+                            "method": method,
+                            "bone_blocker": label,
+                            "blocked_ml": round(float(data.bone.sum()) * to_ml, 1),
+                            "candidates": len(found),
+                            "candidate_ml": round(sum(len(c.voxels) for c in found) * to_ml, 1),
+                        }
+                    )
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
     inputs = build_inputs(io.find_training_cases(), load_detect_config())
     for path in make_ends_figures(inputs):
