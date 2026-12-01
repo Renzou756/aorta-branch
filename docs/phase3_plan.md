@@ -78,11 +78,19 @@ must say so.
 | 3b | `phase3/no-cutting` | Remove every distance limit and length check from the methods |
 | 4 | `phase3/wall-scan` | Wall scan |
 | 5 | `phase3/bone-blocker` | The bone blocker (section 9) |
-| 6 | `phase3/compare` | Notebook with all six side by side, the settings sweeps, and the bone blocker on and off. **The user picks everything here** |
+| 6a | `phase3/sweeps` | Every settings sweep, for every method, run and scored on the synthetic aortas |
+| 6b | `phase3/compare` | A simple 3D viewer and the notebook: all six side by side, with the bone blocker on and off. **The user picks everything here** |
 | 7 | `phase3/finish` | Assemble the final pipeline: cutting, measuring, size rules (section 2) |
 | 8 | `phase3/freeze` | Final settings, locked |
 
 The held-out test and the dashboard come after this and are planned then.
+
+"PR 6" elsewhere means 6a and 6b together; the user split it because 2D pictures cannot show this
+many settings. **The viewer** is a local page per scan with two 3D views that turn together, a
+method and setting chosen for each, the aorta in grey and bright bone faint. Rotating GIFs were
+considered: they also need a 3D renderer, and every comparison would be its own file seen from a
+fixed path. The pages are large, so they stay out of git. Settings are changed one at a time, so
+combinations that only work together may be missed.
 
 ## 7. PR 1: cut ends of the mask
 
