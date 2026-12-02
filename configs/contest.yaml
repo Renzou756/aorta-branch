@@ -1,0 +1,48 @@
+# The settings contest (docs/phase3_plan.md, "The contest"). Read by aorta_branch.contest.
+#
+# A step is one method and the settings shown side by side. Each step starts from the
+# starting values in configs/detect.yaml (round 1) or the user's picks (round 2) and changes
+# only what "vary" lists. Every combination of the "vary" axes is run, the first axis
+# changing slowest. An axis is either {path: [values]} or a list of settings that go together.
+#
+# Never set from the held-out cases, nor from stress-test subjects 16, 18 and 24.
+
+round1:
+  # Each method's most important lever, with the bone blocker off and on (starting level).
+  plain:
+    method: plain
+    vary:
+      - {cutoff_fraction: [0.5, 0.4, 0.3]}
+      - {bone_blocker.enabled: [false, true]}
+  two_step:
+    method: two_step
+    vary:
+      - - {fills.two_step.leak_rule: thick, fills.two_step.thick_ball_mm: 8}
+        - {fills.two_step.leak_rule: thick, fills.two_step.thick_ball_mm: 12}
+        - {fills.two_step.leak_rule: thick, fills.two_step.thick_ball_mm: 16}
+        - {fills.two_step.leak_rule: whole, fills.two_step.whole_ml: 2}
+        - {fills.two_step.leak_rule: whole, fills.two_step.whole_ml: 5}
+        - {fills.two_step.leak_rule: whole, fills.two_step.whole_ml: 10}
+      - {bone_blocker.enabled: [false, true]}
+  wavefront:
+    method: wavefront
+    vary:
+      - {fills.wavefront.max_width_mm: [12, 16, 20]}
+      - {bone_blocker.enabled: [false, true]}
+  frangi:
+    method: frangi
+    vary:
+      - {kernels.frangi_threshold: [0.15, 0.2, 0.3, 0.4]}
+      - {bone_blocker.enabled: [false, true]}
+  oof:
+    method: oof
+    vary:
+      - {kernels.oof_threshold: [0.2, 0.25, 0.3, 0.4]}
+      - {bone_blocker.enabled: [false, true]}
+  wall_scan:
+    method: wall_scan
+    vary:
+      - {wall_scan.ray_mm: [2, 3, 5]}
+      - {bone_blocker.enabled: [false, true]}
+
+round2: {}   # written in PR 6c, from the finalists
