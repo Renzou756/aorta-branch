@@ -78,19 +78,54 @@ must say so.
 | 3b | `phase3/no-cutting` | Remove every distance limit and length check from the methods |
 | 4 | `phase3/wall-scan` | Wall scan |
 | 5 | `phase3/bone-blocker` | The bone blocker (section 9) |
-| 6a | `phase3/sweeps` | Every settings sweep, for every method, run and scored on the synthetic aortas |
-| 6b | `phase3/compare` | A simple 3D viewer and the notebook: all six side by side, with the bone blocker on and off. **The user picks everything here** |
+| 6a | `phase3/sweep-tools` | Tools only, nothing real run: the settings list, running, scoring and saving each setting, a record of the user's picks, and the 3D viewer, shown on a synthetic aorta |
+| 6b | `phase3/round1` | Round 1: run, look, and the user picks 2 or 3 finalists |
+| 6c | `phase3/round2` | Round 2: the finalists tuned in order; the user picks the winner and every setting |
 | 7 | `phase3/finish` | Assemble the final pipeline: cutting, measuring, size rules (section 2) |
 | 8 | `phase3/freeze` | Final settings, locked |
 
 The held-out test and the dashboard come after this and are planned then.
 
-"PR 6" elsewhere means 6a and 6b together; the user split it because 2D pictures cannot show this
-many settings. **The viewer** is a local page per scan with two 3D views that turn together, a
-method and setting chosen for each, the aorta in grey and bright bone faint. Rotating GIFs were
-considered: they also need a 3D renderer, and every comparison would be its own file seen from a
-fixed path. The pages are large, so they stay out of git. Settings are changed one at a time, so
-combinations that only work together may be missed.
+### The contest (PR 6, the user's decisions)
+
+"PR 6" elsewhere in this plan means 6a, 6b and 6c together. Tuning all six methods fully would
+spend most of the effort on methods that lose, so it is done in two rounds.
+
+**Round 1 (6b): every method with its most important lever, bone blocker off and on.** A method is
+never judged without its main lever.
+
+| Method | Lever | Why | Settings |
+|---|---|---|---|
+| Plain | Cutoff 50 / 40 / 30% | The only thing that changes what it follows | 6 |
+| Two-step | Leak rule (the six of `fill_sweep.yaml`) | Whether it floods the spine or not | 12 |
+| Wavefront | Max width 12 / 16 / 20 mm | When it stops; 12 mm lost big branches in subject 1 | 6 |
+| Frangi | Threshold 0.15 / 0.2 / 0.3 / 0.4 | Finds the 2 mm branch lower, adds spine bars | 8 |
+| OOF | Threshold 0.2 / 0.25 / 0.3 / 0.4 | The same | 8 |
+| Wall scan | Ray 2 / 3 / 5 mm | What counts as a branch at all | 6 |
+
+46 settings, about 30 to 45 minutes of computing on the user's laptop. The blocker runs at its
+starting level. The user looks at one method at a time, then all six together, and keeps the best
+2 or 3. A method that only just misses the final goes through.
+
+**Round 2 (6c): the finalists, tuned in order.** Each step starts from the user's earlier picks.
+Settings that probably work together are tried as small grids (every combination). Fills and the
+wall scan run one separate track per cutoff (50, 40 and 30%), each with its own picks, and the
+best of each track are compared last, which also picks the cutoff. Within a track: skin, the
+method's own pair (two-step: leak rule x leak check; wavefront: ballooning x max width; wall scan:
+ray), then the blocker (off, 1.15, 1.25, 1.4). Frangi and OOF: threshold x blocker level as one
+grid. After a method's last step, its first step is re-run at the final picks; if the pick there
+changes, it goes round once more. This does not guarantee the best combination: settings in
+different steps can still interact.
+
+**Scores** (synthetic aortas): found, missed, false (all, and only those at least 5 mm long, since
+shorter ones are dropped later), and how far each start lies from the true ostium. **Real scans:**
+candidates and their volume per setting, not accuracy; subjects 16, 18 and 24 shown apart.
+
+**The viewer** is a local page that shows one method, one step and one scan at a time: the
+settings of that step side by side in 3D views that turn together, the step's scores above, and
+next and previous buttons for the scans. The aorta is grey and blocked bone faint. Rotating GIFs
+were considered: they also need a 3D renderer, and every view would be its own file seen from a
+fixed path. The pages are large, so they stay out of git.
 
 ## 7. PR 1: cut ends of the mask
 
@@ -123,8 +158,8 @@ Known limits:
   every value is a starting value, including the two-step leak check (15 mm) and leak rule
   (thick part, 12 mm ball). PRs 3 and 4 only build methods.
 
-**To sweep in PR 6 (the user's decision):** the brightness cutoff of the three fills and the wall
-scan, at 50, 40 and 30% of the way from tissue to blood. A lower one may catch the 2 mm branch at
+**To sweep in PR 6 (the user's decision; see "The contest"):** the brightness cutoff of the three
+fills and the wall scan, at 50, 40 and 30% of the way from tissue to blood. A lower one may catch the 2 mm branch at
 1.5 mm voxels, with more leaking. `configs/preprocess.yaml` stays frozen at 50%: preprocessing only
 records the cutoff, so the sweep is done in Phase 3's own settings (`detect.yaml`).
 
@@ -216,5 +251,5 @@ is taken out of the "allowed" voxels. The CT and the methods do not change.
 
 Run by `uv run python scripts/phase3_bone.py` into `outputs/phase3/bone_blocker/`.
 
-**To sweep in 6a (the user's decision):** the blocker's brightness level at 1.15, 1.25 and 1.4. A
+**To sweep in round 2 (the user's decision):** the blocker's brightness level at 1.15, 1.25 and 1.4. A
 lower one removes more bone but may block real vessels.
