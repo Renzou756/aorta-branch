@@ -82,7 +82,13 @@ Six classical methods are being compared; see [`docs/phase3_plan.md`](docs/phase
 uv run python -m aorta_branch.phase3      # cut ends of the aorta mask
 uv run python scripts/phase3_methods.py   # every method: scores, case pictures, times
 uv run python scripts/phase3_bone.py      # the bone blocker, off and on
-uv run python scripts/phase3_fills.py     # settings sweeps of the fills
+```
+
+The settings contest (plan, "The contest"): scores go to `outputs/phase3/contest/`, and 3D viewer pages to the disposable cache `data/processed/contest/viewer/`. Open a step's `index.html` through a small local web server (`uv run python -m http.server --directory data/processed/contest`), since browsers do not load the pages' shared script from a plain file path everywhere.
+
+```bash
+uv run python scripts/contest.py round1 --demo   # synthetic aortas only (no data/ needed)
+uv run python scripts/contest.py round1          # synthetic aortas, then the training scans
 ```
 
 ## Layout

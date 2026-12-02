@@ -168,6 +168,7 @@ class WallScanConfig:
 @dataclass(frozen=True)
 class DetectConfig:
     version: int  # 0 while in development, 1 once frozen (docs/phase3_plan.md)
+    cutoff_fraction: float  # "bright" for the fills and the wall scan, 0 = tissue, 1 = blood
     ends: EndsConfig
     bone_blocker: BoneBlockerConfig
     fills: FillsConfig
@@ -287,6 +288,7 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
     try:
         return DetectConfig(
             version=_version(data["version"], minimum=0),
+            cutoff_fraction=_open_fraction(data["cutoff_fraction"]),
             ends=EndsConfig(
                 surface_smoothing_mm=_positive(ends["surface_smoothing_mm"]),
                 facing_angle_deg=_acute_angle(ends["facing_angle_deg"]),

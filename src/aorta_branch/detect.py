@@ -9,7 +9,7 @@ Array order is ``[z, y, x]``; points in mm are ``(x, y, z)``, as in SimpleITK.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 from typing import cast
 
@@ -37,7 +37,7 @@ class DetectInput:
     aorta: np.ndarray  # bool: the supplied mask
     allowed: np.ndarray  # bool: outside the aorta, measured, not beyond a cut end, not bone
     distance_mm: np.ndarray  # float32: distance to the aorta mask (0 inside it)
-    levels: Levels  # this patient's blood, tissue, noise and cutoff
+    levels: Levels  # this patient's blood, tissue and noise; cutoff from the detection config
     ends: AortaEnds
     reference: sitk.Image  # the grid, for converting to mm
     bone: np.ndarray  # bool: taken out of ``allowed`` by the bone blocker (all False when off)
@@ -91,7 +91,7 @@ def build_input(prepared: PreparedCase, cfg: DetectConfig) -> DetectInput:
     aorta = sitk.GetArrayFromImage(prepared.aorta_mask) > 0
     valid = sitk.GetArrayFromImage(prepared.valid_mask) > 0
     image_hu = sitk.GetArrayFromImage(prepared.image)
-    levels = prepared.report.levels
+    levels = with_cutoff(prepared.report.levels, cfg.cutoff_fraction)
     ends = find_ends(prepared.aorta_mask, cfg.ends)
     bone = np.zeros_like(aorta)
     if cfg.bone_blocker.enabled:
@@ -109,6 +109,12 @@ def build_input(prepared: PreparedCase, cfg: DetectConfig) -> DetectInput:
         reference=prepared.aorta_mask,
         bone=bone,
     )
+
+
+def with_cutoff(levels: Levels, fraction: float) -> Levels:
+    """The same levels with the cutoff at ``tissue + fraction * (blood - tissue)``."""
+    cutoff = levels.tissue_hu + fraction * (levels.blood_hu - levels.tissue_hu)
+    return replace(levels, cutoff_hu=float(cutoff))
 
 
 def travel_distance(aorta: np.ndarray, bright: np.ndarray) -> np.ndarray:

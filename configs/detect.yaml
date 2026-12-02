@@ -9,6 +9,11 @@
 
 version: 0                   # 0 = still being developed; 1 = frozen
 
+# What counts as "bright" for the fills and the wall scan: tissue + this * (blood - tissue).
+# Phase 2 recorded 0.5 (configs/preprocess.yaml, frozen); this setting may differ from it.
+# STARTING VALUE, not a choice: picked in the contest.
+cutoff_fraction: 0.5
+
 ends:
   # Where the supplied aorta mask is cut off. The aorta usually continues past the
   # cut, so nothing there may be taken for a branch.
@@ -27,8 +32,8 @@ bone_blocker:
   min_piece_ml: 2            # smaller pieces are not blocked (they may be calcium in an artery)
 
 fills:
-  # STARTING VALUES, not choices: configs/fill_sweep.yaml lists alternatives, and the user
-  # picks everything together in PR 6 (docs/phase3_plan.md).
+  # STARTING VALUES, not choices: the user picks everything in the contest
+  # (docs/phase3_plan.md, "The contest").
   skin_mm: 2                 # count branches this far from the mask, past the blurred edge
 
   two_step:

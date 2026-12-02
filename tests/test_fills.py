@@ -169,13 +169,7 @@ def test_score_counts_found_missed_and_duplicates():
 # --------------------------------------------------------------------------- settings
 
 
-def test_sweep_file_loads_and_applies():
-    sweeps = phase3.load_fill_sweeps()
-    for sweep in sweeps.values():
-        labels = {phase3.settings_label(s) for s in sweep.settings}
-        assert len(labels) == len(sweep.settings)
-        for s in sweep.settings:
-            phase3.with_settings(CFG, s)
+def test_settings_change_by_path_and_leave_the_original_alone():
     changed = phase3.with_settings(CFG.fills, {"two_step.whole_ml": 7, "skin_mm": 1})
     assert (changed.two_step.whole_ml, changed.skin_mm) == (7, 1)
     assert CFG.fills.skin_mm == 2
