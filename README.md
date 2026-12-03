@@ -84,7 +84,7 @@ uv run python scripts/phase3_methods.py   # every method: scores, case pictures,
 uv run python scripts/phase3_bone.py      # the bone blocker, off and on
 ```
 
-The settings contest (plan, "The contest"): scores go to `outputs/phase3/contest/`, and 3D viewer pages to the disposable cache `data/processed/contest/viewer/`. Open a step's `index.html` through a small local web server (`uv run python -m http.server --directory data/processed/contest`), since browsers do not load the pages' shared script from a plain file path everywhere.
+The settings contest (plan, "The contest"): scores go to `outputs/phase3/contest/`, and 3D viewer pages to the disposable cache `data/processed/contest/viewer/`. Start at `viewer/<round>/index.html` (one link per method), opened through a small local web server (`uv run python -m http.server --directory data/processed/contest`), since browsers do not load the pages' shared script from a plain file path everywhere.
 
 ```bash
 uv run python scripts/contest.py round1 --demo   # synthetic aortas only (no data/ needed)
