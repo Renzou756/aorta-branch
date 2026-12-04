@@ -11,11 +11,13 @@ alone is about 5 MB, so pages share one copy of it unless ``inline_js`` is set.
 
 from __future__ import annotations
 
+import base64
 import html
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from skimage.measure import marching_cubes
@@ -27,7 +29,8 @@ PLOTLY_FILE = "plotly.min.js"
 MAX_PANELS = 4
 #: Candidates starting this close together in different panels are taken as the same branch.
 SAME_PLACE_MM = 3.0
-#: Shapes with more voxels than this get a coarser surface, so that pages stay quick.
+#: Surfaces are made coarser as shapes grow past this many voxels (a flood fill can cover
+#: millions), so that a page stays small enough to open: the step grows with the cube root.
 COARSE_VOXELS = 20_000
 COLOURS = (
     "#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2",
@@ -44,26 +47,40 @@ class Panel:
     candidates: Sequence[Candidate]
 
 
-def surface(data: DetectInput, voxels: np.ndarray, coarse: bool | None = None) -> dict:
-    """Triangle surface (mm) around a set of ``[z, y, x]`` voxels, ready for plotly's mesh3d."""
+def surface(data: DetectInput, voxels: np.ndarray, min_step: int = 1) -> dict:
+    """Triangle surface (mm) around a set of ``[z, y, x]`` voxels, packed for the page.
+
+    Points (x, y, z in mm, float32) and triangles (three point numbers, uint32) are stored as
+    base64 text, which is several times smaller than lists of numbers; :func:`unpack` reads
+    them back. ``lo`` and ``hi`` are the corners of the box around the points.
+    """
     voxels = np.asarray(voxels).reshape(-1, 3)
     if len(voxels) == 0:
-        return {"x": [], "y": [], "z": [], "i": [], "j": [], "k": []}
+        return _pack(np.zeros((0, 3)), np.zeros((0, 3), dtype=np.uint32))
     low = voxels.min(axis=0) - 2
     shape = np.zeros(voxels.max(axis=0) - low + 3, dtype=np.float32)
     shape[tuple((voxels - low).T)] = 1.0
-    if coarse is None:
-        coarse = len(voxels) > COARSE_VOXELS
-    verts, faces, _, _ = marching_cubes(shape, 0.5, step_size=2 if coarse else 1)
-    mm = data.to_mm(verts + low)
+    step = max(min_step, int(np.ceil(np.cbrt(len(voxels) / COARSE_VOXELS))))
+    verts, faces, _, _ = marching_cubes(shape, 0.5, step_size=step)
+    return _pack(data.to_mm(verts + low), faces)
+
+
+def _pack(points_mm: np.ndarray, faces: np.ndarray) -> dict:
+    points = np.asarray(points_mm, dtype=np.float32).reshape(-1, 3)
+    box = [points.min(axis=0).tolist(), points.max(axis=0).tolist()] if len(points) else [[], []]
     return {
-        "x": np.round(mm[:, 0], 1).tolist(),
-        "y": np.round(mm[:, 1], 1).tolist(),
-        "z": np.round(mm[:, 2], 1).tolist(),
-        "i": faces[:, 0].tolist(),
-        "j": faces[:, 1].tolist(),
-        "k": faces[:, 2].tolist(),
+        "v": base64.b64encode(points.tobytes()).decode("ascii"),
+        "f": base64.b64encode(np.asarray(faces, dtype=np.uint32).tobytes()).decode("ascii"),
+        "lo": box[0],
+        "hi": box[1],
     }
+
+
+def unpack(mesh: Mapping[str, Any]) -> tuple[np.ndarray, np.ndarray]:
+    """``(points (n, 3) mm, triangles (m, 3))`` from :func:`surface`'s packed form."""
+    points = np.frombuffer(base64.b64decode(mesh["v"]), dtype=np.float32).reshape(-1, 3)
+    faces = np.frombuffer(base64.b64decode(mesh["f"]), dtype=np.uint32).reshape(-1, 3)
+    return points, faces
 
 
 def page_data(panels: Sequence[Panel]) -> dict:
@@ -77,7 +94,7 @@ def page_data(panels: Sequence[Panel]) -> dict:
         if panel.data.bone.any():
             bone_key = id(panel.data.bone)
             if bone_key not in bones:
-                bones[bone_key] = surface(panel.data, np.argwhere(panel.data.bone), coarse=True)
+                bones[bone_key] = surface(panel.data, np.argwhere(panel.data.bone), min_step=2)
         to_ml = panel.data.spacing_mm**3 / 1000
         options.append(
             {
@@ -89,7 +106,7 @@ def page_data(panels: Sequence[Panel]) -> dict:
                 "colours": [colour_of[(n, m)] for m in range(len(panel.candidates))],
             }
         )
-    aorta = surface(first, np.argwhere(first.aorta), coarse=True)
+    aorta = surface(first, np.argwhere(first.aorta), min_step=2)
     shapes = [aorta, *bones.values(), *(c for o in options for c in o["candidates"])]
     return {
         "aorta": aorta,
@@ -125,11 +142,13 @@ def same_place_colours(
 
 def _box(shapes: Sequence[dict]) -> list[list[float]]:
     """``[[low, high]]`` for x, y and z around every shape, so that all panels share one scale."""
-    box = []
-    for axis in ("x", "y", "z"):
-        values = [v for s in shapes for v in s[axis]] or [0.0]
-        box.append([float(min(values)) - 2, float(max(values)) + 2])
-    return box
+    lows = np.array([s["lo"] for s in shapes if s["lo"]]).reshape(-1, 3)
+    highs = np.array([s["hi"] for s in shapes if s["hi"]]).reshape(-1, 3)
+    if len(lows) == 0:
+        return [[-1.0, 1.0]] * 3
+    return [
+        [float(lo) - 2, float(hi) + 2] for lo, hi in zip(lows.min(0), highs.max(0), strict=True)
+    ]
 
 
 def write_page(
@@ -224,8 +243,23 @@ The panels turn together; each menu chooses that panel's setting.</p>
 <script>
 const DATA = {data};
 const COUNT = {count};
+function decode(text, Type) {{
+  const bytes = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+  return new Type(bytes.buffer);
+}}
+const unpacked = new Map();  // each surface is decoded once, then reused
+function parts(m) {{
+  if (!unpacked.has(m)) {{
+    const v = decode(m.v, Float32Array), f = decode(m.f, Uint32Array);
+    const pick = (a, k) => a.filter((_, n) => n % 3 === k);
+    unpacked.set(m, {{x: pick(v, 0), y: pick(v, 1), z: pick(v, 2),
+                      i: pick(f, 0), j: pick(f, 1), k: pick(f, 2)}});
+  }}
+  return unpacked.get(m);
+}}
 function mesh(m, colour, opacity, name) {{
-  return {{type: "mesh3d", x: m.x, y: m.y, z: m.z, i: m.i, j: m.j, k: m.k, color: colour,
+  const p = parts(m);
+  return {{type: "mesh3d", x: p.x, y: p.y, z: p.z, i: p.i, j: p.j, k: p.k, color: colour,
           opacity: opacity, name: name, hoverinfo: "name", showscale: false}};
 }}
 function traces(option) {{

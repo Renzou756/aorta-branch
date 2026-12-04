@@ -29,7 +29,7 @@ from aorta_branch import preprocess, viewer
 from aorta_branch.config import DEFAULT_DETECT_PATH, ConfigError, DetectConfig
 from aorta_branch.detect import Candidate, DetectInput, build_input
 from aorta_branch.methods import METHODS
-from aorta_branch.phase3 import Settings, with_settings
+from aorta_branch.phase3 import LOW_CONTRAST_CNR, Settings, with_settings
 from aorta_branch.preprocess import PreparedCase
 from aorta_branch.score import LONG_MM, details
 
@@ -127,15 +127,29 @@ def setting_id(settings: Settings) -> str:
 
 
 class InputCache:
-    """Detection inputs per case and per input-changing settings, built once each."""
+    """Detection inputs per case and per input-changing settings, built once each.
 
-    def __init__(self, prepared: Mapping[str, PreparedCase]):
+    Inputs are large (a few hundred MB per real scan), so only the ``max_variants`` most
+    recently used variants (sets of input-changing settings) are kept; older ones are rebuilt
+    if needed again.
+    """
+
+    def __init__(self, prepared: Mapping[str, PreparedCase], max_variants: int = 2):
         self.prepared = dict(prepared)
+        self.max_variants = max_variants
         self._built: dict[tuple[str, str], DetectInput] = {}
+        self._recent: list[str] = []  # variants, least recently used first
 
     def get(self, case: str, cfg: DetectConfig) -> DetectInput:
         plain = cfg.to_dict()
-        key = (case, json.dumps({k: plain[k] for k in INPUT_SETTINGS}, sort_keys=True))
+        variant = json.dumps({k: plain[k] for k in INPUT_SETTINGS}, sort_keys=True)
+        if variant in self._recent:
+            self._recent.remove(variant)
+        self._recent.append(variant)
+        for old in self._recent[: -self.max_variants]:
+            self._built = {k: v for k, v in self._built.items() if k[1] != old}
+        self._recent = self._recent[-self.max_variants :]
+        key = (case, variant)
         if key not in self._built:
             self._built[key] = build_input(self.prepared[case], cfg)
         return self._built[key]
@@ -285,6 +299,8 @@ def write_step_pages(
     """
     folder = Path(out_dir) / step.name.replace("/", "_")
     names = list(cases if cases is not None else inputs.prepared)
+    # Low-contrast scans are shown last and labelled: never used to choose anything.
+    names.sort(key=lambda n: _low_contrast(inputs, n))
     pages = {name: f"{_file_name(name)}.html" for name in names}
     on_top = ""
     if synthetic is not None:
@@ -311,11 +327,21 @@ def write_step_pages(
         if n + 1 < len(names):
             links["next"] = pages[names[n + 1]]
         title = f"{step.name}: {name} ({n + 1} of {len(names)})"
+        if _low_contrast(inputs, name):
+            title += " - LOW-CONTRAST STRESS TEST, not for choosing"
         viewer.write_page(folder / pages[name], title, panels, scores, links, inline_js)
-    return viewer.write_index(folder / "index.html", step.name, pages)
+    shown = {
+        (f"{n} (low contrast, not for choosing)" if _low_contrast(inputs, n) else n): url
+        for n, url in pages.items()
+    }
+    return viewer.write_index(folder / "index.html", step.name, shown)
 
 
 _SCORES = ("found", "missed", "false", f"false_{LONG_MM:g}mm", "mean_error_mm")
+
+
+def _low_contrast(inputs: InputCache, case: str) -> bool:
+    return inputs.prepared[case].report.levels.cnr < LOW_CONTRAST_CNR
 
 
 def _file_name(case: str) -> str:

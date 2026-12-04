@@ -277,3 +277,39 @@ the synthetic aortas only, to show that the tools and the viewer work.
   together, at one fixed scale. Candidates starting within 3 mm of each other share a colour, so a
   branch keeps its colour across panels. Surfaces of more than 20,000 voxels, the aorta and bone
   are drawn coarser to keep pages quick.
+
+## 14. PR 6b: round 1
+
+`uv run python scripts/contest.py round1` ran the 46 settings on the synthetic aortas and on the
+20 training scans. Scores are in `outputs/phase3/contest/round1/` (one synthetic and one scans
+table per method); candidates and viewer pages are in the disposable cache. Low-contrast subjects
+16, 18 and 24 are shown last on each step and marked "not for choosing".
+
+Changes made while running it:
+- **Memory:** inputs of every setting stayed in memory (14 GB of 32), so only the two most
+  recently used sets are now kept (`InputCache(max_variants=2)`); older ones are rebuilt if needed.
+- **Page size:** flood fills give surfaces of millions of voxels, and the first pages reached
+  360 MB and ran out of memory while being written. Surfaces are now stored as packed binary
+  (base64) instead of lists of numbers, and grow coarser with the cube root of their size.
+  Normal scans' pages are now about 15 to 35 MB; subject 18 (low contrast) about 150 MB.
+- `--pages-only` redraws pages from saved results without running anything.
+
+The user looks at one method at a time, then picks 2 or 3 finalists, recorded in
+`configs/picks.yaml` with `contest.record_finalists`.
+
+**The user's picks (by eye in the viewer):** three finalists go to round 2.
+
+| Finalist | Round 1 pick |
+|---|---|
+| Wavefront | max width 12 mm, bone blocker off |
+| Frangi | threshold 0.2, bone blocker on |
+| OOF | threshold 0.3, bone blocker on |
+
+Plain fill, two-step fill and the wall scan are out. Seen while choosing, kept for later:
+- The bone blocker takes only the bright outer rind of the spine; the softer inside stays above
+  the fills' cutoff (subject 3). The user kept the blocker as it is.
+- With the blocker on, the blurred edge left around blocked bone gives wavefront and two-step 4
+  long false branches on the synthetic aortas (scenes "leaks" and "vertebra").
+- Tiny specks next to the wall (subject 5: 24 candidates under 5 mm, 0.08 mL in all) are dropped
+  by the finish step's size rules. A volume floor (about 8 µL, below the 16 µL of the smallest
+  branch that counts) is to be revisited in PR 7.

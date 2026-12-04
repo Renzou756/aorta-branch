@@ -13,9 +13,10 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+import pandas as pd
 from phantom_inputs import phantom_prepared
 
-from aorta_branch import contest, io, phase2, phase3
+from aorta_branch import contest, io, phase2, phase3, viewer
 from aorta_branch.config import load_config, load_detect_config
 
 
@@ -24,6 +25,9 @@ def main() -> None:
     parser.add_argument("round", help="a round in configs/contest.yaml, e.g. round1")
     parser.add_argument("--demo", action="store_true", help="synthetic aortas only")
     parser.add_argument("--steps", nargs="*", help="only these steps (e.g. oof wall_scan)")
+    parser.add_argument(
+        "--pages-only", action="store_true", help="redraw pages from saved results, run nothing"
+    )
     args = parser.parse_args()
 
     base = load_detect_config()
@@ -47,16 +51,30 @@ def main() -> None:
 
     for name, step in steps.items():
         file = name.replace("/", "_")
-        fake = contest.run_step(step, synthetic, base, known, cache, progress=print)
-        fake.to_csv(scores / f"{file}_synthetic.csv", index=False)
-        print(contest.step_summary(fake).to_string())
+        if args.pages_only:
+            fake = pd.read_csv(scores / f"{file}_synthetic.csv")
+        else:
+            fake = contest.run_step(step, synthetic, base, known, cache, progress=print)
+            fake.to_csv(scores / f"{file}_synthetic.csv", index=False)
+        print(contest.step_summary(fake).to_string(), flush=True)
         if real is None:
             index = contest.write_step_pages(step, synthetic, base, pages, fake, fake, cache)
         else:
-            table = contest.run_step(step, real, base, None, cache, progress=print)
-            table.to_csv(scores / f"{file}_scans.csv", index=False)
+            if args.pages_only:
+                table = pd.read_csv(scores / f"{file}_scans.csv")
+            else:
+                table = contest.run_step(step, real, base, None, cache, progress=print)
+                table.to_csv(scores / f"{file}_scans.csv", index=False)
             index = contest.write_step_pages(step, real, base, pages, table, fake, cache)
-        print("pages:", index)
+        print("pages:", index, flush=True)
+    all_steps = contest.load_steps(args.round, base)
+    links = {
+        name: f"{name.replace('/', '_')}/index.html"
+        for name in all_steps
+        if (pages / name.replace("/", "_") / "index.html").exists()
+    }
+    intro = "<p>One method at a time, in this order. Each step: pick by eye, then move on.</p>"
+    print("start here:", viewer.write_index(pages / "index.html", args.round, links, intro))
 
 
 if __name__ == "__main__":

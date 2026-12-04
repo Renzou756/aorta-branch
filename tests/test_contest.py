@@ -137,6 +137,11 @@ def test_run_step_scores_saves_and_reuses_inputs(tmp_path):
     assert len(table) == 4
     assert (table.found == len(known)).all()
     assert len(inputs._built) == 2  # bone off and on; the ray does not change the input
+    small = contest.InputCache({"straight": case}, max_variants=1)
+    first = small.get("straight", CFG)
+    small.get("straight", contest.with_settings(CFG, {"bone_blocker.enabled": True}))
+    assert len(small._built) == 1
+    assert small.get("straight", CFG) is not first  # rebuilt after being dropped
     saved = contest.load_step(step.name, "straight", tmp_path)
     assert list(saved) == list(table.setting)
     for (_, found), count in zip(saved.values(), table.candidates, strict=True):
@@ -161,8 +166,15 @@ def test_picks_are_recorded_and_checked(tmp_path):
         contest.record_finalists(["magic"], path)
 
 
-def test_the_repository_starts_with_no_picks():
-    assert contest.load_picks() == {"picks": {}, "finalists": []}
+def test_the_repositorys_picks_are_real_settings_of_their_steps():
+    data = contest.load_picks()
+    steps = {}
+    for round_name in ("round1", "round2"):
+        steps.update(contest.load_steps(round_name, CFG))
+    ids = {name: {contest.setting_id(s) for s in step.settings} for name, step in steps.items()}
+    for name, pick in data["picks"].items():
+        assert contest.setting_id(pick["settings"]) in ids[name]
+    assert set(data["finalists"]) <= set(METHODS)
 
 
 # --------------------------------------------------------------------------- viewer
@@ -172,13 +184,22 @@ def test_surface_is_in_mm_around_the_voxels():
     case, _ = prepared()
     data = detect.build_input(case, CFG)
     voxels = np.argwhere(data.aorta)
-    mesh = viewer.surface(data, voxels, coarse=False)
-    points = np.column_stack([mesh["x"], mesh["y"], mesh["z"]])
+    points, faces = viewer.unpack(viewer.surface(data, voxels))
     centres = data.to_mm(voxels)
     for axis in range(3):
         assert points[:, axis].min() == pytest.approx(centres[:, axis].min(), abs=1.0)
         assert points[:, axis].max() == pytest.approx(centres[:, axis].max(), abs=1.0)
-    assert max(mesh["i"] + mesh["j"] + mesh["k"]) < len(points)
+    assert faces.max() < len(points)
+
+
+def test_big_shapes_get_coarser_surfaces():
+    case, _ = prepared()
+    data = detect.build_input(case, CFG)
+    block = np.argwhere(np.ones((60, 60, 60), bool))  # 216,000 voxels: step 3
+    _, faces = viewer.unpack(viewer.surface(data, block))
+    _, fine = viewer.unpack(viewer.surface(data, block[: viewer.COARSE_VOXELS // 2]))
+    assert len(faces) < 6 * 2 * (60 / 3 + 1) ** 2 * 1.5  # about two triangles per face square
+    assert len(fine) > 0
 
 
 def test_a_branch_keeps_its_colour_across_panels():
