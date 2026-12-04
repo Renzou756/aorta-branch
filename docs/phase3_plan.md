@@ -296,3 +296,20 @@ Changes made while running it:
 
 The user looks at one method at a time, then picks 2 or 3 finalists, recorded in
 `configs/picks.yaml` with `contest.record_finalists`.
+
+**The user's picks (by eye in the viewer):** three finalists go to round 2.
+
+| Finalist | Round 1 pick |
+|---|---|
+| Wavefront | max width 12 mm, bone blocker off |
+| Frangi | threshold 0.2, bone blocker on |
+| OOF | threshold 0.3, bone blocker on |
+
+Plain fill, two-step fill and the wall scan are out. Seen while choosing, kept for later:
+- The bone blocker takes only the bright outer rind of the spine; the softer inside stays above
+  the fills' cutoff (subject 3). The user kept the blocker as it is.
+- With the blocker on, the blurred edge left around blocked bone gives wavefront and two-step 4
+  long false branches on the synthetic aortas (scenes "leaks" and "vertebra").
+- Tiny specks next to the wall (subject 5: 24 candidates under 5 mm, 0.08 mL in all) are dropped
+  by the finish step's size rules. A volume floor (about 8 µL, below the 16 µL of the smallest
+  branch that counts) is to be revisited in PR 7.

@@ -1,3 +1,21 @@
 # The user's picks in the contest (docs/phase3_plan.md). Written by contest.py.
-picks: {}
-finalists: []
+picks:
+  round1/wavefront:
+    settings:
+      fills.wavefront.max_width_mm: 12
+      bone_blocker.enabled: false
+    note: round 1, chosen by eye in the viewer
+  round1/frangi:
+    settings:
+      kernels.frangi_threshold: 0.2
+      bone_blocker.enabled: true
+    note: round 1, chosen by eye in the viewer
+  round1/oof:
+    settings:
+      kernels.oof_threshold: 0.3
+      bone_blocker.enabled: true
+    note: round 1, chosen by eye in the viewer
+finalists:
+- wavefront
+- frangi
+- oof
