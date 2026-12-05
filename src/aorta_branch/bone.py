@@ -37,7 +37,19 @@ def find_bone(
     if not shell.any():
         return np.zeros_like(shell)
     bone = fill_inside(close_gaps(shell, cfg.close_mm / spacing_mm))
-    return large_pieces(bone & available, cfg.min_piece_ml * 1000 / spacing_mm**3)
+    bone = large_pieces(bone & available, cfg.min_piece_ml * 1000 / spacing_mm**3)
+    if cfg.margin_mm > 0 and bone.any():
+        bone = add_margin(bone, cfg.margin_mm / spacing_mm) & available
+    return bone
+
+
+def add_margin(shape: np.ndarray, margin_vox: float) -> np.ndarray:
+    """The shape and everything within ``margin_vox`` of it.
+
+    Blurring leaves a rim around bone that is dimmer than the shell but as bright as blood;
+    without a margin, methods can follow that rim as if it were a vessel.
+    """
+    return cast(np.ndarray, ndimage.distance_transform_edt(~shape)) <= margin_vox
 
 
 def close_gaps(shape: np.ndarray, gap_vox: float) -> np.ndarray:

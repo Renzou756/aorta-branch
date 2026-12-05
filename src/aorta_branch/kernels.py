@@ -26,7 +26,7 @@ from scipy import fft
 from scipy.special import j1
 
 from aorta_branch.config import DetectConfig
-from aorta_branch.detect import Candidate, DetectInput
+from aorta_branch.detect import Candidate, DetectInput, merge_touching
 from aorta_branch.fills import candidates_from_paint
 
 #: Brighter than this many times blood (above tissue) counts as this bright, so bone's
@@ -115,7 +115,8 @@ def _candidates(
     strong = np.zeros(want.shape, dtype=bool)
     values = score(level[box], want[box], np.asarray(k.radii_mm) / data.spacing_mm)
     strong[want] = values >= threshold  # `want` lies inside the box, in the same order
-    return candidates_from_paint(data, strong, cfg.fills.skin_mm, gap_mm=k.gap_mm)
+    found = candidates_from_paint(data, strong, cfg.fills.skin_mm, gap_mm=k.gap_mm)
+    return merge_touching(data, found) if k.merge_touching else found
 
 
 def normalised(data: DetectInput) -> np.ndarray:

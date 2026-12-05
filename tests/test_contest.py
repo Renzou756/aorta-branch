@@ -72,6 +72,16 @@ def test_round_two_runs_only_the_finalists():
     assert sum(len(s.settings) for s in steps.values()) == 18
 
 
+def test_round_three_tunes_oof_against_the_round_two_pick():
+    steps = contest.load_steps("round3", CFG)
+    assert [s.method for s in steps.values()] == ["oof"]
+    settings = steps["round3/oof"].settings
+    assert len(settings) == 19
+    baseline = contest.with_settings(CFG, settings[0])
+    picked = contest.with_settings(CFG, contest.load_picks()["picks"]["round2/oof"]["settings"])
+    assert baseline == picked
+
+
 def test_unknown_settings_and_methods_are_caught_when_loading(tmp_path):
     path = tmp_path / "contest.yaml"
     for step in (
@@ -175,7 +185,7 @@ def test_picks_are_recorded_and_checked(tmp_path):
 def test_the_repositorys_picks_are_real_settings_of_their_steps():
     data = contest.load_picks()
     steps = {}
-    for round_name in ("round1", "round2"):
+    for round_name in ("round1", "round2", "round3"):
         steps.update(contest.load_steps(round_name, CFG))
     ids = {name: {contest.setting_id(s) for s in step.settings} for name, step in steps.items()}
     for name, pick in data["picks"].items():

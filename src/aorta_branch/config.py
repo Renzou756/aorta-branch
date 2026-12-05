@@ -117,6 +117,7 @@ class BoneBlockerConfig:
     shell_level: float
     close_mm: float
     min_piece_ml: float
+    margin_mm: float  # also block this far around the bone found (0 = none)
 
 
 #: What the two-step fill blocks when it finds a leak.
@@ -153,6 +154,7 @@ class KernelsConfig:
     dim_limit: float
     frangi_threshold: float
     oof_threshold: float
+    merge_touching: bool  # candidates that touch become one
 
 
 @dataclass(frozen=True)
@@ -298,9 +300,10 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
             ),
             bone_blocker=BoneBlockerConfig(
                 enabled=_bool(bone["enabled"]),
-                shell_level=_above_one(bone["shell_level"]),
+                shell_level=_positive(bone["shell_level"]),
                 close_mm=_non_negative(bone["close_mm"]),
                 min_piece_ml=_positive(bone["min_piece_ml"]),
+                margin_mm=_non_negative(bone["margin_mm"]),
             ),
             fills=FillsConfig(
                 skin_mm=_non_negative(fills["skin_mm"]),
@@ -323,6 +326,7 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
                 dim_limit=_fraction(kernels["dim_limit"]),
                 frangi_threshold=_open_fraction(kernels["frangi_threshold"]),
                 oof_threshold=_positive(kernels["oof_threshold"]),
+                merge_touching=_bool(kernels["merge_touching"]),
             ),
             wall_scan=WallScanConfig(
                 surface_smoothing_mm=_positive(scan["surface_smoothing_mm"]),

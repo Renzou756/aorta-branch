@@ -21,6 +21,15 @@ picks:
       bone_blocker.shell_level: 1.15
       kernels.oof_threshold: 0.3
     note: round 2 winner, chosen by the user; the baseline for any further tuning
+  round3/oof:
+    settings:
+      bone_blocker.enabled: true
+      bone_blocker.shell_level: 1.05
+      bone_blocker.margin_mm: 1.5
+      kernels.oof_threshold: 0.25
+      kernels.merge_touching: true
+    note: 'round 3 winner, chosen by the user: the final OOF settings, frozen in PR
+      8'
 finalists:
 - wavefront
 - frangi
