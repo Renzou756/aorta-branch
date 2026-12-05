@@ -16,7 +16,9 @@ pytestmark = [
 
 
 def test_every_training_case_has_two_ends_and_a_block_outside_the_mask():
-    inputs = phase3.build_inputs(io.find_training_cases(), config.load_detect_config())
+    inputs = phase3.build_inputs(
+        io.find_training_cases(), config.load_detect_config(config.CONTEST_START_PATH)
+    )
     assert len(inputs) == 20
     for data in inputs.values():
         a, b = data.ends.ends

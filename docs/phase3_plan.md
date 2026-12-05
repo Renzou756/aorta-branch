@@ -421,8 +421,8 @@ section of `configs/detect.yaml`):
 
 Kept branches are named `branch_001`, ... from head to foot. The pipeline
 (`src/aorta_branch/pipeline.py`) runs preprocessing, the detection input, OOF and the finish on
-a CT and mask and writes the challenge's JSON. Its settings are `configs/detect.yaml` with the
-round 3 pick on top; PR 8 writes the pick into the config and freezes it.
+a CT and mask and writes the challenge's JSON. Its settings were `configs/detect.yaml` with the
+round 3 pick on top until PR 8 wrote the pick into the config (section 18).
 
 **Viewer** (the user's choices): each kept branch is solid where it is measured (to 10 mm or its
 first split) and see-through beyond; a dot marks each ostium and an arrow each direction, with
@@ -456,3 +456,27 @@ still kept.
 **Time and memory** (the whole pipeline from the raw files, a fresh process per scan, on this
 laptop): subjects 1, 7 and 13 take 12 to 14 s with a peak of 0.5 to 1.1 GB; subject 25, the
 largest, takes 56.5 s and 2.0 GB. The challenge's target is 60 s per case on 4 cores and 8 GB.
+
+## 18. PR 8: the settings frozen
+
+`configs/detect.yaml` is now the final recipe, frozen at version 1, the same rule as
+`configs/preprocess.yaml`: any later change must be justified and raise the version. It holds:
+
+- `method: oof`, a new line: the method the pipeline runs (the user's round 3 pick).
+- The user's round 3 settings: bone blocker on, level 1.05, margin 1.5 mm; OOF threshold 0.25;
+  touching pieces joined.
+- Everything else as it was. Settings only other methods use keep their starting values, so
+  those methods can still be run.
+
+Before this, the pipeline read the old starting values from `detect.yaml` and put the pick from
+`configs/picks.yaml` on top. Now it reads `detect.yaml` alone; `picks.yaml` stays as the record of
+each round's pick.
+
+**The contest stays replayable.** Every round started from the old starting values, so they are
+kept, unchanged, in `configs/contest_start.yaml` (version 0). The contest, the earlier method
+scripts and each method's tests read that file, so they give the same results as before. A test
+checks that `detect.yaml` equals `contest_start.yaml` plus the round 3 pick, so the two can never
+disagree.
+
+**Nothing changes in the results.** The 20 training scans give byte-identical JSON files and
+branch tables to PR 7's.

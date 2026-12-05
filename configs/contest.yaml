@@ -1,7 +1,8 @@
 # The settings contest (docs/phase3_plan.md, "The contest"). Read by aorta_branch.contest.
 #
 # A step is one method and the settings shown side by side. Each step starts from the
-# starting values in configs/detect.yaml (round 1) or the user's picks (round 2) and changes
+# starting values in configs/contest_start.yaml (round 1; detect.yaml before it was frozen)
+# or the user's picks (rounds 2 and 3) and changes
 # only what "vary" lists. Every combination of the "vary" axes is run, the first axis
 # changing slowest. An axis is either {path: [values]} or a list of settings that go together.
 #

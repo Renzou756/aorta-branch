@@ -8,7 +8,8 @@ stable name, which the preprocessing cache uses as a folder name, so results
 made with different settings never overwrite each other.
 
 Phase 3's ``configs/detect.yaml`` is read the same way by :func:`load_detect_config`.
-Its version is 0 while the settings are still being developed.
+It is frozen (version 1, Phase 3 PR 8): the final method and settings the pipeline runs.
+``configs/contest_start.yaml`` keeps the starting values the contest began from (version 0).
 """
 
 from __future__ import annotations
@@ -28,6 +29,12 @@ DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[2] / "configs" / "preproc
 
 #: Default detection config file: ``<repo>/configs/detect.yaml``.
 DEFAULT_DETECT_PATH = DEFAULT_CONFIG_PATH.parent / "detect.yaml"
+
+#: The contest's starting values: ``detect.yaml`` as it was before it was frozen.
+CONTEST_START_PATH = DEFAULT_CONFIG_PATH.parent / "contest_start.yaml"
+
+#: Detection methods the config may name (the keys of ``aorta_branch.methods.METHODS``).
+DETECT_METHODS = ("plain", "two_step", "wavefront", "frangi", "oof", "wall_scan")
 
 #: Denoising methods the config may name (docs/phase2_plan.md, section 6).
 DENOISE_METHODS = ("none", "gaussian", "bilateral", "anisotropic_diffusion", "nl_means")
@@ -183,6 +190,7 @@ class FinishConfig:
 @dataclass(frozen=True)
 class DetectConfig:
     version: int  # 0 while in development, 1 once frozen (docs/phase3_plan.md)
+    method: str  # the method the pipeline runs (one of DETECT_METHODS)
     cutoff_fraction: float  # "bright" for the fills and the wall scan, 0 = tissue, 1 = blood
     ends: EndsConfig
     bone_blocker: BoneBlockerConfig
@@ -306,6 +314,7 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
     try:
         return DetectConfig(
             version=_version(data["version"], minimum=0),
+            method=_choice(data["method"], DETECT_METHODS),
             cutoff_fraction=_open_fraction(data["cutoff_fraction"]),
             ends=EndsConfig(
                 surface_smoothing_mm=_positive(ends["surface_smoothing_mm"]),

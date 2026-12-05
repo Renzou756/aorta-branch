@@ -10,11 +10,11 @@ from __future__ import annotations
 from phantom_inputs import phantom_inputs
 
 from aorta_branch import io, phase3
-from aorta_branch.config import load_detect_config
+from aorta_branch.config import CONTEST_START_PATH, load_detect_config
 
 
 def main() -> None:
-    cfg = load_detect_config()
+    cfg = load_detect_config(CONTEST_START_PATH)
     out = phase3.DEFAULT_OUTPUT_DIR / "methods"
     out.mkdir(parents=True, exist_ok=True)
     scores = phase3.method_scores(*phantom_inputs(cfg), cfg)
