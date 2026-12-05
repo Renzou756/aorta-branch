@@ -13,7 +13,7 @@ import phantoms
 from aorta_branch import config, detect, preprocess
 
 PRE = config.load_config()
-CFG = config.load_detect_config()
+CFG = config.load_detect_config(config.CONTEST_START_PATH)
 
 
 def prepared(name, **kwargs):
@@ -117,12 +117,12 @@ def test_index_to_mm_round_trip():
 
 
 def detect_dict():
-    with config.DEFAULT_DETECT_PATH.open(encoding="utf-8") as f:
+    with config.CONTEST_START_PATH.open(encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
 def test_detect_config_loads_and_hashes():
-    cfg = config.load_detect_config()
+    cfg = config.load_detect_config(config.CONTEST_START_PATH)
     assert cfg.version == 0
     changed = copy.deepcopy(detect_dict())
     changed["ends"]["blocked_depth_mm"] = 20

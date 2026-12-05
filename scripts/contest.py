@@ -17,7 +17,7 @@ import pandas as pd
 from phantom_inputs import phantom_prepared
 
 from aorta_branch import contest, io, phase2, phase3, viewer
-from aorta_branch.config import load_config, load_detect_config
+from aorta_branch.config import CONTEST_START_PATH, load_config, load_detect_config
 
 
 def main() -> None:
@@ -30,7 +30,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    base = load_detect_config()
+    base = load_detect_config(CONTEST_START_PATH)
     steps = contest.load_steps(args.round, base)
     if args.steps:
         steps = {k: v for k, v in steps.items() if k.rsplit("/", 1)[-1] in args.steps}

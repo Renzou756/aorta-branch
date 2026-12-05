@@ -17,6 +17,7 @@ import pandas as pd
 
 from aorta_branch import io, phase2, plotting
 from aorta_branch.config import (
+    CONTEST_START_PATH,
     ConfigError,
     DetectConfig,
     load_config,
@@ -229,7 +230,7 @@ def make_bone_outputs(
 
 
 def main() -> None:
-    inputs = build_inputs(io.find_training_cases(), load_detect_config())
+    inputs = build_inputs(io.find_training_cases(), load_detect_config(CONTEST_START_PATH))
     for path in make_ends_figures(inputs):
         print(path)
 

@@ -93,7 +93,7 @@ uv run python scripts/contest.py round2          # the finalists (wavefront, Fra
 uv run python scripts/contest.py round3          # tuning the winner, OOF
 ```
 
-The contest's winner is OOF (plan, section 16). The whole pipeline (preprocessing, OOF, then tracing and measuring each branch) runs on one scan and writes the challenge's JSON file:
+The contest's winner is OOF (plan, section 16); its settings are frozen in `configs/detect.yaml` (version 1, plan, section 18). The whole pipeline (preprocessing, OOF, then tracing and measuring each branch) runs on one scan and writes the challenge's JSON file:
 
 ```bash
 uv run python -m aorta_branch.pipeline CT.nii.gz MASK.nii.gz --out result.json

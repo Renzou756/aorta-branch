@@ -16,7 +16,7 @@ from aorta_branch.methods import METHODS
 from aorta_branch.score import details
 
 PRE = config.load_config()
-CFG = config.load_detect_config()
+CFG = config.load_detect_config(config.CONTEST_START_PATH)
 
 
 @cache

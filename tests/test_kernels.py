@@ -16,7 +16,7 @@ from aorta_branch.methods import METHODS
 from aorta_branch.score import Score, score
 
 PRE = config.load_config()
-CFG = config.load_detect_config()
+CFG = config.load_detect_config(config.CONTEST_START_PATH)
 RADII_VOX = np.array([1.5, 2, 3, 4, 6, 8])
 SCORES = {"frangi": kernels.frangi_score, "oof": kernels.oof_score}
 
@@ -193,7 +193,7 @@ def test_settings_can_be_changed_by_path():
     ],
 )
 def test_bad_kernel_values_are_rejected(key, value):
-    with config.DEFAULT_DETECT_PATH.open(encoding="utf-8") as f:
+    with config.CONTEST_START_PATH.open(encoding="utf-8") as f:
         data = copy.deepcopy(yaml.safe_load(f))
     data["kernels"][key] = value
     with pytest.raises(config.ConfigError):

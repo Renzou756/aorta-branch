@@ -16,7 +16,7 @@ from aorta_branch.methods import METHODS
 from aorta_branch.score import score
 
 PRE = config.load_config()
-OFF = config.load_detect_config()
+OFF = config.load_detect_config(config.CONTEST_START_PATH)
 ON = phase3.with_settings(OFF, {"bone_blocker.enabled": True})
 SPACINGS = [0.8, 1.5]
 
@@ -170,7 +170,7 @@ def test_scale_is_the_patients_own():
     ],
 )
 def test_bad_bone_values_are_rejected(key, value):
-    with config.DEFAULT_DETECT_PATH.open(encoding="utf-8") as f:
+    with config.CONTEST_START_PATH.open(encoding="utf-8") as f:
         data = copy.deepcopy(yaml.safe_load(f))
     data["bone_blocker"][key] = value
     with pytest.raises(config.ConfigError):
