@@ -349,3 +349,25 @@ simple tubes and do not test the crowded places where wavefront stops.
 Known weak spots of the pick, for the next PR: the vertebra's bright ring is taken for a branch
 when the blocker misses it (subject 11), and the smallest fake branch (2 mm wide at 1.5 mm voxels,
 the held-out cohort's spacing) is missed at 0.3 but found at 0.25.
+
+## 16. PR 6d: tuning the winner, OOF (the user's decisions)
+
+The baseline is the round 2 pick: OOF, bone blocker 1.15, threshold 0.3. Everything here is
+compared against it, shown in the same view. Two new settings, both off by default so the
+baseline is unchanged:
+
+- **`kernels.merge_touching`:** candidates whose voxels touch become one. A vessel running beside
+  the aorta can cross the thin counting layer several times and come out as several candidates
+  (subject 2: one vessel as three; on the 17 normal scans 28 vessels were split by OOF, 7 by
+  wavefront). The joined candidate keeps the start of the piece that comes closest to the wall.
+  Risk: two separate branches that touch would become one; the synthetic "close pair" stays two.
+- **`bone_blocker.margin_mm`:** the blocker also takes this much around the bone it finds.
+  Blurring leaves a rim around bone that is as bright as blood (subject 11: OOF followed a
+  vertebra's ring; on that scan level 1.05 with 1.5 mm reached 74% of the ring and none of the
+  vessel candidates). The blocker level may now go below 1, since in some scans the shell is no
+  brighter than blood.
+
+**Round 3** (`configs/contest.yaml`): the baseline, then pieces joined, with blocker level 1.15 /
+1.05 / 0.95 x margin 0 / 1.5 / 3 mm x threshold 0.25 / 0.3. 19 runs. Things to check by eye: the
+vertebra ring on subject 11, the lumbar artery pairs on subject 12 (real branches the blocker must
+not remove), the split vessel on subject 2, and the smallest fake branch.

@@ -160,7 +160,14 @@ def test_scale_is_the_patients_own():
 
 @pytest.mark.parametrize(
     ("key", "value"),
-    [("enabled", 1), ("shell_level", 1), ("close_mm", -1), ("min_piece_ml", 0), ("typo", 1)],
+    [
+        ("enabled", 1),
+        ("shell_level", 0),
+        ("close_mm", -1),
+        ("min_piece_ml", 0),
+        ("margin_mm", -1),
+        ("typo", 1),
+    ],
 )
 def test_bad_bone_values_are_rejected(key, value):
     with config.DEFAULT_DETECT_PATH.open(encoding="utf-8") as f:
@@ -168,3 +175,17 @@ def test_bad_bone_values_are_rejected(key, value):
     data["bone_blocker"][key] = value
     with pytest.raises(config.ConfigError):
         config.detect_config_from_dict(data)
+
+
+def test_a_margin_grows_the_blocked_bone_and_none_changes_nothing():
+    _, data = scene("vertebra", 1.5, True)
+    available = data.allowed | data.bone
+    lv, s = data.levels, data.spacing_mm
+    plain = bone.find_bone(data.image_hu, available, lv, s, ON.bone_blocker)
+    zero = replace(ON.bone_blocker, margin_mm=0.0)
+    np.testing.assert_array_equal(plain, bone.find_bone(data.image_hu, available, lv, s, zero))
+    grown = bone.find_bone(data.image_hu, available, lv, s, replace(ON.bone_blocker, margin_mm=3.0))
+    assert (grown >= plain).all() and grown.sum() > plain.sum()
+    assert not (grown & ~available).any()
+    reach = bone.ndimage.distance_transform_edt(~plain)[grown] * s
+    assert reach.max() <= 3.0 + 1e-6

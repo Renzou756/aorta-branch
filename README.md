@@ -90,6 +90,7 @@ The settings contest (plan, "The contest"): scores go to `outputs/phase3/contest
 uv run python scripts/contest.py round1 --demo   # synthetic aortas only (no data/ needed)
 uv run python scripts/contest.py round1          # synthetic aortas, then the training scans
 uv run python scripts/contest.py round2          # the finalists (wavefront, Frangi, OOF)
+uv run python scripts/contest.py round3          # tuning the winner, OOF
 ```
 
 ## Layout

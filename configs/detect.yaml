@@ -28,8 +28,10 @@ bone_blocker:
   # STARTING VALUES, not choices: on/off and the settings are picked in PR 6.
   enabled: false
   shell_level: 1.25          # "very bright", where 0 = this patient's tissue and 1 = their blood
+                             # (below 1 is allowed: in some scans bone's shell is no brighter than blood)
   close_mm: 6                # bridge gaps in the bright shell up to this wide
   min_piece_ml: 2            # smaller pieces are not blocked (they may be calcium in an artery)
+  margin_mm: 0               # also block this far around the bone found (its blurred edge)
 
 fills:
   # STARTING VALUES, not choices: the user picks everything in the contest
@@ -55,6 +57,8 @@ kernels:
   dim_limit: 0.2             # ignore voxels dimmer than this (0 = tissue, 1 = blood)
   frangi_threshold: 0.3      # keep voxels scoring at least this
   oof_threshold: 0.3         # the same, where 1 = the middle of an ideal tube of blood
+  merge_touching: false      # true: candidates that touch become one (a vessel beside the aorta
+                             # can cross the counting layer several times); the start nearest the wall is kept
 
 wall_scan:
   # STARTING VALUES, not choices: everything is picked together in PR 6.

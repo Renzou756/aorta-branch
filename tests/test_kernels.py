@@ -184,7 +184,13 @@ def test_settings_can_be_changed_by_path():
 
 @pytest.mark.parametrize(
     ("key", "value"),
-    [("radii_mm", [2, 1]), ("radii_mm", []), ("frangi_threshold", 1), ("typo", 1)],
+    [
+        ("radii_mm", [2, 1]),
+        ("radii_mm", []),
+        ("frangi_threshold", 1),
+        ("merge_touching", 1),
+        ("typo", 1),
+    ],
 )
 def test_bad_kernel_values_are_rejected(key, value):
     with config.DEFAULT_DETECT_PATH.open(encoding="utf-8") as f:
@@ -192,3 +198,40 @@ def test_bad_kernel_values_are_rejected(key, value):
     data["kernels"][key] = value
     with pytest.raises(config.ConfigError):
         config.detect_config_from_dict(data)
+
+
+# --------------------------------------------------------------------------- joining pieces
+
+
+def at_wall(data, out_mm, n):
+    """``n`` voxels in a straight row along x, starting ``out_mm`` outside the aorta wall."""
+    centre = np.argwhere(data.aorta).mean(axis=0).round().astype(int)
+    line = data.distance_mm[centre[0], centre[1], centre[2] :]
+    row = centre[2] + np.argwhere(line > out_mm)[0, 0]  # outward from the middle
+    return np.array([[centre[0], centre[1], row + i] for i in range(n)])
+
+
+def test_touching_candidates_become_one_with_the_start_nearest_the_wall():
+    _, data = scene("straight")
+    inner = at_wall(data, 1.0, 4)
+    outer = inner[-1] + np.array([0, 0, 1]) + np.array([[0, 0, i] for i in range(6)])
+    apart = inner + np.array([0, 20, 0])
+    found = [
+        detect.Candidate(np.ones(3), outer, score=2.0),
+        detect.Candidate(np.zeros(3), inner, score=1.0),
+        detect.Candidate(np.full(3, 5.0), apart),
+    ]
+    joined = detect.merge_touching(data, found)
+    assert len(joined) == 2
+    np.testing.assert_array_equal(joined[0].start_mm, np.zeros(3))  # the piece nearer the wall
+    assert len(joined[0].voxels) == 10 and joined[0].score == 1.0
+    assert joined[1] is found[2]
+    assert detect.merge_touching(data, found[:1]) == found[:1]
+
+
+def test_joining_is_off_by_default_and_keeps_close_branches_apart():
+    assert not CFG.kernels.merge_touching
+    on = phase3.with_settings(CFG, {"kernels.merge_touching": True})
+    phantom, data = scene("close_pair", 1.5)
+    found = METHODS["oof"](data, on)
+    assert score(found, [b.ostium_mm for b in phantom.branches]).found == 2

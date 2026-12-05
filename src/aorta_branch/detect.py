@@ -111,6 +111,38 @@ def build_input(prepared: PreparedCase, cfg: DetectConfig) -> DetectInput:
     )
 
 
+def merge_touching(data: DetectInput, candidates: list[Candidate]) -> list[Candidate]:
+    """Join candidates whose voxels touch (corners count) into one each.
+
+    A vessel running beside the aorta can cross the thin counting layer several times and
+    come out as several candidates. The joined one keeps the start and score of the piece
+    that comes closest to the aorta wall, which is where the vessel leaves it; the largest
+    piece wins a tie.
+    """
+    if len(candidates) < 2:
+        return list(candidates)
+    every = np.concatenate([c.voxels for c in candidates])
+    low = every.min(axis=0)
+    owner = np.zeros(tuple(every.max(axis=0) - low + 1), dtype=np.int32)
+    for i, c in enumerate(candidates, start=1):
+        owner[tuple((c.voxels - low).T)] = i
+    groups, _ = cast(
+        tuple[np.ndarray, int], ndimage.label(owner > 0, np.ones((3, 3, 3), dtype=bool))
+    )
+    group_of = [int(groups[tuple(c.voxels[0] - low)]) for c in candidates]
+    nearest = [float(data.distance_mm[tuple(c.voxels.T)].min()) for c in candidates]
+    out = []
+    for group in dict.fromkeys(group_of):  # in the order first seen
+        members = [i for i, g in enumerate(group_of) if g == group]
+        if len(members) == 1:
+            out.append(candidates[members[0]])
+            continue
+        lead = min(members, key=lambda i: (nearest[i], -len(candidates[i].voxels)))
+        voxels = np.concatenate([candidates[i].voxels for i in members])
+        out.append(replace(candidates[lead], voxels=voxels))
+    return out
+
+
 def with_cutoff(levels: Levels, fraction: float) -> Levels:
     """The same levels with the cutoff at ``tissue + fraction * (blood - tissue)``."""
     cutoff = levels.tissue_hu + fraction * (levels.blood_hu - levels.tissue_hu)

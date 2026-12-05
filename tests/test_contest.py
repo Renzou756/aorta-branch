@@ -72,6 +72,16 @@ def test_round_two_runs_only_the_finalists():
     assert sum(len(s.settings) for s in steps.values()) == 18
 
 
+def test_round_three_tunes_oof_against_the_round_two_pick():
+    steps = contest.load_steps("round3", CFG)
+    assert [s.method for s in steps.values()] == ["oof"]
+    settings = steps["round3/oof"].settings
+    assert len(settings) == 19
+    baseline = contest.with_settings(CFG, settings[0])
+    picked = contest.with_settings(CFG, contest.load_picks()["picks"]["round2/oof"]["settings"])
+    assert baseline == picked
+
+
 def test_unknown_settings_and_methods_are_caught_when_loading(tmp_path):
     path = tmp_path / "contest.yaml"
     for step in (
