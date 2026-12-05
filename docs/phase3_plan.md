@@ -338,3 +338,14 @@ Not swept, with the reason:
   methods, or unlikely to change the winner. They keep their starting values.
 
 The user then picks the winner and its settings, recorded in `configs/picks.yaml`.
+
+**The user's pick: OOF, bone blocker on at level 1.15, threshold 0.3** (recorded in
+`configs/picks.yaml`). It is the baseline: any further tuning of OOF is compared against it.
+Why it beat wavefront (cutoff 40%), which found all 32 fake branches against OOF's 31: on the 17
+normal scans OOF finds 34 sizeable candidates (0.2 to 0.3 mL or more) that wavefront never reaches,
+most as bright as blood and away from bone; on subject 1 these include vessels that look like the
+renal arteries and a front branch such as the SMA. Wavefront finds 8 that OOF lacks. The fakes are
+simple tubes and do not test the crowded places where wavefront stops.
+Known weak spots of the pick, for the next PR: the vertebra's bright ring is taken for a branch
+when the blocker misses it (subject 11), and the smallest fake branch (2 mm wide at 1.5 mm voxels,
+the held-out cohort's spacing) is missed at 0.3 but found at 0.25.

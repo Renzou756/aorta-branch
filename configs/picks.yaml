@@ -15,6 +15,12 @@ picks:
       kernels.oof_threshold: 0.3
       bone_blocker.enabled: true
     note: round 1, chosen by eye in the viewer
+  round2/oof:
+    settings:
+      bone_blocker.enabled: true
+      bone_blocker.shell_level: 1.15
+      kernels.oof_threshold: 0.3
+    note: round 2 winner, chosen by the user; the baseline for any further tuning
 finalists:
 - wavefront
 - frangi
