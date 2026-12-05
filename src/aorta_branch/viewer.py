@@ -325,3 +325,160 @@ for (let p = 0; p < COUNT; p++) {{
 </script>
 </body></html>
 """
+
+
+# --------------------------------------------------------------------------- branch pages
+#
+# The finished answer for one scan: each kept branch in its own colour, the measured stretch
+# solid and the rest of what the method found see-through, a dot at each ostium, an arrow for
+# each direction, and a label with the name and radius. Dropped candidates are not shown.
+
+#: Opacity of the part of a branch beyond its measured stretch.
+REST_OPACITY = 0.25
+#: Length of the direction arrows (mm).
+ARROW_MM = 12.0
+
+
+def branch_page_data(data: DetectInput, branches: Sequence[Any], names: Sequence[str]) -> dict:
+    """What a branch page draws. ``branches`` are :class:`aorta_branch.finish.Branch`."""
+    aorta = surface(data, np.argwhere(data.aorta), min_step=2)
+    items = []
+    for n, (b, name) in enumerate(zip(branches, names, strict=True)):
+        items.append(
+            {
+                "name": name,
+                "colour": COLOURS[n % len(COLOURS)],
+                "measured": surface(data, b.measured),
+                "rest": surface(data, b.rest) if len(b.rest) else None,
+                "ostium": [float(v) for v in b.ostium_mm],
+                "seed": [float(v) for v in b.seed_mm],
+                "tip": [float(v) for v in b.ostium_mm + ARROW_MM * b.direction],
+                "direction": [float(v) for v in b.direction],
+                "radius": round(float(b.radius_mm), 2),
+            }
+        )
+    shapes = [aorta, *(i["measured"] for i in items), *(i["rest"] for i in items if i["rest"])]
+    return {"aorta": aorta, "branches": items, "box": _box(shapes)}
+
+
+def branch_table_html(branches: Sequence[Any], names: Sequence[str]) -> str:
+    """A table of every kept branch's measurements."""
+
+    def xyz(v: np.ndarray, d: int = 1) -> str:
+        return ", ".join(f"{x:.{d}f}" for x in v)
+
+    rows = "".join(
+        f"<tr><td style='text-align:left'>{html.escape(name)}</td><td>{xyz(b.ostium_mm)}</td>"
+        f"<td>{xyz(b.seed_mm)}</td><td>{b.radius_mm:.2f}</td><td>{b.diameter_mm:.2f}</td>"
+        f"<td>{xyz(b.direction, 2)}</td><td>{b.reach_mm:.0f}</td>"
+        f"<td>{'' if b.split_mm is None else f'{b.split_mm:.1f}'}</td></tr>"
+        for name, b in zip(names, branches, strict=True)
+    )
+    return (
+        "<table><tr><th>branch</th><th>ostium x, y, z (mm)</th><th>seed x, y, z (mm)</th>"
+        "<th>radius (mm)</th><th>diameter (mm)</th><th>direction</th><th>followed (mm)</th>"
+        f"<th>first split (mm)</th></tr>{rows}</table>"
+    )
+
+
+def write_branch_page(
+    path: Path | str,
+    title: str,
+    data: DetectInput,
+    branches: Sequence[Any],
+    names: Sequence[str],
+    links: Mapping[str, str] | None = None,
+    intro_html: str = "",
+    inline_js: bool = False,
+) -> Path:
+    """Write one scan's branch page (plotly.js shared from the parent folder, as above)."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if inline_js:
+        script = f"<script>{_plotly_js()}</script>"
+    else:
+        shared = path.parent.parent / PLOTLY_FILE
+        if not shared.exists():
+            shared.write_text(_plotly_js(), encoding="utf-8")
+        script = f'<script src="../{PLOTLY_FILE}"></script>'
+    nav = " | ".join(
+        f'<a href="{html.escape(url)}">{html.escape(text)}</a>'
+        for text, url in (links or {}).items()
+    )
+    text = _BRANCH_TEMPLATE.format(
+        title=html.escape(title),
+        script=script,
+        nav=nav,
+        intro=intro_html,
+        table=branch_table_html(branches, names),
+        data=json.dumps(branch_page_data(data, branches, names), separators=(",", ":")),
+        rest=REST_OPACITY,
+    )
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+_BRANCH_TEMPLATE = """<!doctype html>
+<html><head><meta charset="utf-8"><title>{title}</title>
+{script}
+<style>
+:root {{ color-scheme: light; }}
+body {{ font-family: sans-serif; margin: 1em; background: #fff; color: #111; }}
+#plot {{ height: 75vh; border: 1px solid #ccc; }}
+.info {{ font-size: .85em; color: #444; }}
+table {{ border-collapse: collapse; font-size: .85em; margin: .5em 0; }}
+td, th {{ border: 1px solid #ddd; padding: .15em .5em; text-align: right; }}
+</style></head>
+<body>
+<div>{nav}</div>
+<h2>{title}</h2>
+{intro}
+<p class="info">Grey: aorta. Each branch has its own colour: solid where it is measured (up to
+10 mm from the aorta, or its first split), see-through beyond. Black dots: ostia. Arrows: the
+direction each branch leaves in. Click a name in the legend to hide or show that branch.</p>
+<div id="plot"></div>
+{table}
+<script>
+const DATA = {data};
+function decode(text, Type) {{
+  const bytes = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+  return new Type(bytes.buffer);
+}}
+function mesh(m, colour, opacity, name, group, legend) {{
+  const v = decode(m.v, Float32Array), f = decode(m.f, Uint32Array);
+  const pick = (a, k) => a.filter((_, n) => n % 3 === k);
+  return {{type: "mesh3d", x: pick(v, 0), y: pick(v, 1), z: pick(v, 2),
+          i: pick(f, 0), j: pick(f, 1), k: pick(f, 2), color: colour, opacity: opacity,
+          name: name, legendgroup: group, showlegend: legend, hoverinfo: "name"}};
+}}
+const traces = [mesh(DATA.aorta, "#9a9a9a", 0.3, "aorta", "aorta", true)];
+DATA.branches.forEach(b => {{
+  const label = b.name + ", radius " + b.radius.toFixed(1) + " mm";
+  traces.push(mesh(b.measured, b.colour, 1.0, label, b.name, true));
+  if (b.rest) traces.push(mesh(b.rest, b.colour, {rest}, b.name + " (beyond the measured part)",
+                               b.name, false));
+  traces.push({{type: "scatter3d", mode: "lines", x: [b.ostium[0], b.tip[0]],
+               y: [b.ostium[1], b.tip[1]], z: [b.ostium[2], b.tip[2]],
+               line: {{color: "#111", width: 5}}, legendgroup: b.name, showlegend: false,
+               hoverinfo: "skip"}});
+  traces.push({{type: "cone", x: [b.tip[0]], y: [b.tip[1]], z: [b.tip[2]],
+               u: [b.direction[0]], v: [b.direction[1]], w: [b.direction[2]], sizemode: "absolute",
+               sizeref: 3, anchor: "tail", colorscale: [[0, "#111"], [1, "#111"]],
+               showscale: false, legendgroup: b.name, showlegend: false, hoverinfo: "skip"}});
+  traces.push({{type: "scatter3d", mode: "markers+text", x: [b.ostium[0]], y: [b.ostium[1]],
+               z: [b.ostium[2]], marker: {{size: 4, color: "#111"}}, text: [b.name],
+               textposition: "top center", textfont: {{size: 10, color: "#111"}},
+               legendgroup: b.name, showlegend: false, name: label + " (ostium)",
+               hoverinfo: "name"}});
+}});
+const side = DATA.box.map(([low, high]) => high - low);
+const longest = Math.max(...side);
+const axis = n => ({{visible: false, range: DATA.box[n]}});
+Plotly.newPlot("plot", traces, {{
+  margin: {{l: 0, r: 0, t: 0, b: 0}},  // the legend sits outside, on the right
+  scene: {{aspectmode: "manual", xaxis: axis(0), yaxis: axis(1), zaxis: axis(2),
+           aspectratio: {{x: side[0] / longest, y: side[1] / longest, z: side[2] / longest}}}}
+}});
+</script>
+</body></html>
+"""

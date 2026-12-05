@@ -1,0 +1,228 @@
+{
+  "case_id": "subject008",
+  "parent": {
+    "instance_id": "aorta"
+  },
+  "daughters": [
+    {
+      "instance_id": "branch_001",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        10.02,
+        10.56,
+        1523.91
+      ],
+      "seed_xyz_mm": [
+        9.55,
+        7.02,
+        1520.59
+      ],
+      "radius_mm": 3.24,
+      "direction_xyz": [
+        -0.1119,
+        -0.726,
+        -0.6786
+      ]
+    },
+    {
+      "instance_id": "branch_002",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        4.8,
+        23.26,
+        1520.41
+      ],
+      "seed_xyz_mm": [
+        5.65,
+        27.23,
+        1522.35
+      ],
+      "radius_mm": 4.8,
+      "direction_xyz": [
+        0.1351,
+        0.8911,
+        0.4333
+      ]
+    },
+    {
+      "instance_id": "branch_003",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        6.77,
+        7.48,
+        1508.04
+      ],
+      "seed_xyz_mm": [
+        5.13,
+        3.71,
+        1506.0
+      ],
+      "radius_mm": 4.31,
+      "direction_xyz": [
+        -0.334,
+        -0.8316,
+        -0.4437
+      ]
+    },
+    {
+      "instance_id": "branch_004",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        -5.67,
+        7.51,
+        1494.92
+      ],
+      "seed_xyz_mm": [
+        -8.99,
+        6.46,
+        1491.25
+      ],
+      "radius_mm": 2.79,
+      "direction_xyz": [
+        -0.6664,
+        -0.2017,
+        -0.7178
+      ]
+    },
+    {
+      "instance_id": "branch_005",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        6.78,
+        10.43,
+        1487.29
+      ],
+      "seed_xyz_mm": [
+        11.94,
+        11.13,
+        1487.83
+      ],
+      "radius_mm": 2.79,
+      "direction_xyz": [
+        0.99,
+        0.1045,
+        0.0948
+      ]
+    },
+    {
+      "instance_id": "branch_006",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        3.52,
+        12.72,
+        1483.65
+      ],
+      "seed_xyz_mm": [
+        6.13,
+        15.97,
+        1485.79
+      ],
+      "radius_mm": 1.14,
+      "direction_xyz": [
+        0.5746,
+        0.677,
+        0.4598
+      ]
+    },
+    {
+      "instance_id": "branch_007",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        -4.48,
+        10.34,
+        1481.4
+      ],
+      "seed_xyz_mm": [
+        -7.58,
+        12.55,
+        1484.12
+      ],
+      "radius_mm": 1.02,
+      "direction_xyz": [
+        -0.633,
+        0.4385,
+        0.6379
+      ]
+    },
+    {
+      "instance_id": "branch_008",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        3.74,
+        6.51,
+        1468.47
+      ],
+      "seed_xyz_mm": [
+        8.09,
+        8.85,
+        1468.12
+      ],
+      "radius_mm": 3.52,
+      "direction_xyz": [
+        0.8746,
+        0.4785,
+        -0.0779
+      ]
+    },
+    {
+      "instance_id": "branch_009",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        2.99,
+        -0.23,
+        1448.8
+      ],
+      "seed_xyz_mm": [
+        5.06,
+        3.54,
+        1451.6
+      ],
+      "radius_mm": 1.08,
+      "direction_xyz": [
+        0.4042,
+        0.7379,
+        0.5405
+      ]
+    },
+    {
+      "instance_id": "branch_010",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        -4.88,
+        -0.73,
+        1446.55
+      ],
+      "seed_xyz_mm": [
+        -8.66,
+        1.75,
+        1448.85
+      ],
+      "radius_mm": 1.03,
+      "direction_xyz": [
+        -0.7669,
+        0.4885,
+        0.4162
+      ]
+    },
+    {
+      "instance_id": "branch_011",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        0.72,
+        -4.57,
+        1421.83
+      ],
+      "seed_xyz_mm": [
+        3.98,
+        -1.21,
+        1423.17
+      ],
+      "radius_mm": 1.4,
+      "direction_xyz": [
+        0.667,
+        0.7003,
+        0.2545
+      ]
+    }
+  ]
+}

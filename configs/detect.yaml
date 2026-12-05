@@ -68,3 +68,13 @@ wall_scan:
   step_mm: 1                 # how far to move between looks
   look_mm: 3                 # how far to look ahead when re-aiming
   turn_deg: 60               # sharpest turn allowed per step
+
+finish:
+  # After the method: trace, measure and keep or drop each candidate (plan, section 17).
+  # The challenge's own numbers, except split_share and section_radius_mm (set on synthetic aortas).
+  trace_mm: 10               # follow each branch this far from its ostium, or to its first split
+  seed_mm: 5                 # the seed, where the radius is measured: 5 mm along the branch
+  min_reach_mm: 5            # drop a branch that cannot be followed 5 mm beyond the wall
+  min_diameter_mm: 2         # drop a branch narrower than 2 mm at the seed
+  split_share: 0.25          # a side piece at least this share of the main one's size is a split
+  section_radius_mm: 8       # the width measurement looks this far across the vessel

@@ -1,0 +1,128 @@
+{
+  "case_id": "subject011",
+  "parent": {
+    "instance_id": "aorta"
+  },
+  "daughters": [
+    {
+      "instance_id": "branch_001",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        26.35,
+        -2.92,
+        1663.13
+      ],
+      "seed_xyz_mm": [
+        25.63,
+        -6.74,
+        1659.47
+      ],
+      "radius_mm": 3.18,
+      "direction_xyz": [
+        -0.1339,
+        -0.7157,
+        -0.6854
+      ]
+    },
+    {
+      "instance_id": "branch_002",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        21.19,
+        -5.15,
+        1650.65
+      ],
+      "seed_xyz_mm": [
+        19.4,
+        -9.5,
+        1648.71
+      ],
+      "radius_mm": 2.86,
+      "direction_xyz": [
+        -0.3501,
+        -0.8622,
+        -0.3662
+      ]
+    },
+    {
+      "instance_id": "branch_003",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        11.46,
+        -8.67,
+        1628.08
+      ],
+      "seed_xyz_mm": [
+        8.2,
+        -8.66,
+        1624.87
+      ],
+      "radius_mm": 3.53,
+      "direction_xyz": [
+        -0.7076,
+        -0.0228,
+        -0.7062
+      ]
+    },
+    {
+      "instance_id": "branch_004",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        24.26,
+        -7.94,
+        1626.22
+      ],
+      "seed_xyz_mm": [
+        28.65,
+        -7.22,
+        1623.61
+      ],
+      "radius_mm": 2.86,
+      "direction_xyz": [
+        0.838,
+        0.2027,
+        -0.5066
+      ]
+    },
+    {
+      "instance_id": "branch_005",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        11.79,
+        -18.62,
+        1571.31
+      ],
+      "seed_xyz_mm": [
+        11.47,
+        -20.59,
+        1566.83
+      ],
+      "radius_mm": 1.04,
+      "direction_xyz": [
+        -0.0603,
+        -0.3801,
+        -0.923
+      ]
+    },
+    {
+      "instance_id": "branch_006",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        2.54,
+        -4.52,
+        1559.75
+      ],
+      "seed_xyz_mm": [
+        -1.52,
+        -1.37,
+        1559.66
+      ],
+      "radius_mm": 1.24,
+      "direction_xyz": [
+        -0.7968,
+        0.604,
+        -0.0163
+      ]
+    }
+  ]
+}
