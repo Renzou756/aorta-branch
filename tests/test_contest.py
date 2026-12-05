@@ -66,6 +66,12 @@ def test_round_one_loads_with_one_step_per_method_and_known_settings():
         assert {s["bone_blocker.enabled"] for s in step.settings} == {False, True}
 
 
+def test_round_two_runs_only_the_finalists():
+    steps = contest.load_steps("round2", CFG)
+    assert {s.method for s in steps.values()} == set(contest.load_picks()["finalists"])
+    assert sum(len(s.settings) for s in steps.values()) == 18
+
+
 def test_unknown_settings_and_methods_are_caught_when_loading(tmp_path):
     path = tmp_path / "contest.yaml"
     for step in (

@@ -45,4 +45,30 @@ round1:
       - {wall_scan.ray_mm: [2, 3, 5]}
       - {bone_blocker.enabled: [false, true]}
 
-round2: {}   # written in PR 6c, from the finalists
+round2:
+  # The three finalists, trimmed to the questions round 1 left open (plan, section 15).
+  # Frangi and OOF: the threshold near the pick x how much bone is blocked ("off" lost in
+  # round 1). The blocker level is the first axis, so each scan's inputs are built only once
+  # per level.
+  frangi:
+    method: frangi
+    vary:
+      - - {bone_blocker.enabled: true, bone_blocker.shell_level: 1.15}
+        - {bone_blocker.enabled: true, bone_blocker.shell_level: 1.25}
+        - {bone_blocker.enabled: true, bone_blocker.shell_level: 1.4}
+      - {kernels.frangi_threshold: [0.2, 0.25, 0.3]}
+  oof:
+    method: oof
+    vary:
+      - - {bone_blocker.enabled: true, bone_blocker.shell_level: 1.15}
+        - {bone_blocker.enabled: true, bone_blocker.shell_level: 1.25}
+        - {bone_blocker.enabled: true, bone_blocker.shell_level: 1.4}
+      - {kernels.oof_threshold: [0.25, 0.3]}
+  # Wavefront at its round 1 pick (max width 12 mm, blocker off), at three cutoffs: a lower
+  # one may catch the smallest branch it misses. Max width and ballooning are tuned only if
+  # a lower cutoff leaks.
+  wavefront:
+    method: wavefront
+    vary:
+      - - {fills.wavefront.max_width_mm: 12, bone_blocker.enabled: false}
+      - {cutoff_fraction: [0.5, 0.4, 0.3]}

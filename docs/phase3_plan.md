@@ -80,7 +80,7 @@ must say so.
 | 5 | `phase3/bone-blocker` | The bone blocker (section 9) |
 | 6a | `phase3/sweep-tools` | Tools only, nothing real run: the settings list, running, scoring and saving each setting, a record of the user's picks, and the 3D viewer, shown on a synthetic aorta |
 | 6b | `phase3/round1` | Round 1: run, look, and the user picks 2 or 3 finalists |
-| 6c | `phase3/round2` | Round 2: the finalists tuned in order; the user picks the winner and every setting |
+| 6c | `phase3/round2` | Round 2, trimmed to 18 runs (section 15); the user picks the winner and every setting |
 | 7 | `phase3/finish` | Assemble the final pipeline: cutting, measuring, size rules (section 2) |
 | 8 | `phase3/freeze` | Final settings, locked |
 
@@ -115,7 +115,7 @@ method's own pair (two-step: leak rule x leak check; wavefront: ballooning x max
 ray), then the blocker (off, 1.15, 1.25, 1.4). Frangi and OOF: threshold x blocker level as one
 grid. After a method's last step, its first step is re-run at the final picks; if the pick there
 changes, it goes round once more. This does not guarantee the best combination: settings in
-different steps can still interact.
+different steps can still interact. **Trimmed by the user after round 1: see section 15.**
 
 **Scores** (synthetic aortas): found, missed, false (all, and only those at least 5 mm long, since
 shorter ones are dropped later), and how far each start lies from the true ostium. **Real scans:**
@@ -313,3 +313,28 @@ Plain fill, two-step fill and the wall scan are out. Seen while choosing, kept f
 - Tiny specks next to the wall (subject 5: 24 candidates under 5 mm, 0.08 mL in all) are dropped
   by the finish step's size rules. A volume floor (about 8 µL, below the 16 µL of the smallest
   branch that counts) is to be revisited in PR 7.
+
+## 15. PR 6c: round 2, trimmed (the user's decision)
+
+The planned round 2 (three cutoff tracks for each fill, every setting stepped in order, one loop
+back) would have been about 86 runs for these three finalists. Round 1 had already answered most
+of its questions, so the user chose to sweep only what it left open: 18 runs, looked at in one
+sitting.
+
+| Finalist | Swept | Runs | Why |
+|---|---|---|---|
+| Frangi | threshold 0.2 / 0.25 / 0.3 x blocker level 1.15 / 1.25 / 1.4 | 9 | 0.15 floods (604 mL even with the blocker on), 0.3 misses 2 fake branches; the blocker halves the volume, so how much it blocks matters |
+| OOF | threshold 0.25 / 0.3 x blocker level 1.15 / 1.25 / 1.4 | 6 | 0.25 finds all 32 fake branches, 0.3 misses 1 at half the volume; 0.2 floods, 0.4 misses more |
+| Wavefront | cutoff 50 / 40 / 30% at max width 12 mm, blocker off | 3 | its one weakness is the smallest fake branch, which only a lower cutoff could catch |
+
+Not swept, with the reason:
+- **Blocker off** for Frangi and OOF: it lost in round 1.
+- **Blocker for wavefront:** it changed nothing on real scans (162 against 164 mL) and added
+  4 long false branches on the fakes. It stays off.
+- **Wavefront max width and ballooning:** wavefront is already clean (about 10 mL per scan). They
+  are tuned only if a lower cutoff leaks, as a short follow-up.
+- **Skin:** it mostly changes tiny specks by the wall, which the finish step's size rules drop.
+- **Everything else** (cut ends, tube sizes, ripples, kernel gap and dim limit): not about the
+  methods, or unlikely to change the winner. They keep their starting values.
+
+The user then picks the winner and its settings, recorded in `configs/picks.yaml`.
