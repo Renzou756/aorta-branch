@@ -185,7 +185,7 @@ def test_picks_are_recorded_and_checked(tmp_path):
 def test_the_repositorys_picks_are_real_settings_of_their_steps():
     data = contest.load_picks()
     steps = {}
-    for round_name in ("round1", "round2"):
+    for round_name in ("round1", "round2", "round3"):
         steps.update(contest.load_steps(round_name, CFG))
     ids = {name: {contest.setting_id(s) for s in step.settings} for name, step in steps.items()}
     for name, pick in data["picks"].items():

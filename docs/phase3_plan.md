@@ -371,3 +371,24 @@ baseline is unchanged:
 1.05 / 0.95 x margin 0 / 1.5 / 3 mm x threshold 0.25 / 0.3. 19 runs. Things to check by eye: the
 vertebra ring on subject 11, the lumbar artery pairs on subject 12 (real branches the blocker must
 not remove), the split vessel on subject 2, and the smallest fake branch.
+
+**Round 3 results** (17 normal scans; threshold 0.25, pieces joined unless noted):
+
+| Setting | Fakes found | Short false | Reach 5 mm | Volume | Subject 11 ring left | Subject 12 lumbar pairs |
+|---|---|---|---|---|---|---|
+| Baseline (1.15, no margin, 0.3, not joined) | 31/32 | 3 | 205 | 102 mL | 21% | 8/8 |
+| 1.15, 1.5 mm | 32/32 | 0 | 196 | 162 mL | 56% | 8/8 |
+| 1.15, 3 mm | 32/32 | 0 | 194 | 158 mL | 45% | 8/8 |
+| **1.05, 1.5 mm (winner)** | **32/32** | **0** | **191** | **147 mL** | **0%** | **8/8** |
+| 0.95, 1.5 mm | 32/32 | 0 | 179 | 126 mL | 0% | 8/8 |
+| 0.95, 3 mm | 32/32 | 0 | 174 | 123 mL | 0% | 7/8 |
+
+Joining turns subject 2's split vessel into one candidate in every setting. Any margin removes
+the 3 short false candidates on the fakes. Threshold 0.3 misses the smallest fake branch at 1.5 mm
+voxels.
+
+**Winner (the user's pick): OOF, bone blocker level 1.05, margin 1.5 mm, threshold 0.25, pieces
+joined.** It is the mildest setting that clears subject 11's vertebra ring, it keeps the lumbar
+pairs and every fake branch, and its smaller margin spares two candidates that hug the spine on
+subjects 3 and 12, which a 3 mm margin removes or shortens. These are the final OOF settings;
+PR 8 freezes them in `configs/detect.yaml`.
