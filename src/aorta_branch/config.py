@@ -175,6 +175,7 @@ class FinishConfig:
     seed_mm: float  # the seed: this far along the branch (the challenge's 5 mm)
     min_reach_mm: float  # drop branches that cannot be followed this far
     min_diameter_mm: float  # drop branches narrower than this at the seed
+    min_volume_ul: float  # drop candidates smaller than this in all (1 uL = 1 mm^3)
     split_share: float  # a side piece this big, next to the main one, is a split
     section_radius_mm: float  # how far across the vessel the width measurement looks
 
@@ -356,6 +357,7 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
                 seed_mm=_positive(fin["seed_mm"]),
                 min_reach_mm=_non_negative(fin["min_reach_mm"]),
                 min_diameter_mm=_non_negative(fin["min_diameter_mm"]),
+                min_volume_ul=_non_negative(fin["min_volume_ul"]),
                 split_share=_open_fraction(fin["split_share"]),
                 section_radius_mm=_positive(fin["section_radius_mm"]),
             ),

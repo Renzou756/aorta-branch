@@ -14,7 +14,9 @@ For each candidate, in this order:
    between the surrounding tissue and the vessel's own peak; radius = sqrt(area / pi). Using the
    vessel's own peak keeps small, blurred vessels from shrinking to nothing.
 5. **Rules.** Drop a branch that cannot be followed ``min_reach_mm`` from the ostium, or whose
-   diameter at the seed is under ``min_diameter_mm`` (the challenge's 5 mm and 2 mm).
+   diameter at the seed is under ``min_diameter_mm`` (the challenge's 5 mm and 2 mm), or that is
+   smaller in all than ``min_volume_ul``: a speck that passes the other two only because the gap
+   between the wall and the candidate's start counts as followed (the user's choice, section 17).
 
 Everything is worked out in voxel indices ``[z, y, x]`` of the isotropic grid and turned into
 physical mm (SimpleITK's convention) at the end.
@@ -48,6 +50,7 @@ SECTION_STEP_MM = 0.2
 #: Why a candidate was dropped.
 SHORT = "short"  # cannot be followed far enough
 NARROW = "narrow"  # too thin at the seed
+TINY = "tiny"  # too small in all: a speck, not a vessel
 
 
 @dataclass(frozen=True)
@@ -63,7 +66,7 @@ class Branch:
     split_mm: float | None  # where it first splits, along from the ostium (None: no split seen)
     measured: np.ndarray  # (n, 3) voxels of the stretch the measurements come from
     rest: np.ndarray  # (m, 3) voxels beyond it
-    dropped: str | None = None  # SHORT, NARROW, or None if kept
+    dropped: str | None = None  # SHORT, NARROW, TINY, or None if kept
 
     @property
     def diameter_mm(self) -> float:
@@ -107,6 +110,8 @@ def measure(data: DetectInput, candidate: Candidate, cfg: FinishConfig) -> Branc
     dropped = SHORT if reach < cfg.min_reach_mm else None
     if dropped is None and 2 * radius < cfg.min_diameter_mm:
         dropped = NARROW
+    if dropped is None and len(candidate.voxels) * s**3 < cfg.min_volume_ul:
+        dropped = TINY
     return Branch(
         candidate=candidate,
         ostium_mm=data.to_mm(ostium),

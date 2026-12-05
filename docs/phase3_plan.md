@@ -415,7 +415,9 @@ section of `configs/detect.yaml`):
    own peak, not the aorta's blood, because small vessels blur dimmer than the aorta.
 5. **Rules** (the challenge's): a branch that cannot be followed 5 mm from the ostium is dropped
    (along the vessel, so one lying beside the aorta counts), and so is one under 2 mm across at
-   the seed (the user's choice: measured at the seed, the one clean measurement).
+   the seed (the user's choice: measured at the seed, the one clean measurement). A third rule,
+   the volume floor, drops a candidate under 8 µL in all (`min_volume_ul`, the user's choice;
+   see below).
 
 Kept branches are named `branch_001`, ... from head to foot. The pipeline
 (`src/aorta_branch/pipeline.py`) runs preprocessing, the detection input, OOF and the finish on
@@ -437,15 +439,19 @@ and the trunk's split reads at 10 to 11 mm instead of 7 mm (the two daughters st
 the layers until they separate).
 
 **Training scans** (`scripts/phase3_finish.py`, tables in `outputs/phase3/finish/`). On the 17
-normal scans OOF gives 230 candidates: 174 are kept, 30 dropped as too short and 26 as too
-narrow. Every narrow one measures 1.6 to 2.0 mm across, just under the line; every kept one is
-2.0 mm or more. The three low-contrast stress scans (not used for any choice) keep 15 of 31,
-20 of 132 and 1 of 22.
+normal scans OOF gives 230 candidates: 171 are kept, 30 dropped as too short, 26 as too
+narrow and 3 as too small (the volume floor). Every narrow one measures 1.6 to 2.0 mm across,
+just under the line; every kept one is 2.0 mm or more. The three low-contrast stress scans (not
+used for any choice) keep 12 of 31, 14 of 132 and 1 of 22.
 
 **The volume floor** (decided from the count, the user's choice): among the kept branches of the
 normal scans, 3 are smaller than 8 µL (subject 4: 2.1 µL; subject 25: 5.5 and 2.5 µL), so the
 size rules alone do not remove every speck. They pass the 5 mm rule because the gap between the
-wall and the candidate's start counts as followed. The stress scans keep 9 more.
+wall and the candidate's start counts as followed. The stress scans keep 9 more. The smallest
+real branch that counts (2 mm across, followed 5 mm) is about 16 µL, and still about 9 µL if
+OOF's candidate starts 2 mm out, so the user chose to add an 8 µL floor (`min_volume_ul`). With
+it, those 3 (and the stress scans' 9) are dropped as too small, and every synthetic branch is
+still kept.
 
 **Time and memory** (the whole pipeline from the raw files, a fresh process per scan, on this
 laptop): subjects 1, 7 and 13 take 12 to 14 s with a peak of 0.5 to 1.1 GB; subject 25, the

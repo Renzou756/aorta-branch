@@ -57,7 +57,14 @@ def test_the_pipeline_uses_the_final_pick():
 
 @pytest.mark.parametrize(
     ("key", "value"),
-    [("split_share", 1), ("seed_mm", 0), ("min_diameter_mm", -1), ("trace_mm", "x"), ("typo", 1)],
+    [
+        ("split_share", 1),
+        ("seed_mm", 0),
+        ("min_diameter_mm", -1),
+        ("min_volume_ul", -1),
+        ("trace_mm", "x"),
+        ("typo", 1),
+    ],
 )
 def test_bad_finish_values_are_rejected(key, value):
     with config.DEFAULT_DETECT_PATH.open(encoding="utf-8") as f:
@@ -143,7 +150,11 @@ def test_a_candidate_too_short_is_dropped():
 
 @pytest.mark.parametrize(
     ("change", "reason"),
-    [({"finish.min_reach_mm": 100}, finish.SHORT), ({"finish.min_diameter_mm": 10}, finish.NARROW)],
+    [
+        ({"finish.min_reach_mm": 100}, finish.SHORT),
+        ({"finish.min_diameter_mm": 10}, finish.NARROW),
+        ({"finish.min_volume_ul": 1e6}, finish.TINY),
+    ],
 )
 def test_the_size_rules_drop_what_they_should(change, reason):
     _, prepared, _ = scene("straight")
@@ -152,8 +163,22 @@ def test_the_size_rules_drop_what_they_should(change, reason):
     assert {b.dropped for b in result.dropped} == {reason}
 
 
+def test_a_speck_is_dropped_as_tiny():
+    """A candidate that passes the reach and width rules but is only a few voxels in all."""
+    _, _, result = scene("straight")
+    data, (big, *_) = result.data, result.branches
+    keep = data.distance_mm[tuple(big.candidate.voxels.T)] <= 6.5  # reaches 5 mm, wide enough
+    speck = replace(big.candidate, voxels=big.candidate.voxels[keep])
+    loose = replace(CFG.finish, min_volume_ul=0.0)
+    assert finish.measure(data, speck, loose).dropped is None
+    volume = len(speck.voxels) * data.spacing_mm**3
+    tight = replace(CFG.finish, min_volume_ul=volume + 1)
+    assert finish.measure(data, speck, tight).dropped == finish.TINY
+
+
 def test_the_smallest_branch_that_counts_is_kept_at_coarse_voxels():
-    """2 mm across at 1.5 mm voxels: found by the final OOF settings, and not dropped as narrow."""
+    """2 mm across at 1.5 mm voxels: found by the final OOF settings, not dropped as narrow or
+    tiny."""
     _, _, result = scene("smallest", 1.5)
     assert len(result.branches) == 1
 

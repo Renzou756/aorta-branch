@@ -29,8 +29,6 @@ from aorta_branch.phase3 import DEFAULT_OUTPUT_DIR, LOW_CONTRAST_CNR
 
 OUT = DEFAULT_OUTPUT_DIR / "finish"
 PAGES = DEFAULT_CACHE_DIR / "viewer" / "finish"
-#: The volume floor from round 1 (plan, section 14): a candidate smaller than this is a speck.
-FLOOR_UL = 8.0
 
 
 def main() -> int:
@@ -50,7 +48,6 @@ def main() -> int:
         pipeline.write_json(result, OUT / "predictions" / f"{name}.json")
         table = pd.DataFrame(pipeline.branch_rows(result))
         rows.append(table)
-        kept = table[table.kept] if len(table) else table
         counts.append(
             {
                 "case": name,
@@ -59,7 +56,7 @@ def main() -> int:
                 "kept": len(result.branches),
                 "dropped_short": int((table.dropped == "short").sum()) if len(table) else 0,
                 "dropped_narrow": int((table.dropped == "narrow").sum()) if len(table) else 0,
-                "kept_under_floor": int((kept.volume_ul < FLOOR_UL).sum()) if len(kept) else 0,
+                "dropped_tiny": int((table.dropped == "tiny").sum()) if len(table) else 0,
                 "seconds": round(seconds, 1),
             }
         )
