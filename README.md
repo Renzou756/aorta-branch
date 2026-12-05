@@ -76,7 +76,7 @@ The notebook ends with the evidence and options for each Phase 2 preprocessing q
 
 ## Phase 3: finding the branches (in progress)
 
-Six classical methods are being compared; see [`docs/phase3_plan.md`](docs/phase3_plan.md). All six are in place (three flood fills, Frangi, OOF and a wall scan) and give raw candidates; nothing is measured yet. To redraw the figures (needs `data/`):
+Six classical methods are being compared; see [`docs/phase3_plan.md`](docs/phase3_plan.md). All six are in place (three flood fills, Frangi, OOF and a wall scan) and give raw candidates; the finish step traces and measures the winner's. To redraw the figures (needs `data/`):
 
 ```bash
 uv run python -m aorta_branch.phase3      # cut ends of the aorta mask
@@ -92,6 +92,15 @@ uv run python scripts/contest.py round1          # synthetic aortas, then the tr
 uv run python scripts/contest.py round2          # the finalists (wavefront, Frangi, OOF)
 uv run python scripts/contest.py round3          # tuning the winner, OOF
 ```
+
+The contest's winner is OOF (plan, section 16). The whole pipeline (preprocessing, OOF, then tracing and measuring each branch) runs on one scan and writes the challenge's JSON file:
+
+```bash
+uv run python -m aorta_branch.pipeline CT.nii.gz MASK.nii.gz --out result.json
+uv run python scripts/phase3_finish.py --timing 3   # every training scan: outputs/phase3/finish/
+```
+
+The second command also writes one 3D page per scan to `data/processed/contest/viewer/finish/` (open it through the local web server above): each branch is solid where it is measured and see-through beyond, with its ostium, direction arrow and radius.
 
 ## Layout
 

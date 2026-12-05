@@ -1,0 +1,28 @@
+{
+  "case_id": "subject024",
+  "parent": {
+    "instance_id": "aorta"
+  },
+  "daughters": [
+    {
+      "instance_id": "branch_001",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        18.37,
+        -118.19,
+        1889.22
+      ],
+      "seed_xyz_mm": [
+        20.53,
+        -114.04,
+        1890.54
+      ],
+      "radius_mm": 3.07,
+      "direction_xyz": [
+        0.4522,
+        0.8464,
+        0.2813
+      ]
+    }
+  ]
+}

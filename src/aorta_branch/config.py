@@ -168,6 +168,19 @@ class WallScanConfig:
 
 
 @dataclass(frozen=True)
+class FinishConfig:
+    """Turning a method's candidates into measured branches (docs/phase3_plan.md, section 17)."""
+
+    trace_mm: float  # follow each branch this far from its ostium, or to its first split
+    seed_mm: float  # the seed: this far along the branch (the challenge's 5 mm)
+    min_reach_mm: float  # drop branches that cannot be followed this far
+    min_diameter_mm: float  # drop branches narrower than this at the seed
+    min_volume_ul: float  # drop candidates smaller than this in all (1 uL = 1 mm^3)
+    split_share: float  # a side piece this big, next to the main one, is a split
+    section_radius_mm: float  # how far across the vessel the width measurement looks
+
+
+@dataclass(frozen=True)
 class DetectConfig:
     version: int  # 0 while in development, 1 once frozen (docs/phase3_plan.md)
     cutoff_fraction: float  # "bright" for the fills and the wall scan, 0 = tissue, 1 = blood
@@ -176,6 +189,7 @@ class DetectConfig:
     fills: FillsConfig
     kernels: KernelsConfig
     wall_scan: WallScanConfig
+    finish: FinishConfig
 
     def to_dict(self) -> dict:
         """Plain nested dict, the same shape as the YAML file."""
@@ -284,6 +298,8 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
     _check_keys(kernels, {f.name for f in fields(KernelsConfig)}, f"{source}: kernels")
     scan = data["wall_scan"]
     _check_keys(scan, {f.name for f in fields(WallScanConfig)}, f"{source}: wall_scan")
+    fin = data["finish"]
+    _check_keys(fin, {f.name for f in fields(FinishConfig)}, f"{source}: finish")
     two, wave = fills["two_step"], fills["wavefront"]
     _check_keys(two, {f.name for f in fields(TwoStepConfig)}, f"{source}: fills.two_step")
     _check_keys(wave, {f.name for f in fields(WavefrontConfig)}, f"{source}: fills.wavefront")
@@ -335,6 +351,15 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
                 step_mm=_positive(scan["step_mm"]),
                 look_mm=_positive(scan["look_mm"]),
                 turn_deg=_acute_angle(scan["turn_deg"]),
+            ),
+            finish=FinishConfig(
+                trace_mm=_positive(fin["trace_mm"]),
+                seed_mm=_positive(fin["seed_mm"]),
+                min_reach_mm=_non_negative(fin["min_reach_mm"]),
+                min_diameter_mm=_non_negative(fin["min_diameter_mm"]),
+                min_volume_ul=_non_negative(fin["min_volume_ul"]),
+                split_share=_open_fraction(fin["split_share"]),
+                section_radius_mm=_positive(fin["section_radius_mm"]),
             ),
         )
     except ConfigError as err:

@@ -392,3 +392,67 @@ joined.** It is the mildest setting that clears subject 11's vertebra ring, it k
 pairs and every fake branch, and its smaller margin spares two candidates that hug the spine on
 subjects 3 and 12, which a 3 mm margin removes or shortens. These are the final OOF settings;
 PR 8 freezes them in `configs/detect.yaml`.
+
+## 17. PR 7: the finish and the whole pipeline (the user's decisions)
+
+The contest's winner, OOF with the round 3 pick, gives candidates. The finish turns each into a
+measured branch, as the challenge asks (`src/aorta_branch/finish.py`; settings in the `finish`
+section of `configs/detect.yaml`):
+
+1. **Trace.** The candidate is sliced into layers one voxel thick by how far each voxel is from
+   the candidate's start, travelling inside the candidate. The middle of each layer is the
+   centre line. When a layer falls into two pieces, each at least a quarter of the size of the
+   larger (`split_share`), the branch splits there; the larger piece is followed.
+2. **Ostium.** OOF's candidates never touch the aorta (on subject 7 they start 2.1 to 3.2 mm
+   out: OOF cannot score a tube where it joins the aorta). So the first 3 mm of centre line is
+   extended back until it meets the aorta. If it would meet it more than twice the straight
+   distance away (a vessel lying beside the aorta), the nearest point of the wall is used.
+3. **Seed and direction.** The seed is the centre line 5 mm from the ostium; the direction is a
+   straight line through the ostium and the centre line up to the seed.
+4. **Radius at the seed.** A cut across the vessel, sampled every 0.2 mm up to 8 mm out
+   (`section_radius_mm`). The vessel is what is brighter than half way between this patient's
+   tissue and the vessel's own peak, without the aorta; radius = sqrt(area / pi). The vessel's
+   own peak, not the aorta's blood, because small vessels blur dimmer than the aorta.
+5. **Rules** (the challenge's): a branch that cannot be followed 5 mm from the ostium is dropped
+   (along the vessel, so one lying beside the aorta counts), and so is one under 2 mm across at
+   the seed (the user's choice: measured at the seed, the one clean measurement). A third rule,
+   the volume floor, drops a candidate under 8 µL in all (`min_volume_ul`, the user's choice;
+   see below).
+
+Kept branches are named `branch_001`, ... from head to foot. The pipeline
+(`src/aorta_branch/pipeline.py`) runs preprocessing, the detection input, OOF and the finish on
+a CT and mask and writes the challenge's JSON. Its settings are `configs/detect.yaml` with the
+round 3 pick on top; PR 8 writes the pick into the config and freezes it.
+
+**Viewer** (the user's choices): each kept branch is solid where it is measured (to 10 mm or its
+first split) and see-through beyond; a dot marks each ostium and an arrow each direction, with
+the name and radius. Dropped candidates are not shown.
+
+**Synthetic aortas** (final settings, both voxel sizes): every branch is kept once, with no
+extras. For branches leaving straight out, the ostium is within 0.6 mm (0.8 mm voxels) and
+1.5 mm (1.5 mm voxels) of the truth, the direction within 14 degrees, and the radius within 12%
+for radii of 1.5 mm and more. The 2 mm branch reads wide (radius 1.1 and 1.3 mm instead of 1.0),
+so it is never dropped as narrow. Known limits: a branch that bends within its first 5 mm gets
+the direction of its first 5 mm, not of its very start (curved branch 15 to 17 degrees, the
+branch passing the vertebra 20 to 38 degrees, the one lying beside the aorta 54 to 60 degrees),
+and the trunk's split reads at 10 to 11 mm instead of 7 mm (the two daughters stay joined in
+the layers until they separate).
+
+**Training scans** (`scripts/phase3_finish.py`, tables in `outputs/phase3/finish/`). On the 17
+normal scans OOF gives 230 candidates: 171 are kept, 30 dropped as too short, 26 as too
+narrow and 3 as too small (the volume floor). Every narrow one measures 1.6 to 2.0 mm across,
+just under the line; every kept one is 2.0 mm or more. The three low-contrast stress scans (not
+used for any choice) keep 12 of 31, 14 of 132 and 1 of 22.
+
+**The volume floor** (decided from the count, the user's choice): among the kept branches of the
+normal scans, 3 are smaller than 8 µL (subject 4: 2.1 µL; subject 25: 5.5 and 2.5 µL), so the
+size rules alone do not remove every speck. They pass the 5 mm rule because the gap between the
+wall and the candidate's start counts as followed. The stress scans keep 9 more. The smallest
+real branch that counts (2 mm across, followed 5 mm) is about 16 µL, and still about 9 µL if
+OOF's candidate starts 2 mm out, so the user chose to add an 8 µL floor (`min_volume_ul`). With
+it, those 3 (and the stress scans' 9) are dropped as too small, and every synthetic branch is
+still kept.
+
+**Time and memory** (the whole pipeline from the raw files, a fresh process per scan, on this
+laptop): subjects 1, 7 and 13 take 12 to 14 s with a peak of 0.5 to 1.1 GB; subject 25, the
+largest, takes 56.5 s and 2.0 GB. The challenge's target is 60 s per case on 4 cores and 8 GB.
