@@ -1285,3 +1285,41 @@ def plot_bone(
         Path(save_to).parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(save_to, dpi=110, bbox_inches="tight")
     return fig
+
+
+def plot_match_curve(
+    curve: pd.DataFrame,
+    chosen_mm: float,
+    second_mm: float,
+    save_to: Path | str | None = None,
+) -> Figure:
+    """Pooled counts against the match distance: reference branches found, ours matched.
+
+    ``curve`` comes from :func:`aorta_branch.evaluate.count_curve`.
+    """
+    fig, (left, right) = plt.subplots(1, 2, figsize=(10, 3.8), layout="constrained")
+    left.plot(curve.match_mm, curve.matched, "o-", color="#1f77b4", label="matched")
+    left.plot(curve.match_mm, curve.missed, "s-", color="#d62728", label="reference missed")
+    left.plot(curve.match_mm, curve.not_in_reference, "^-", color="#7f7f7f",
+              label="ours not in reference")  # fmt: skip
+    left.set(xlabel="match distance between ostia (mm)", ylabel="branches (all cases)")
+    left.legend(fontsize=8)
+    right.plot(curve.match_mm, curve.recall, "o-", color="#1f77b4", label="recall")
+    right.plot(curve.match_mm, curve.precision, "^-", color="#7f7f7f",
+               label="precision (a lower bound: the reference is a draft)")  # fmt: skip
+    right.plot(curve.match_mm, curve.f1, "s-", color="#2ca02c", label="F1")
+    right.set(xlabel="match distance between ostia (mm)", ylabel="share", ylim=(0, 1.02))
+    right.legend(fontsize=8)
+    for ax in (left, right):
+        ax.axvline(chosen_mm, color="#111", linewidth=1)
+        ax.axvline(second_mm, color="#111", linewidth=1, linestyle=":")
+        ax.grid(alpha=0.3)
+    fig.suptitle(
+        f"Held-out cases: counts against the match distance "
+        f"(solid line: {chosen_mm:g} mm, fixed in advance; dotted: {second_mm:g} mm)",
+        fontsize=10,
+    )
+    if save_to is not None:
+        Path(save_to).parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(save_to, dpi=130, bbox_inches="tight")
+    return fig
