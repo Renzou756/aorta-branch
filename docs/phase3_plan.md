@@ -480,3 +480,48 @@ disagree.
 
 **Nothing changes in the results.** The 20 training scans give byte-identical JSON files and
 branch tables to PR 7's.
+
+## 19. The held-out test (written before it is run)
+
+The 5 annotated cases (19 to 23) are run once with the frozen pipeline (section 18). This
+section fixes how they are scored **before** any prediction is compared with an answer, so the
+rules cannot be bent to suit the results. Nothing is changed after the run: whatever the numbers
+are, they are the result. A later fix would be a new version that these cases can no longer
+score fairly.
+
+**What the answers are.** The organisers' annotations (`data/eval/case_*/annotations.json`, never
+committed) are drafts: their notes say each case still needs expert review and that not every
+branch has been found. They list 19 branches across the 5 cases, while the pipeline keeps about
+10 per training scan. So a branch of ours with no answer near it is reported as **"not in the
+reference"**, not as wrong, and precision is a lower bound. Recall (how many of their branches
+we find) is the more trustworthy number. These facts and the field names were read after the
+freeze; no answer value was looked at before the run.
+
+**Pairing.** Each of our branches is paired with at most one answer branch and each answer with
+at most one of ours, closest ostia first. A pair counts if the ostia are at most **5 mm** apart
+(the user's choice; about 3 voxels at these scans' 1.5 mm). **10 mm** is reported as a looser
+second view. A chart shows how the counts change as the distance goes from 1 to 15 mm.
+
+**Numbers reported**, per case and pooled over all 5 cases:
+
+- **Branch finding** (the challenge's 45%): matched, ours not in the reference, answers missed;
+  precision, recall and F1.
+- **Ostium error** (25%): distance between paired ostia, in mm.
+- **Branch quality** (15%): whether our seed lands inside the paired answer's branch outline
+  (its label in `daughters#_draft.nii.gz`, at the nearest voxel); the distance between seeds;
+  the angle between the two directions; and our radius minus theirs. Answers with no radius
+  (`null`, which their notes say means unresolved) are left out of the radius numbers and
+  counted.
+- **Speed and memory** (10%): a fresh process per case from the raw files, as a user would run
+  it. Its JSON must equal the scored one.
+
+**Pages.** One 3D page per case shows our branches with the answers' ostia and directions in
+red, so the unmatched ones can be looked at by eye. That look is reported separately, as
+"looks correct", and changes no number.
+
+**Code.** `src/aorta_branch/evaluate.py` (reading the answers, pairing, the numbers), tested only
+on synthetic aortas, and `scripts/heldout.py`, which runs everything and writes
+`outputs/heldout/` (our predictions, tables, the chart). The answers' files never leave `data/`.
+
+The report must also repeat section 5: these cases are held out from this rebuild, not from the
+original hackathon entry, whose team used them for development.

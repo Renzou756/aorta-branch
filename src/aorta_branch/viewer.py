@@ -273,6 +273,15 @@ function traces(option) {{
   return t;
 }}
 // The same fixed box in every panel, so that all panels show the same scale and view.
+DATA.reference.forEach((r, n) => {{
+  traces.push({{type: "scatter3d", mode: "lines+markers+text", x: [r.ostium[0], r.tip[0]],
+               y: [r.ostium[1], r.tip[1]], z: [r.ostium[2], r.tip[2]],
+               line: {{color: "#d62728", width: 5, dash: "dash"}},
+               marker: {{size: [6, 0], color: "#d62728", symbol: "diamond"}},
+               text: ["ref " + r.name, ""], textposition: "bottom center",
+               textfont: {{size: 10, color: "#d62728"}}, legendgroup: "reference",
+               showlegend: n === 0, name: "reference (organisers)", hoverinfo: "text"}});
+}});
 const side = DATA.box.map(([low, high]) => high - low);
 const longest = Math.max(...side);
 function layout() {{
@@ -339,8 +348,14 @@ REST_OPACITY = 0.25
 ARROW_MM = 12.0
 
 
-def branch_page_data(data: DetectInput, branches: Sequence[Any], names: Sequence[str]) -> dict:
-    """What a branch page draws. ``branches`` are :class:`aorta_branch.finish.Branch`."""
+def branch_page_data(
+    data: DetectInput,
+    branches: Sequence[Any],
+    names: Sequence[str],
+    reference: Sequence[Any] = (),
+) -> dict:
+    """What a branch page draws. ``branches`` are :class:`aorta_branch.finish.Branch`;
+    ``reference`` (optional) are :class:`aorta_branch.evaluate.Reference`, drawn in red."""
     aorta = surface(data, np.argwhere(data.aorta), min_step=2)
     items = []
     for n, (b, name) in enumerate(zip(branches, names, strict=True)):
@@ -358,7 +373,15 @@ def branch_page_data(data: DetectInput, branches: Sequence[Any], names: Sequence
             }
         )
     shapes = [aorta, *(i["measured"] for i in items), *(i["rest"] for i in items if i["rest"])]
-    return {"aorta": aorta, "branches": items, "box": _box(shapes)}
+    ref = [
+        {
+            "name": r.instance_id,
+            "ostium": [float(v) for v in r.ostium_mm],
+            "tip": [float(v) for v in r.ostium_mm + ARROW_MM * r.direction],
+        }
+        for r in reference
+    ]
+    return {"aorta": aorta, "branches": items, "reference": ref, "box": _box(shapes)}
 
 
 def branch_table_html(branches: Sequence[Any], names: Sequence[str]) -> str:
@@ -390,6 +413,7 @@ def write_branch_page(
     links: Mapping[str, str] | None = None,
     intro_html: str = "",
     inline_js: bool = False,
+    reference: Sequence[Any] = (),
 ) -> Path:
     """Write one scan's branch page (plotly.js shared from the parent folder, as above)."""
     path = Path(path)
@@ -411,7 +435,7 @@ def write_branch_page(
         nav=nav,
         intro=intro_html,
         table=branch_table_html(branches, names),
-        data=json.dumps(branch_page_data(data, branches, names), separators=(",", ":")),
+        data=json.dumps(branch_page_data(data, branches, names, reference), separators=(",", ":")),
         rest=REST_OPACITY,
     )
     path.write_text(text, encoding="utf-8")
@@ -435,7 +459,8 @@ td, th {{ border: 1px solid #ddd; padding: .15em .5em; text-align: right; }}
 {intro}
 <p class="info">Grey: aorta. Each branch has its own colour: solid where it is measured (up to
 10 mm from the aorta, or its first split), see-through beyond. Black dots: ostia. Arrows: the
-direction each branch leaves in. Click a name in the legend to hide or show that branch.</p>
+direction each branch leaves in. Red, if shown: the reference annotations' ostia and directions.
+Click a name in the legend to hide or show it.</p>
 <div id="plot"></div>
 {table}
 <script>
@@ -470,6 +495,15 @@ DATA.branches.forEach(b => {{
                textposition: "top center", textfont: {{size: 10, color: "#111"}},
                legendgroup: b.name, showlegend: false, name: label + " (ostium)",
                hoverinfo: "name"}});
+}});
+DATA.reference.forEach((r, n) => {{
+  traces.push({{type: "scatter3d", mode: "lines+markers+text", x: [r.ostium[0], r.tip[0]],
+               y: [r.ostium[1], r.tip[1]], z: [r.ostium[2], r.tip[2]],
+               line: {{color: "#d62728", width: 5, dash: "dash"}},
+               marker: {{size: [6, 0], color: "#d62728", symbol: "diamond"}},
+               text: ["ref " + r.name, ""], textposition: "bottom center",
+               textfont: {{size: 10, color: "#d62728"}}, legendgroup: "reference",
+               showlegend: n === 0, name: "reference (organisers)", hoverinfo: "text"}});
 }});
 const side = DATA.box.map(([low, high]) => high - low);
 const longest = Math.max(...side);
