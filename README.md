@@ -102,6 +102,19 @@ uv run python scripts/phase3_finish.py --timing 3   # every training scan: outpu
 
 The second command also writes one 3D page per scan to `data/processed/contest/viewer/finish/` (open it through the local web server above): each branch is solid where it is measured and see-through beyond, with its ostium, direction arrow and radius.
 
+### Held-out test
+
+The finished pipeline was run once on the 5 annotated evaluation cases, with the scoring rules written down beforehand (plan, section 19; `uv run python scripts/heldout.py`, results in `outputs/heldout/`). The organisers' answers are incomplete drafts (19 branches in 5 cases), so recall is the trustworthy number and precision is only a lower bound.
+
+- **15 of the 19 reference branches found** (recall 0.79) when ostia must be within 5 mm; precision at least 0.50, F1 0.61. The 10 mm view is the same.
+- **Ostia** of found branches are a median 1.2 mm from the reference (worst 3.0 mm), and all 15 of our seeds lie inside the reference branch.
+- **Directions** are the weakest part: median angle 14°, worst 28°. Radii can't be judged: only 2 matched reference branches have one.
+- **2.5 to 11 s and under 750 MB per scan**, with identical answers on a fresh run.
+
+![Counts against the match distance](outputs/heldout/match_curve.png)
+
+Five cases are a small sample, so these numbers are rough. These cases were held out from this rebuild, but the original hackathon team used them during development.
+
 ## Layout
 
 | Path | What it holds |

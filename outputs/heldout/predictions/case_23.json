@@ -1,0 +1,68 @@
+{
+  "case_id": "case_23",
+  "parent": {
+    "instance_id": "aorta"
+  },
+  "daughters": [
+    {
+      "instance_id": "branch_001",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        4.59,
+        -144.88,
+        257.77
+      ],
+      "seed_xyz_mm": [
+        0.87,
+        -142.96,
+        260.51
+      ],
+      "radius_mm": 1.57,
+      "direction_xyz": [
+        -0.7429,
+        0.3838,
+        0.5484
+      ]
+    },
+    {
+      "instance_id": "branch_002",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        15.74,
+        -156.03,
+        250.4
+      ],
+      "seed_xyz_mm": [
+        17.39,
+        -157.98,
+        246.27
+      ],
+      "radius_mm": 1.71,
+      "direction_xyz": [
+        0.2704,
+        -0.2893,
+        -0.9183
+      ]
+    },
+    {
+      "instance_id": "branch_003",
+      "parent_instance_id": "aorta",
+      "ostium_xyz_mm": [
+        7.28,
+        -148.64,
+        231.47
+      ],
+      "seed_xyz_mm": [
+        12.47,
+        -146.73,
+        232.66
+      ],
+      "radius_mm": 1.34,
+      "direction_xyz": [
+        0.955,
+        0.2008,
+        0.2184
+      ]
+    }
+  ]
+}

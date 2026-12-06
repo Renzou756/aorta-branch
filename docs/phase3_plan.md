@@ -525,3 +525,38 @@ on synthetic aortas, and `scripts/heldout.py`, which runs everything and writes
 
 The report must also repeat section 5: these cases are held out from this rebuild, not from the
 original hackathon entry, whose team used them for development.
+
+### Results (run once, after the rules above were approved)
+
+The run used the frozen pipeline unchanged; the rules above were not touched afterwards. Tables
+and the chart are in `outputs/heldout/` (`cases.csv`, `pairs.csv`, `curve.csv`,
+`match_curve.png`, `timing.csv`, and our predictions in `predictions/`).
+
+| Case | Ours | Reference | Matched | Ours not in reference | Missed |
+|---|---|---|---|---|---|
+| 19 | 5 | 3 | 3 | 2 | 0 |
+| 20 | 5 | 4 | 3 | 2 | 1 |
+| 21 | 9 | 3 | 3 | 6 | 0 |
+| 22 | 8 | 6 | 5 | 3 | 1 |
+| 23 | 3 | 3 | 1 | 2 | 2 |
+| **All** | **30** | **19** | **15** | **15** | **4** |
+
+- **Finding, at 5 mm:** recall **0.79** (15 of the 19 reference branches found), precision at
+  least 0.50 (a lower bound, since the reference is an incomplete draft), F1 0.61. The 10 mm
+  view gives exactly the same numbers: every pair is within 3 mm, and the 4 missed branches have
+  none of ours within 11 mm (one is 11 to 12 mm away).
+- **Ostium error** of the 15 pairs: median **1.2 mm**, worst 3.0 mm (under 2 voxels).
+- **Seeds:** all **15 of 15** of our seeds land inside the paired reference branch's outline;
+  median distance between seeds 1.1 mm.
+- **Direction:** median angle **14°**, worst 28°. Seven pairs are between 18° and 28°.
+- **Radius:** only 2 of the 15 paired reference branches have a radius (13 are unresolved), so
+  this is two numbers, not a measurement: ours is 0.47 mm and 0.09 mm larger.
+- **Speed and memory** (fresh process per case): 2.5 to 11.2 s, peak 345 to 733 MB. Each fresh
+  run gave a byte-identical answer to the scored one.
+
+What this does and does not show: the branches the organisers marked are mostly found and placed
+within about 1 to 3 mm, which is the measured part. Whether our 15 extra branches are real
+vessels the draft has not marked yet, or false finds, is not measured; the 3D pages
+(`data/processed/contest/viewer/heldout/`, reference in red) are for a "looks correct" check
+only. Directions are the weakest measured part. Five cases and 19 reference branches are a small
+sample, so these numbers are rough.
