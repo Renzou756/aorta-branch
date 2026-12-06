@@ -7,9 +7,8 @@ The answer is written in the challenge's JSON format, one file per case. Run it 
 
     uv run python -m aorta_branch.pipeline CT.nii.gz MASK.nii.gz --out result.json
 
-Settings: ``configs/detect.yaml`` with the user's final pick from the contest
-(``configs/picks.yaml``, :data:`FINAL_PICK`) on top. PR 8 writes the pick into the config itself
-and freezes it.
+Settings: ``configs/detect.yaml``, frozen (version 1): the method the user picked in the contest
+and its settings, all in that one file.
 """
 
 from __future__ import annotations
@@ -27,15 +26,11 @@ import SimpleITK as sitk
 
 from aorta_branch import io, preprocess
 from aorta_branch.config import DetectConfig, load_config, load_detect_config
-from aorta_branch.contest import DEFAULT_PICKS_PATH, load_picks
 from aorta_branch.detect import Candidate, DetectInput, build_input
 from aorta_branch.finish import Branch, finish
 from aorta_branch.methods import METHODS
-from aorta_branch.phase3 import with_settings
 from aorta_branch.preprocess import PreparedCase
 
-#: The contest step whose pick is the final method and settings (docs/phase3_plan.md, section 16).
-FINAL_PICK = "round3/oof"
 #: Decimal places in the JSON file.
 MM_DECIMALS = 2
 DIRECTION_DECIMALS = 4
@@ -55,20 +50,10 @@ class CaseResult:
         return [f"branch_{n:03d}" for n in range(1, len(self.branches) + 1)]
 
 
-def final_config(
-    detect_path: Path | str | None = None, picks_path: Path | str = DEFAULT_PICKS_PATH
-) -> tuple[str, DetectConfig]:
-    """``(method, settings)``: the detection config with the final pick applied."""
-    cfg = load_detect_config(detect_path) if detect_path else load_detect_config()
-    pick = load_picks(picks_path)["picks"][FINAL_PICK]["settings"]
-    method = FINAL_PICK.split("/")[-1]
-    return method, with_settings(cfg, pick)
-
-
-def find_branches(prepared: PreparedCase, method: str, cfg: DetectConfig) -> CaseResult:
-    """Run detection and the finish on a preprocessed case."""
+def find_branches(prepared: PreparedCase, cfg: DetectConfig) -> CaseResult:
+    """Run detection (the config's method) and the finish on a preprocessed case."""
     data = build_input(prepared, cfg)
-    candidates = METHODS[method](data, cfg)
+    candidates = METHODS[cfg.method](data, cfg)
     measured = finish(data, candidates, cfg.finish)
     kept = [b for b in measured if b.dropped is None]
     # Named from head to foot (physical z falls towards the feet in SimpleITK's frame).
@@ -86,14 +71,12 @@ def run_images(
     image: sitk.Image,
     mask: sitk.Image,
     case_id: str,
-    method: str | None = None,
     cfg: DetectConfig | None = None,
 ) -> CaseResult:
-    """The whole pipeline on a CT and mask already in memory."""
-    if method is None or cfg is None:
-        method, cfg = final_config()
+    """The whole pipeline on a CT and mask already in memory (default: the frozen settings)."""
+    cfg = cfg or load_detect_config()
     prepared = preprocess.prepare(image, mask, load_config(), case_id)
-    return find_branches(prepared, method, cfg)
+    return find_branches(prepared, cfg)
 
 
 def run_files(
@@ -106,13 +89,13 @@ def run_files(
 
     With ``use_cache``, preprocessing is read from (or written to) the Phase 2 cache.
     """
-    method, cfg = final_config()
+    cfg = load_detect_config()
     case_id = case_id or _case_name(Path(image_path))
     if use_cache:
         prepared = preprocess.prepare_case(image_path, mask_path, load_config(), case_id)
-        return find_branches(prepared, method, cfg)
+        return find_branches(prepared, cfg)
     image, mask = io.load_image(image_path), io.load_image(mask_path)
-    return run_images(image, mask, case_id, method, cfg)
+    return run_images(image, mask, case_id, cfg)
 
 
 def to_json(result: CaseResult) -> dict[str, Any]:

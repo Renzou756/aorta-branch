@@ -15,7 +15,7 @@ from aorta_branch.detect import Candidate
 from aorta_branch.score import Score, score
 
 PRE = config.load_config()
-CFG = config.load_detect_config()
+CFG = config.load_detect_config(config.CONTEST_START_PATH)
 #: Scenes every method must solve completely, at both resolutions.
 CLEAN = ("straight", "close_pair", "trunk_split", "curved_branch", "continuing", "near_end", "none")
 
@@ -190,7 +190,7 @@ def test_unknown_sweep_setting_is_an_error():
     ],
 )
 def test_bad_fill_values_are_rejected(section, key, value):
-    with config.DEFAULT_DETECT_PATH.open(encoding="utf-8") as f:
+    with config.CONTEST_START_PATH.open(encoding="utf-8") as f:
         data = copy.deepcopy(yaml.safe_load(f))
     data["fills"][section][key] = value
     with pytest.raises(config.ConfigError):

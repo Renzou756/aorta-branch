@@ -14,7 +14,7 @@ from aorta_branch import config, detect, preprocess, wallscan
 from aorta_branch.score import Score, score
 
 PRE = config.load_config()
-CFG = config.load_detect_config()
+CFG = config.load_detect_config(config.CONTEST_START_PATH)
 
 
 @cache
@@ -130,7 +130,7 @@ def test_merge_joins_paths_that_run_together_and_keeps_others():
     ("key", "value"), [("tilts_deg", [30, 0]), ("tilts_deg", [0, 90]), ("typo", 1), ("turn_deg", 0)]
 )
 def test_bad_wall_scan_values_are_rejected(key, value):
-    with config.DEFAULT_DETECT_PATH.open(encoding="utf-8") as f:
+    with config.CONTEST_START_PATH.open(encoding="utf-8") as f:
         data = copy.deepcopy(yaml.safe_load(f))
     data["wall_scan"][key] = value
     with pytest.raises(config.ConfigError):

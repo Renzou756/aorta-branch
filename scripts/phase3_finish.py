@@ -23,7 +23,7 @@ from time import perf_counter
 import pandas as pd
 
 from aorta_branch import io, phase2, pipeline, viewer
-from aorta_branch.config import load_config
+from aorta_branch.config import load_config, load_detect_config
 from aorta_branch.contest import DEFAULT_CACHE_DIR
 from aorta_branch.phase3 import DEFAULT_OUTPUT_DIR, LOW_CONTRAST_CNR
 
@@ -37,12 +37,12 @@ def main() -> int:
     args = parser.parse_args()
 
     cases = io.find_training_cases()
-    method, cfg = pipeline.final_config()
+    cfg = load_detect_config()
     prepared = phase2.prepare_all(cases, load_config(), verbose=True)
     rows, counts, results = [], [], {}
     for name, case in prepared.items():
         start = perf_counter()
-        result = pipeline.find_branches(case, method, cfg)
+        result = pipeline.find_branches(case, cfg)
         seconds = perf_counter() - start
         results[name] = result
         pipeline.write_json(result, OUT / "predictions" / f"{name}.json")

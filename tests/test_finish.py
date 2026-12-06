@@ -18,7 +18,7 @@ from aorta_branch import config, contest, detect, finish, pipeline, preprocess, 
 from aorta_branch.methods import METHODS
 
 PRE = config.load_config()
-METHOD, CFG = pipeline.final_config()
+CFG = config.load_detect_config()
 #: Scenes whose branches leave straight out of the aorta for at least 10 mm.
 STRAIGHT_OUT = ["straight", "smallest", "close_pair", "continuing", "near_end", "leaks", "calcium"]
 
@@ -29,7 +29,7 @@ def scene(name, spacing_mm=0.8, tilt_deg=0.0):
         name, spacing_mm=spacing_mm, noise_sd_hu=20.0, tilt_deg=tilt_deg
     )
     prepared = preprocess.prepare(phantom.image, phantom.mask, PRE, name)
-    return phantom, prepared, pipeline.find_branches(prepared, METHOD, CFG)
+    return phantom, prepared, pipeline.find_branches(prepared, CFG)
 
 
 def matched(name, spacing_mm=0.8, tilt_deg=0.0):
@@ -49,10 +49,32 @@ def angle_deg(a, b):
 # --------------------------------------------------------------------------- the final settings
 
 
-def test_the_pipeline_uses_the_final_pick():
-    pick = contest.load_picks()["picks"][pipeline.FINAL_PICK]["settings"]
-    assert METHOD == "oof" and METHOD in METHODS
-    assert CFG == contest.with_settings(config.load_detect_config(), pick)
+def test_the_frozen_config_is_the_starting_values_plus_the_users_pick():
+    """detect.yaml (frozen) and the contest's record can never disagree."""
+    start = config.load_detect_config(config.CONTEST_START_PATH)
+    pick = contest.load_picks()["picks"]["round3/oof"]["settings"]
+    assert CFG.version == 1 and start.version == 0
+    assert replace(CFG, version=0) == contest.with_settings(start, pick)
+    assert CFG.method == "oof"
+
+
+def test_the_config_names_only_methods_that_exist():
+    assert set(config.DETECT_METHODS) == set(METHODS)
+
+
+def test_an_unknown_method_is_rejected():
+    with config.DEFAULT_DETECT_PATH.open(encoding="utf-8") as f:
+        data = yaml.safe_load(f)
+    data["method"] = "magic"
+    with pytest.raises(config.ConfigError):
+        config.detect_config_from_dict(data)
+
+
+def test_the_pipeline_runs_the_method_the_config_names():
+    _, prepared, _ = scene("straight")
+    result = pipeline.find_branches(prepared, replace(CFG, method="frangi"))
+    frangi = METHODS["frangi"](result.data, CFG)
+    assert len(result.candidates) == len(frangi)
 
 
 @pytest.mark.parametrize(
@@ -141,7 +163,7 @@ def test_a_candidate_too_short_is_dropped():
     _, prepared, result = scene("straight")
     data = result.data
     cut = []
-    for c in METHODS[METHOD](data, CFG):
+    for c in METHODS[CFG.method](data, CFG):
         near = data.distance_mm[tuple(c.voxels.T)] <= 4.0
         cut.append(replace(c, voxels=c.voxels[near]))
     measured = finish.finish(data, cut, CFG.finish)
@@ -158,7 +180,7 @@ def test_a_candidate_too_short_is_dropped():
 )
 def test_the_size_rules_drop_what_they_should(change, reason):
     _, prepared, _ = scene("straight")
-    result = pipeline.find_branches(prepared, METHOD, contest.with_settings(CFG, change))
+    result = pipeline.find_branches(prepared, contest.with_settings(CFG, change))
     assert result.branches == []
     assert {b.dropped for b in result.dropped} == {reason}
 
