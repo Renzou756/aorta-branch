@@ -54,6 +54,13 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], footer { display: non
 .ab-steps li.done { color: #D7DCE2; }
 .ab-steps li.done::before { content: "✓"; color: #4CC285; margin-right: 8px; }
 .ab-steps li.todo::before { content: "·"; margin-right: 12px; }
+.ab-steps li.doing { color: #D7DCE2; }
+.ab-steps li.doing::before { content: ""; display: inline-block; box-sizing: border-box;
+  width: 10px; height: 10px; margin-right: 8px; vertical-align: -1px; border-radius: 999px;
+  border: 1.5px solid #2A313B; border-top-color: #D7DCE2;
+  animation: ab-spin 800ms linear infinite; }
+@keyframes ab-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ab-steps li.doing::before { animation: none; } }
 .ab-time { font-family: var(--data); font-size: 12px; color: #8B949E; }
 .stButton button[kind="primary"] { background: #E6EAEE; color: #07090C; border-radius: 6px;
   border: none; min-height: 32px; }
@@ -90,9 +97,14 @@ def example_run(on_step: dashboard.StepCallback) -> Run:
     return store["run"]
 
 
+def step_state(n: int, done: int) -> str:
+    """``done``, ``doing`` (the running step, which spins) or ``todo``."""
+    return "done" if n < done else "doing" if n == done else "todo"
+
+
 def steps_html(done: int, seconds: float | None = None) -> str:
     items = "".join(
-        f'<li class="{"done" if n < done else "todo"}">{html.escape(step)}</li>'
+        f'<li class="{step_state(n, done)}">{html.escape(step)}</li>'
         for n, step in enumerate(dashboard.STEPS)
     )
     time = f'<div class="ab-time">{seconds:.1f} s</div>' if seconds is not None else ""

@@ -83,6 +83,7 @@ hairline border with a wide shadow; viewports have no radius.
 | `press` | scale 0.96, 160 ms |
 | `glide` | 480–600 ms (planes and cursor to a branch, camera moves) |
 | `intro` | 2.3 s sweep, branches grow over 950 ms each |
+| `spinner` | a 10 px ring, one turn per 800 ms (linear), beside the step that is running |
 
 Rules: every motion has a meaning; numbers never animate; no bounce or elastic easing, no
 pulsing dots, no marquees; everything is skipped under `prefers-reduced-motion`.
