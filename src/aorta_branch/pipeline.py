@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter
@@ -50,11 +51,29 @@ class CaseResult:
         return [f"branch_{n:03d}" for n in range(1, len(self.branches) + 1)]
 
 
-def find_branches(prepared: PreparedCase, cfg: DetectConfig) -> CaseResult:
-    """Run detection (the config's method) and the finish on a preprocessed case."""
+#: Stages :func:`find_branches` reports to its ``progress`` callback, in order.
+FOUND = "found"  # the method has found its candidates
+MEASURED = "measured"  # the finish has traced and measured them
+
+
+def find_branches(
+    prepared: PreparedCase,
+    cfg: DetectConfig,
+    progress: Callable[[str], None] | None = None,
+) -> CaseResult:
+    """Run detection (the config's method) and the finish on a preprocessed case.
+
+    ``progress``, if given, is called with :data:`FOUND` and then :data:`MEASURED` as each stage
+    ends (the dashboard ticks its steps with it). It only reports; results are the same with or
+    without it.
+    """
     data = build_input(prepared, cfg)
     candidates = METHODS[cfg.method](data, cfg)
+    if progress is not None:
+        progress(FOUND)
     measured = finish(data, candidates, cfg.finish)
+    if progress is not None:
+        progress(MEASURED)
     kept = [b for b in measured if b.dropped is None]
     # Named from head to foot (physical z falls towards the feet in SimpleITK's frame).
     kept.sort(key=lambda b: -float(b.ostium_mm[2]))

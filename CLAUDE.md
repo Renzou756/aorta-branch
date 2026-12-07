@@ -42,6 +42,7 @@ A healthcare hackathon project (placed fourth) being rebuilt as a clean, reprodu
 - Code structure: importable modules in `src/aorta_branch/`. Phases 1 and 2 each have one narrated notebook in `notebooks/`, written in a clear, conversational tone. Phase 3 uses scripts in `scripts/` and the 3D viewer instead (the user's choice). Either way, the code stays thin and calls named functions from `src/`. All pipeline logic is plain functions independent of any interface, so the notebooks, scripts, tests and the dashboard share the same code. A small `tests/` folder checks coordinate handling on synthetic volumes.
 - The finished project will later feed a conversational PDF report, a short article and an explainer video (made separately). Figures are saved as files so the report can reuse them.
 - The challenge PDF is committed in `docs/`. Notebook outputs and derived figures may be committed; the data is de-identified hackathon data.
+- Real scans and the public site (the user's decision, Phase 4): the public site's only example is the synthetic one (`example.py`), and no subject data goes onto it. The local five-minute demo (PR 4) may use real development scans. The challenge PDF sets no data-use terms either way; showing a real case on the site would need the organisers' (Toralis Labs) written OK first.
 - Files with a slightly non-orthonormal direction (rounding) are corrected on load, not excluded (see Data). Clearly non-rotational transforms still raise an error.
 - Preprocessing (Phase 2) is part of the pipeline and runs on every scan, including new scans dropped into the dashboard. Preprocessed files written to disk are only a disposable, gitignored cache (for example `data/processed/`), never the new source data.
 - Phase 4 scan-quality check: it stays silent when the scan looks normal. Otherwise it explains the problem in plain language at the top of the results (for example weak contrast, so vessels can't be told from tissue, and the render may be incomplete). Warnings never stop the run; only inputs that can't be run at all (unreadable file, mismatched grids, empty mask) stop with a message. It reuses Phase 1's fixed rules (`phase1.FLAG_CHECKS`), so no new thresholds are tuned.
@@ -63,7 +64,7 @@ GitHub Actions (`.github/workflows/ci.yml`, spec in `docs/ci_plan.md`) checks ev
 - CI must pass before a PR is ready for review; fix failures before asking for review.
 - Never merge.
 - Every PR description reports the local result of `uv run pytest -m realdata`, or "N/A: no pipeline change".
-- Synthetic test volumes come from `tests/phantoms.py`.
+- Synthetic test volumes come from `src/aorta_branch/phantoms.py` (moved there in Phase 4 for the dashboard's example; `tests/phantoms.py` re-exports it).
 - No scans in the repo; figures are fine.
 
 ## Phase 1 – data analysis (complete: PRs 1–4 merged and reviewed)
