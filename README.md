@@ -115,6 +115,20 @@ The finished pipeline was run once on the 5 annotated evaluation cases, with the
 
 Five cases are a small sample, so these numbers are rough. These cases were held out from this rebuild, but the original hackathon team used them during development.
 
+## Dashboard (Phase 4, in progress)
+
+A local web app: upload a CT angiogram and its aorta mask (NIfTI, same grid), or try the
+synthetic example, a computer-drawn abdominal scan that holds no one's data. It runs the frozen
+pipeline and lists the branches it found. The 3D view and live slice panels are being added.
+
+```bash
+uv run streamlit run app/streamlit_app.py
+```
+
+Uploaded files are read from a temporary folder that is deleted at once; nothing is stored. The
+page follows the design system in [`DESIGN.md`](DESIGN.md); the plan is
+[`docs/phase4_plan.md`](docs/phase4_plan.md).
+
 ## Layout
 
 | Path | What it holds |

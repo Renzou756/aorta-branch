@@ -1,0 +1,15 @@
+# Streamlit settings for the dashboard (app/streamlit_app.py). Colours from DESIGN.md.
+# The upload size cap (server.maxUploadSize) is set in Phase 4 PR 4 from measured memory.
+
+[theme]
+base = "dark"
+backgroundColor = "#0C1015"
+secondaryBackgroundColor = "#0A0D11"
+textColor = "#D7DCE2"
+primaryColor = "#E6EAEE"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

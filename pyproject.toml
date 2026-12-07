@@ -15,6 +15,7 @@ dependencies = [
     "scikit-image>=0.26.0",
     "scipy>=1.18.1",
     "simpleitk>=2.5.7",
+    "streamlit>=1.50",
 ]
 
 [build-system]
