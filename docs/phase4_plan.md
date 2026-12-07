@@ -104,9 +104,9 @@ except for the branch shapes (5.6).
 ### 5.2 Header and toolbar
 
 - **Header**: line mark, "aorta-branch", the case name (the uploaded CT's file name without
-  `.nii` / `.nii.gz`; "Synthetic example" for the example; the mockup's "subject002" is a
+  `.nii` / `.nii.gz`; "Synthetic example" for the example; the mockup's case name is a
   placeholder), and in mono the study line ("CT
-  angiography · 251 × 241 × 176 · 0.69 × 0.69 × 0.80 mm · 5.7 s"). Right: "Research use only.
+  angiography · 512 × 512 × 400 · 0.70 × 0.70 × 0.80 mm · 6.0 s"; placeholder values). Right: "Research use only.
   Not for diagnostic use.", JSON / CSV / Report exports, and the one light primary button,
   **New scan**.
 - **Toolbar** under it: layer switches (Aorta, Ostia, Directions, Labels, Cut ends, Planes, Mask
@@ -138,7 +138,7 @@ plain language and stop the run.
 - **Axial, coronal, sagittal**: each panel is **cut live in the browser** from the scan through
   the cursor, over an 80 mm field centred on the selected ostium, CTA window W 700 / L 200,
   radiological orientation (patient right on the image left; anterior or superior at the top).
-  Overlays: panel title with its plane colour and the plane position ("z 1525.26 mm"),
+  Overlays: panel title with its plane colour and the plane position ("z 123.45 mm"),
   "W 700  L 200", orientation letters on each edge, a 10 mm scale bar, crosshairs in the other
   two planes' colours with a gap at the centre, the mask outline (marching squares on the
   resampled mask), a ring on every ostium that lies within 1.5 mm of the plane, and **the
@@ -170,8 +170,8 @@ plain language and stop the run.
   ("Right anterolateral wall"), Course ("Right, slightly inferior"), Ostium, Seed and Direction
   in mono, and the coordinate note (LPS: +x left, +y posterior, +z superior).
 - **Draft report**, "Generated from the measurements": one sentence per branch, the selected one
-  brighter, e.g. "Branch 3 arises from the right anterolateral wall at z 1525.3 mm, measures
-  5.08 mm and courses to the right, slightly inferiorly." Then "Both ends of the mask are cut
+  brighter, e.g. "Branch 3 arises from the right anterolateral wall at z 123.5 mm, measures
+  5.00 mm and courses to the right, slightly inferiorly." Then "Both ends of the mask are cut
   planes, not branch origins." The origin wall is the side of the aorta the ostium sits on,
   from the angle between the mask's centroid on that axial slice and the ostium (eight sectors).
   Course: components with |c| ≥ 0.5 are named, 0.25 ≤ |c| < 0.5 are "slightly".
@@ -185,8 +185,8 @@ plain language and stop the run.
 ### 5.5b Status bar (bottom)
 
 A 28 px bar across the full width, toolbar colour with a hairline on top, 12 px muted text: left,
-the crosshair position in mono, updated live as the planes move ("Crosshair  x −6.30  y 11.94
-z 1558.23 mm · LPS"); right, the method name only ("OOF tube filter"; the user dropped "no ML" and the held-out
+the crosshair position in mono, updated live as the planes move ("Crosshair  x 12.34  y −56.78
+z 123.45 mm · LPS"); right, the method name only ("OOF tube filter"; the user dropped "no ML" and the held-out
 figure as not useful there). It ends the screen like
 clinical viewers do, instead of the panels running into the window edge. No CT values are shown
 under the cursor: the browser only has the 8-bit windowed image, not Hounsfield units.
