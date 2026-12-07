@@ -120,8 +120,8 @@ Five cases are a small sample, so these numbers are rough. These cases were held
 | Path | What it holds |
 |---|---|
 | `src/aorta_branch/` | The code, as importable modules |
-| `notebooks/` | One narrated notebook per phase |
+| `notebooks/` | Narrated notebooks for Phases 1 and 2 |
 | `tests/` | Tests on small synthetic volumes (`phantoms.py` builds them) |
-| `scripts/` | Repository checks used by CI and pre-commit |
+| `scripts/` | Phase 3 runs (methods, contest, finish, held-out test) and repository checks used by CI and pre-commit |
 | `outputs/` | Tables and figures produced by the notebooks |
-| `docs/` | The challenge problem statement and the CI plan |
+| `docs/` | The challenge problem statement, the CI plan and the phase plans |
