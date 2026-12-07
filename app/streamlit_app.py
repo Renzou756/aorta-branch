@@ -4,8 +4,10 @@ Run locally with ``uv run streamlit run app/streamlit_app.py``. This file only l
 every calculation is a function in :mod:`aorta_branch.dashboard`. Colours, sizes and fonts come
 from ``DESIGN.md``.
 
-PR 2a: header, the New scan panel (uploads, the example, the five steps, input errors) and the
-findings list. The 3D view and live slice panels arrive in PR 2b.
+The header and the New scan panel (uploads, the example, the five steps, input errors) are
+Streamlit; the results view below them (toolbar, 3D view, the three live slice panels and the
+findings panel) is one HTML component, :func:`aorta_branch.dashboard.component_html`, whose every
+interaction runs in the browser without a Streamlit rerun.
 """
 
 from __future__ import annotations
@@ -13,67 +15,144 @@ from __future__ import annotations
 import html
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from aorta_branch import dashboard
 from aorta_branch.dashboard import InputError, Run
 
-st.set_page_config(page_title="aorta-branch", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(
+    page_title="aorta-branch",
+    page_icon=dashboard.favicon(),
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
 
-#: Branch colours, in order (DESIGN.md, branch-1…5).
-BRANCH_COLOURS = ("#5B9BF8", "#F59E4C", "#43C59E", "#B48CF2", "#EF6F9B")
 PRIVACY = "Files are processed on the app's server, deleted when the run ends, and never stored."
 SYNTHETIC_NOTE = "Synthetic example: a computer-drawn scan, not a patient."
 
-# DESIGN.md tokens. Fonts: Atkinson Hyperlegible Next and Mono, with system fallbacks until the
-# font files are bundled (PR 2b).
+#: The line mark: the aorta with branches leaving it.
+LOGO = (
+    '<svg class="ab-logo" width="16" height="16" viewBox="0 0 18 18" fill="none" '
+    'aria-hidden="true">'
+    '<path d="M8 1.5v15M8 6.5l6-2.5M8 10l-5 1.5M8 13l5 2" stroke="currentColor" stroke-width="1.8" '
+    'stroke-linecap="round"/></svg>'
+)
+#: Puts the user's light or dark choice on the page before the results view exists (the New
+#: scan panel on a first visit); the results view keeps it in step after that.
+THEME_LOADER = f"""<script>
+try {{
+  const root = window.parent.document.documentElement;
+  const saved = localStorage.getItem("{dashboard.THEME_KEY}");
+  if (saved) {{ root.classList.toggle("ab-light", saved === "light");
+    root.classList.toggle("ab-dark", saved !== "light"); }}
+}} catch (err) {{}}
+</script>"""
+#: The results view's height before its own script fits it to the browser window.
+VIEW_HEIGHT = 900
+
+# DESIGN.md tokens. Fonts: Atkinson Hyperlegible Next and Mono (bundled), system fallbacks.
+# Colours are the chrome's variables (dashboard.CHROME): dark, or light when <html> has the
+# class "ab-light", which the results view (or THEME_LOADER) sets from the user's choice.
 CSS = """
 <style>
+/*__FONT_FACES__*/
+/*__THEME__*/
 :root {
   --ui: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
   --data: "Atkinson Hyperlegible Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
-html, body, .stApp, [data-testid="stAppViewContainer"] { background: #0C1015; color: #D7DCE2; }
+html, body, .stApp, [data-testid="stAppViewContainer"] {
+  background: var(--bg-chrome); color: var(--text); }
 .stApp, .stApp p, .stApp label, .stApp button { font-family: var(--ui); font-size: 13px; }
 header[data-testid="stHeader"], [data-testid="stToolbar"], footer { display: none; }
 .block-container { padding: 0 16px 16px 16px !important; max-width: none !important; }
-.ab-header { display: flex; align-items: baseline; gap: 12px; padding: 12px 0 10px 0;
-  border-bottom: 1px solid #1A1F26; }
-.ab-brand { font-size: 14px; font-weight: 600; color: #F1F3F6; }
-.ab-case { font-size: 14px; color: #F1F3F6; }
-.ab-study { font-family: var(--data); font-size: 12px; color: #8B949E; }
-.ab-ruo { font-size: 12px; color: #8B949E; text-align: right; padding-top: 14px; }
-.ab-note { font-size: 12px; color: #8B949E; padding: 8px 0 0 0; }
+.ab-header { display: flex; align-items: baseline; gap: 12px; padding: 12px 0 10px 0; min-width: 0;
+  white-space: nowrap; overflow: hidden;
+  border-bottom: 1px solid var(--line); }
+.ab-logo { flex: none; align-self: center; color: var(--text); }
+.ab-rule { flex: none; align-self: center; width: 1px; height: 20px;
+  background: var(--line-strong); }
+.ab-brand { flex: none; font-size: 14px; font-weight: 600; color: var(--text-strong); }
+.ab-case { flex: none; font-size: 14px; font-weight: 600; color: var(--text-strong); }
+.ab-study { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--data);
+  font-size: 12px; color: var(--text-muted); }
+.ab-ruo { font-size: 12px; color: var(--text-muted); text-align: right; }
+.ab-note { font-size: 12px; color: var(--text-muted); padding: 8px 0 0 0; }
 .ab-steps { list-style: none; padding: 0; margin: 8px 0; }
-.ab-steps li { font-size: 13px; color: #8B949E; padding: 2px 0; }
-.ab-steps li.done { color: #D7DCE2; }
-.ab-steps li.done::before { content: "✓"; color: #4CC285; margin-right: 8px; }
+.ab-steps li { font-size: 13px; color: var(--text-muted); padding: 2px 0; }
+.ab-steps li.done { color: var(--text); }
+.ab-steps li.done::before { content: "✓"; color: var(--ok); margin-right: 8px; }
 .ab-steps li.todo::before { content: "·"; margin-right: 12px; }
-.ab-time { font-family: var(--data); font-size: 12px; color: #8B949E; }
-.ab-section { font-size: 16px; font-weight: 600; color: #F1F3F6; margin: 16px 0 8px 0; }
-.ab-list { width: 100%; border-collapse: collapse; }
-.ab-list td { white-space: nowrap; padding: 8px; border-bottom: 1px solid #1A1F26; }
-.ab-list td.num { font-family: var(--data); text-align: right; white-space: nowrap; }
-.ab-dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; margin-right: 8px; }
-.ab-muted { color: #8B949E; }
-.ab-placeholder { border: 1px solid #1A1F26; background: #000; color: #8B949E; font-size: 13px;
-  min-height: 420px; display: flex; align-items: center; justify-content: center; }
-.stButton button[kind="primary"] { background: #E6EAEE; color: #07090C; border-radius: 6px;
-  border: none; min-height: 32px; }
-.stButton button { border-radius: 6px; }
-*:focus-visible { outline: 2px solid #8AB4F8 !important; outline-offset: 2px; }
+.ab-steps li.doing { color: var(--text); }
+.ab-steps li.doing::before { content: ""; display: inline-block; box-sizing: border-box;
+  width: 10px; height: 10px; margin-right: 8px; vertical-align: -1px; border-radius: 999px;
+  border: 1.5px solid var(--track); border-top-color: var(--text);
+  animation: ab-spin 800ms linear infinite; }
+@keyframes ab-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ab-steps li.doing::before { animation: none; } }
+.ab-time { font-family: var(--data); font-size: 12px; color: var(--text-muted); }
+.stButton button[kind="primary"] { background: var(--primary-bg); color: var(--primary-fg);
+  border-radius: 6px; border: none; min-height: 32px; }
+.stButton button[kind="primary"]:disabled { background: var(--bg-selected);
+  color: var(--text-off); }
+.stButton button[kind="tertiary"] { color: var(--text-soft); }
+.stButton button[kind="tertiary"]:hover { color: var(--text-strong); }
+.stButton button { border-radius: 6px; white-space: nowrap; }
+*:focus-visible { outline: 2px solid var(--focus) !important; outline-offset: 2px; }
+/* Streamlit's own parts the chrome shows: the New scan panel and its file pickers. */
+[data-testid="stDialog"] [role="dialog"] { background: var(--bg-chrome); color: var(--text); }
+[data-testid="stDialog"] [role="dialog"] h2,
+[data-testid="stDialog"] [role="dialog"] button[aria-label="Close"] { color: var(--text-strong); }
+[data-testid="stWidgetLabel"] p { color: var(--text); }
+[data-testid="stFileUploaderDropzone"] { background: var(--bg-toolbar);
+  border: 1px dashed var(--line-strong); }
+[data-testid="stFileUploaderDropzone"] span, [data-testid="stFileUploaderDropzone"] small,
+[data-testid="stFileUploaderDropzone"] svg { color: var(--text-muted); }
+[data-testid="stFileUploaderDropzone"] button { background: var(--bg-chrome); color: var(--text);
+  border: 1px solid var(--line-strong); }
+[data-testid="stFileUploaderFile"], [data-testid="stFileUploaderFileName"] { color: var(--text); }
+[data-testid="stElementContainer"]:has(iframe[height="0"]) { display: none; }
 </style>
 """
 
 
 @st.cache_resource(show_spinner=False)
-def example_run(_on_step: dashboard.StepCallback | None = None) -> Run:
-    """The synthetic example, run once per server and shared (it holds no one's data)."""
-    return dashboard.run_example(_on_step)
+def page_css() -> str:
+    """The page's CSS with the bundled fonts inlined (read once per server)."""
+    return CSS.replace("/*__FONT_FACES__*/", dashboard.font_faces()).replace(
+        "/*__THEME__*/", dashboard.theme_css("ab-")
+    )
+
+
+@st.cache_resource(show_spinner=False)
+def example_store() -> dict[str, Run]:
+    """Holds the synthetic example's run, shared by every visitor (it holds no one's data)."""
+    return {}
+
+
+def example_run(on_step: dashboard.StepCallback) -> Run:
+    """The synthetic example, run once per server; later visitors see its steps at once.
+
+    The run is kept outside ``st.cache_resource``'s own return value on purpose: a cached
+    function that draws (the steps) cannot be replayed on the next visit.
+    """
+    store = example_store()
+    if "run" not in store:
+        store["run"] = dashboard.run_example(on_step)
+    else:
+        for step, seconds in enumerate(store["run"].step_seconds):
+            on_step(step, seconds)
+    return store["run"]
+
+
+def step_state(n: int, done: int) -> str:
+    """``done``, ``doing`` (the running step, which spins) or ``todo``."""
+    return "done" if n < done else "doing" if n == done else "todo"
 
 
 def steps_html(done: int, seconds: float | None = None) -> str:
     items = "".join(
-        f'<li class="{"done" if n < done else "todo"}">{html.escape(step)}</li>'
+        f'<li class="{step_state(n, done)}">{html.escape(step)}</li>'
         for n, step in enumerate(dashboard.STEPS)
     )
     time = f'<div class="ab-time">{seconds:.1f} s</div>' if seconds is not None else ""
@@ -121,16 +200,17 @@ def new_scan() -> None:
 
 
 def header(run: Run | None) -> None:
-    left, right = st.columns([5, 2], vertical_alignment="center")
+    left, right = st.columns([3, 2], vertical_alignment="center")
     case = html.escape(run.case_name) if run else "No scan loaded"
     study = html.escape(run.study_line) if run else ""
     left.markdown(
-        '<div class="ab-header"><span class="ab-brand">aorta-branch</span>'
+        f'<div class="ab-header">{LOGO}<span class="ab-brand">aorta-branch</span>'
+        '<span class="ab-rule" aria-hidden="true"></span>'
         f'<span class="ab-case">{case}</span><span class="ab-study">{study}</span></div>',
         unsafe_allow_html=True,
     )
     with right:
-        ruo, button = st.columns([3, 1], vertical_alignment="center")
+        ruo, button = st.columns([3, 2], vertical_alignment="center")
         ruo.markdown(
             '<div class="ab-ruo">Research use only. Not for diagnostic use.</div>',
             unsafe_allow_html=True,
@@ -139,41 +219,25 @@ def header(run: Run | None) -> None:
             new_scan()
 
 
-def findings(run: Run) -> None:
-    rows = dashboard.finding_rows(run)
-    st.markdown('<div class="ab-section">Findings</div>', unsafe_allow_html=True)
-    if not rows:
-        st.markdown('<div class="ab-muted">No branches found.</div>', unsafe_allow_html=True)
-        return
-    body = "".join(
-        "<tr>"
-        f'<td><span class="ab-dot" style="background:{BRANCH_COLOURS[r["colour"]]}"></span>'
-        f"{html.escape(r['name'])}</td>"
-        f'<td class="ab-muted">{html.escape(r["origin"])}</td>'
-        f'<td class="num">z {r["z_mm"]:.1f}</td>'
-        f'<td class="num">{r["diameter_mm"]:.2f} mm</td>'
-        "</tr>"
-        for r in rows
-    )
-    st.markdown(f'<table class="ab-list">{body}</table>', unsafe_allow_html=True)
+def results_view(run: Run) -> None:
+    """The results view, built once per run and kept in the session (reruns reuse it)."""
+    if st.session_state.get("view_for") is not run:
+        st.session_state["view_html"] = dashboard.component_html(run)
+        st.session_state["view_for"] = run
+    components.html(st.session_state["view_html"], height=VIEW_HEIGHT, scrolling=False)
 
 
 def main() -> None:
-    st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(page_css(), unsafe_allow_html=True)
     run: Run | None = st.session_state.get("run")
     header(run)
     if run is None:
+        components.html(THEME_LOADER, height=0)
         new_scan()  # first visit: the panel opens by itself
         return
     if run.synthetic:
         st.markdown(f'<div class="ab-note">{SYNTHETIC_NOTE}</div>', unsafe_allow_html=True)
-    views, side = st.columns([3, 1])
-    views.markdown(
-        '<div class="ab-placeholder">3D view and slice panels: next update</div>',
-        unsafe_allow_html=True,
-    )
-    with side:
-        findings(run)
+    results_view(run)
 
 
 main()

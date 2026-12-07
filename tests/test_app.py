@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,7 @@ import SimpleITK as sitk
 from streamlit.testing.v1 import AppTest
 
 import phantoms
+from aorta_branch import dashboard
 
 APP = Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py"
 TIMEOUT_S = 300
@@ -33,6 +35,16 @@ def test_the_first_visit_opens_the_new_scan_panel():
     assert "Research use only. Not for diagnostic use." in page_text(at)
 
 
+def test_the_header_follows_the_light_or_dark_mode():
+    at = fresh()
+    css = next(m.value for m in at.markdown if "--bg-chrome" in m.value)
+    assert "html.ab-light" in css and "html:not(.ab-dark)" in css
+    assert dashboard.theme_css("ab-") in css
+    rules = css.replace(dashboard.theme_css("ab-"), "").replace(dashboard.font_faces(), "")
+    assert not re.findall(r"#[0-9A-Fa-f]{6}\b", rules)  # every other colour is a variable
+    assert at.get("iframe")  # the loader that applies a saved choice before any results
+
+
 def test_the_synthetic_example_runs_end_to_end():
     at = fresh()
     at.button(key="example").click().run()
@@ -40,9 +52,25 @@ def test_the_synthetic_example_runs_end_to_end():
     run = at.session_state["run"]
     assert run.synthetic and run.case_name == "Synthetic example"
     assert len(run.scene["branches"]) == 9
-    text = page_text(at)
-    assert "Synthetic example: a computer-drawn scan, not a patient." in text
-    assert "Branch 1" in text and "Branch 9" in text
+    assert "Synthetic example: a computer-drawn scan, not a patient." in page_text(at)
+    view = results_view(at)
+    assert '"name":"Branch 1"' in view and '"name":"Branch 9"' in view
+
+
+def results_view(at: AppTest) -> str:
+    """The results view's HTML (the one component on the page)."""
+    frames = at.get("iframe")
+    assert len(frames) == 1
+    return frames[0].proto.srcdoc
+
+
+def test_a_second_visit_to_the_example_reuses_the_first_run():
+    first = fresh()
+    first.button(key="example").click().run()
+    second = fresh()  # another visitor, same server: the example is not run again
+    second.button(key="example").click().run()
+    assert not second.exception
+    assert second.session_state["run"] is first.session_state["run"]
 
 
 def upload(at: AppTest, ct: tuple[str, bytes], mask: tuple[str, bytes]) -> AppTest:
