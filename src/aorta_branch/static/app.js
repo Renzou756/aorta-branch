@@ -322,9 +322,8 @@
   lab.addEventListener('wheel', (e) => { if (st.active === '3d' && viewer) viewer.wheel(e); }, { passive: false });
 
   // Light or dark mode for the toolbar, findings, 3D view and the app's header (the page's
-  // parent); the CT panels and the cross-section stay dark. The system's choice until the user
-  // picks one, which the browser remembers.
-  const systemLight = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+  // parent); the CT panels and the cross-section stay dark. Dark until the user picks light,
+  // which the browser remembers.
   const storedTheme = () => { try { return localStorage.getItem(D.themeKey); } catch (err) { return null; } };
   let light = false;
   const palette = () => (light ? Object.assign({}, COL, COL.light) : COL);
@@ -346,13 +345,10 @@
     applyTheme(!light);
     try { localStorage.setItem(D.themeKey, light ? 'light' : 'dark'); } catch (err) { /* not stored */ }
   });
-  if (systemLight && systemLight.addEventListener) {
-    systemLight.addEventListener('change', (e) => { if (!storedTheme()) applyTheme(e.matches); });
-  }
 
   showSelected();
   showCursor();
-  applyTheme(storedTheme() ? storedTheme() === 'light' : !!(systemLight && systemLight.matches));
+  applyTheme(storedTheme() === 'light');
   fitFrame();
   try { window.parent.addEventListener('resize', fitFrame); } catch (err) { /* not reachable */ }
   if (window.ResizeObserver) {

@@ -62,8 +62,8 @@ apart also differ in lightness.
 
 ### Light mode
 
-A sun / moon button at the right of the toolbar switches modes. It follows the system setting
-until the user picks one, which the browser remembers. Light mode changes the header, toolbar,
+A sun / moon button at the right of the toolbar switches modes. Dark is the default, whatever
+the system's setting (the user's choice); a pick of light is remembered by the browser. Light mode changes the header, toolbar,
 findings panel, the New scan panel and the 3D view. The CT panels and the cross-section stay
 black in both modes (radiology convention), so they keep the dark colours above. The values
 live in `dashboard.CHROME` (CSS variables) and `dashboard.COLOURS["light"]` (3D view).

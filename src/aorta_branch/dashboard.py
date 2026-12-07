@@ -375,17 +375,9 @@ def css_vars(selector: str, mode: str) -> str:
 
 
 def theme_css(prefix: str = "") -> str:
-    """The chrome's variables: dark by default, light when the page's ``<html>`` carries the
-    class ``{prefix}light``, or when the system asks for light and no choice was made."""
-    return "\n".join(
-        [
-            css_vars(":root", "dark"),
-            css_vars(f"html.{prefix}light", "light"),
-            "@media (prefers-color-scheme: light) { "
-            + css_vars(f"html:not(.{prefix}dark)", "light")
-            + " }",
-        ]
-    )
+    """The chrome's variables: dark by default (whatever the system's setting), light when
+    the page's ``<html>`` carries the class ``{prefix}light`` (the user chose light)."""
+    return "\n".join([css_vars(":root", "dark"), css_vars(f"html.{prefix}light", "light")])
 
 
 #: The page's files, in ``src/aorta_branch/static/``.

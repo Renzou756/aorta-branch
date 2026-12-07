@@ -38,7 +38,8 @@ def test_the_first_visit_opens_the_new_scan_panel():
 def test_the_header_follows_the_light_or_dark_mode():
     at = fresh()
     css = next(m.value for m in at.markdown if "--bg-chrome" in m.value)
-    assert "html.ab-light" in css and "html:not(.ab-dark)" in css
+    assert "html.ab-light" in css
+    assert "prefers-color-scheme" not in css  # dark by default, even on a light system
     assert dashboard.theme_css("ab-") in css
     rules = css.replace(dashboard.theme_css("ab-"), "").replace(dashboard.font_faces(), "")
     assert not re.findall(r"#[0-9A-Fa-f]{6}\b", rules)  # every other colour is a variable
