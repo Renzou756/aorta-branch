@@ -66,7 +66,9 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
   background: var(--bg-chrome); color: var(--text); }
 .stApp, .stApp p, .stApp label, .stApp button { font-family: var(--ui); font-size: 13px; }
 header[data-testid="stHeader"], [data-testid="stToolbar"], footer { display: none; }
-.block-container { padding: 0 16px 16px 16px !important; max-width: none !important; }
+.block-container { padding: 0 16px 0 16px !important; max-width: none !important; }
+/* The results view ends exactly at the window's bottom edge: no baseline gap under the frame. */
+iframe[data-testid="stIFrame"] { display: block; }
 .ab-header { display: flex; align-items: baseline; gap: 12px; padding: 12px 0 10px 0; min-width: 0;
   white-space: nowrap; overflow: hidden;
   border-bottom: 1px solid var(--line); }

@@ -285,8 +285,9 @@
 
   // ------------------------------------------------------------------ the frame
 
-  // components.html needs a pixel height: fill the browser window below the frame's top
-  // (at least 640 px), or, under 900 px wide, take the page's own height.
+  // components.html needs a pixel height: fill the browser window below the frame's top, so
+  // the status bar is the window's bottom edge (at least 640 px), or, under 900 px wide, take
+  // the page's own height.
   function fitFrame() {
     let f = null;
     try { f = window.frameElement; } catch (err) { f = null; }
@@ -295,8 +296,11 @@
     let h;
     if (narrow) h = Math.ceil($('app').getBoundingClientRect().height);
     else {
-      const top = f.getBoundingClientRect().top + parent.scrollY;
-      h = Math.max(640, Math.floor(parent.innerHeight - top - 16));
+      // The frame's top within the page, however far the page is scrolled. Streamlit scrolls
+      // its own panel rather than the window, so every scrolled ancestor counts.
+      let top = f.getBoundingClientRect().top;
+      for (let e = f.parentElement; e; e = e.parentElement) top += e.scrollTop;
+      h = Math.max(640, Math.floor(parent.innerHeight - top));
     }
     if (f.style.height !== h + 'px') f.style.height = h + 'px';
     // Streamlit's own box around the frame keeps the height the page first asked for (as its
