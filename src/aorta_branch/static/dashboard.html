@@ -6,7 +6,7 @@
 <style>
 /*__FONT_FACES__*/
 /* Every value below comes from DESIGN.md. The colours are variables: dark by default, light
-   when <html> has the class "light" (or the system asks for light and no choice was made).
+   when <html> has the class "light" (the user chose light).
    ".ct" keeps the CT panels dark in both modes. */
 /*__THEME__*/
 :root {
@@ -96,6 +96,7 @@ input[type=range]::-moz-range-thumb { width: 10px; height: 10px; border-radius: 
 .selected .who .dot { width: 10px; height: 10px; border-radius: 999px; }
 .step { width: 30px; height: 30px; padding: 0; justify-content: center; background: var(--bg-selected); }
 dl.facts { margin: 0; display: grid; grid-template-columns: 92px 1fr; row-gap: 8px; column-gap: 12px; font-size: 13px; align-items: baseline; }
+dl.facts.wide { grid-template-columns: 132px 1fr; }
 dl.facts dt { color: var(--text-muted); }
 dl.facts dt.top { align-self: start; }
 dl.facts dd { margin: 0; color: var(--value); }
@@ -103,6 +104,23 @@ dl.facts dd { margin: 0; color: var(--value); }
 .unit { color: var(--text-muted); margin-left: 4px; }
 canvas.xsec { width: 100%; max-width: 200px; aspect-ratio: 1; display: block; border-radius: 6px; background: #000000; }
 .empty { font-size: 13px; color: var(--text-muted); }
+.alert { display: flex; gap: 10px; padding: 10px 12px; border-radius: 6px; background: var(--bg-warn);
+  font-size: 13px; line-height: 1.45; color: var(--text); }
+.alert svg { flex: none; margin-top: 2px; color: var(--warn); }
+.alert p { margin: 0; }
+.alert p + p { margin-top: 6px; }
+.block { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+.report { display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.5; }
+.report p { margin: 0; color: var(--text-muted); }
+.report p.on { color: var(--text-strong); }
+.report p.end { color: var(--text); }
+.level { font-size: 13px; font-weight: 600; color: var(--warn); }
+.level.ok { color: var(--ok); }
+
+.status { flex: none; height: 28px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center;
+  justify-content: space-between; gap: 12px; background: var(--bg-toolbar); border-top: 1px solid var(--line);
+  font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; }
+.status .num { overflow: hidden; text-overflow: ellipsis; }
 
 @media (max-width: 900px) {
   .app { height: auto; }
@@ -147,6 +165,10 @@ canvas.xsec { width: 100%; max-width: 200px; aspect-ratio: 1; display: block; bo
     </div>
 
     <aside class="findings" aria-label="Findings">
+      <div class="alert" id="alert" role="note" hidden>
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1.5L13 12H1L7 1.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M7 5.5v3M7 10.2v.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <div id="alert-text"></div>
+      </div>
       <div class="head"><h2>Findings</h2><span class="meta" id="count"></span></div>
       <div class="list" id="list"></div>
       <section class="selected" id="selected" hidden>
@@ -168,8 +190,17 @@ canvas.xsec { width: 100%; max-width: 200px; aspect-ratio: 1; display: block; bo
         </dl>
         <span class="meta">mm · LPS: +x left, +y posterior, +z superior</span>
       </section>
+      <section class="block" aria-labelledby="report-h">
+        <div class="head"><h2 id="report-h">Draft report</h2><span class="meta">Generated from the measurements</span></div>
+        <div class="report" id="report"></div>
+      </section>
+      <section class="block" aria-labelledby="quality-h">
+        <div class="head"><h2 id="quality-h">Image quality</h2><span class="level" id="quality-level"></span></div>
+        <dl class="facts wide" id="quality-facts"></dl>
+      </section>
     </aside>
   </div>
+  <footer class="status" aria-label="Status bar"><span class="num" id="cursor-pos"></span><span id="method"></span></footer>
 </div>
 <script type="application/json" id="data">__DATA__</script>
 <script>/*__SCRIPTS__*/</script>

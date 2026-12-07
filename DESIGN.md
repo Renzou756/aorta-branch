@@ -62,8 +62,8 @@ apart also differ in lightness.
 
 ### Light mode
 
-A sun / moon button at the right of the toolbar switches modes. It follows the system setting
-until the user picks one, which the browser remembers. Light mode changes the header, toolbar,
+A sun / moon button at the right of the toolbar switches modes. Dark is the default, whatever
+the system's setting (the user's choice); a pick of light is remembered by the browser. Light mode changes the header, toolbar,
 findings panel, the New scan panel and the 3D view. The CT panels and the cross-section stay
 black in both modes (radiology convention), so they keep the dark colours above. The values
 live in `dashboard.CHROME` (CSS variables) and `dashboard.COLOURS["light"]` (3D view).
@@ -85,6 +85,8 @@ Contrast is measured on #FFFFFF and `bg-selected` (chrome), or #FFFFFF and `bg-3
 | `text-muted` | #8B949E | #55606C | 5.4–6.4 : 1 |
 | `text-off` | #7D8691 | #5E6874 | 4.8–5.7 : 1 |
 | `ok` | #4CC285 | #17804F | 5.0 : 1 on chrome (the ✓) |
+| `warn` | #E8A33D | #8A5300 | 5.8–6.3 : 1 light, 7.4–8.8 : 1 dark (icon, "Check" / "Low") |
+| `bg-warn` | #2A2111 | #FFF4DB | `text` on it: 11.5 : 1 dark, 14.5 : 1 light |
 | `focus` | #8AB4F8 | #1F6AD6 | 4.3–5.1 : 1 (not text) |
 | `primary` | #E6EAEE on #07090C | #FFFFFF on #1D232B | 15.8 : 1 |
 | `axial` / `coronal` / `sagittal` (3D) | as above | #C43C3C / #2B8048 / #8E6E00 | 4.5–5.2 : 1 |
@@ -92,6 +94,10 @@ Contrast is measured on #FFFFFF and `bg-selected` (chrome), or #FFFFFF and `bg-3
 | `cut-end` (3D) | #E0A458 | #A8651A | 4.4–4.6 : 1 (not text) |
 | arrows, badge fill, pill text | #FFFFFF, #11151B, #0A0D12 | #1D232B, #FFFFFF, #FFFFFF | |
 | aorta (3D) | #DCE3EC at 0.12, rim #9FB6D6 | #7F90A6 at 0.10, edges denser (+0.45) | |
+
+The image-quality warning sits at the top of the findings panel on `bg-warn` with a `warn`
+triangle (radius 6 px, no border). The status bar is 28 px, `bg-toolbar` with a `line` hairline
+on top, 12 px `text-muted`: the crosshair in mono on the left, the method on the right.
 
 Unselected branches in 3D keep 70 % of their colour, fading towards black (dark) or white
 (light). In the slices the branch fill is 33 % opaque on the measured stretch and 13 % on the

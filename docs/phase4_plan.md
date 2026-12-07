@@ -286,8 +286,14 @@ under the cursor: the browser only has the 8-bit windowed image, not Hounsfield 
 
 ### PR 3: `phase4/case-summary`
 
-- `quality.py`: Image quality and the warning line (5.5); the draft report (5.5); JSON / CSV /
-  Report exports (5.2); the grainy-scan time note (5.3); the status bar (5.5b).
+- `quality.py`: Image quality and the warning line (5.5). `report.py`: the draft report (5.5)
+  and the JSON / CSV / Report (.txt, the user's choice) exports (5.2). The status bar (5.5b).
+  `words.py` holds the shared wording helpers (moved out of `dashboard.py` so the report can use
+  them).
+- Moved to PR 4 (the user's decision, 2026-12-07): the grainy-scan time note (5.3), since its
+  trigger needs the same run-time and memory measurement as the size guards.
+- Light mode (added in PR 2b at the user's request): every new piece uses the chrome's colour
+  variables and is checked in both modes; the CT panels stay black.
 - Tests: synthetic scans with weak contrast and coarse voxels fire the right messages in plain
   language; a clean phantom shows no warning and "Adequate"; the report sentences match the
   JSON; downloads are well-formed.
@@ -297,8 +303,16 @@ under the cursor: the browser only has the 8-bit windowed image, not Hounsfield 
 
 ### PR 4: `phase4/deploy-demo`
 
-- Deploy to Streamlit Community Cloud: dependency file, Python 3.12, upload cap from PR 2's
-  numbers, privacy note, the "not for clinical use" pill. README: the app link and how to run it
+- Measure on the 20 development scans: peak memory and run time against file size, voxel count
+  and noise (the user's decision, 2026-12-07; subject 3 is the largest file, subject 25 the
+  heaviest run). From it:
+  - **Size guards**: a voxel-count check on the header as files arrive, refusing scans above a
+    limit a bit over the worst development case in plain language; and the upload cap
+    (`server.maxUploadSize`) a bit above the largest development file.
+  - **The grainy-scan time note** (5.3), with its trigger set from what actually predicts run
+    time (or dropped if nothing does). Moved here from PR 3.
+- Deploy to Streamlit Community Cloud: dependency file, Python 3.12, privacy note, the "not for
+  clinical use" pill. Confirm the limits on the real host. README: the app link and how to run it
   locally.
 - Demo material for a five-minute demo (local, figures only): what the problem is, the method in
   one picture, the app walk-through on the synthetic example, the held-out headline, runtime,

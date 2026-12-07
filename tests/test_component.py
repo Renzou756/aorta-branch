@@ -22,7 +22,7 @@ import pytest
 from PIL import Image
 
 import phantoms
-from aorta_branch import dashboard, pipeline, scene
+from aorta_branch import dashboard, pipeline, report, scene
 
 ROOT = Path(__file__).resolve().parents[1]
 SLICER = ROOT / "src" / "aorta_branch" / "static" / "slicer.js"
@@ -65,6 +65,21 @@ def test_the_page_holds_every_branch_ostium_and_cut_end():
     assert data["scene"]["cut_ends"] == r.scene["cut_ends"]
     assert len(data["scene"]["cut_ends"]) == 2
     assert set(data["atlases"]) == {"ct", "mask", "labels"}
+
+
+def test_the_page_shows_quality_the_report_and_the_status_bar():
+    r = run()
+    html = dashboard.component_html(r)
+    data = page_data(html)
+    assert data["quality"]["label"] == r.quality.label
+    assert data["quality"]["warnings"] == [a.message for a in r.quality.alerts]
+    assert [list(f) for f in r.quality.facts()] == data["quality"]["facts"]
+    assert data["report"][: len(r.scene["branches"])] == [
+        report.branch_sentence(row) for row in dashboard.finding_rows(r)
+    ]
+    assert data["method"] == report.METHOD
+    for marker in ('id="alert"', 'id="report"', 'id="quality-facts"', 'id="cursor-pos"'):
+        assert marker in html
 
 
 def test_the_page_is_self_contained():

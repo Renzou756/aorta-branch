@@ -19,6 +19,7 @@ import streamlit.components.v1 as components
 
 from aorta_branch import dashboard
 from aorta_branch.dashboard import InputError, Run
+from aorta_branch.report import RUO
 
 st.set_page_config(
     page_title="aorta-branch",
@@ -65,10 +66,14 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
   background: var(--bg-chrome); color: var(--text); }
 .stApp, .stApp p, .stApp label, .stApp button { font-family: var(--ui); font-size: 13px; }
 header[data-testid="stHeader"], [data-testid="stToolbar"], footer { display: none; }
-.block-container { padding: 0 16px 16px 16px !important; max-width: none !important; }
+.block-container { padding: 0 16px 0 16px !important; max-width: none !important; }
+/* The results view ends exactly at the window's bottom edge: no baseline gap under the frame. */
+iframe[data-testid="stIFrame"] { display: block; }
 .ab-header { display: flex; align-items: baseline; gap: 12px; padding: 12px 0 10px 0; min-width: 0;
   white-space: nowrap; overflow: hidden;
   border-bottom: 1px solid var(--line); }
+/* The name and study line give way first ("…"); the buttons wrap only on narrow screens. */
+[data-testid="stElementContainer"]:has(.ab-header) { flex: 1 1 240px; min-width: 240px; }
 .ab-logo { flex: none; align-self: center; color: var(--text); }
 .ab-rule { flex: none; align-self: center; width: 1px; height: 20px;
   background: var(--line-strong); }
@@ -76,7 +81,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], footer { display: non
 .ab-case { flex: none; font-size: 14px; font-weight: 600; color: var(--text-strong); }
 .ab-study { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--data);
   font-size: 12px; color: var(--text-muted); }
-.ab-ruo { font-size: 12px; color: var(--text-muted); text-align: right; }
+.ab-ruo { font-size: 12px; color: var(--text-muted); text-align: right; white-space: nowrap; }
 .ab-note { font-size: 12px; color: var(--text-muted); padding: 8px 0 0 0; }
 .ab-steps { list-style: none; padding: 0; margin: 8px 0; }
 .ab-steps li { font-size: 13px; color: var(--text-muted); padding: 2px 0; }
@@ -98,6 +103,10 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], footer { display: non
 .stButton button[kind="tertiary"] { color: var(--text-soft); }
 .stButton button[kind="tertiary"]:hover { color: var(--text-strong); }
 .stButton button { border-radius: 6px; white-space: nowrap; }
+.stDownloadButton button { border-radius: 6px; white-space: nowrap; min-height: 32px; width: 100%;
+  background: transparent; color: var(--text-soft); border: 1px solid var(--line-strong); }
+.stDownloadButton button:hover { background: var(--bg-control-hover); color: var(--text-strong);
+  border-color: var(--line-strong); }
 *:focus-visible { outline: 2px solid var(--focus) !important; outline-offset: 2px; }
 /* Streamlit's own parts the chrome shows: the New scan panel and its file pickers. */
 [data-testid="stDialog"] [role="dialog"] { background: var(--bg-chrome); color: var(--text); }
@@ -200,23 +209,35 @@ def new_scan() -> None:
 
 
 def header(run: Run | None) -> None:
-    left, right = st.columns([3, 2], vertical_alignment="center")
+    """One row: the mark, name, case and study line (cut short with "…" when space runs out),
+    then the research-use line, the three downloads and New scan, each as wide as its text."""
     case = html.escape(run.case_name) if run else "No scan loaded"
     study = html.escape(run.study_line) if run else ""
-    left.markdown(
+    bar = st.container(horizontal=True, vertical_alignment="center", gap="small", wrap=True)
+    bar.markdown(
         f'<div class="ab-header">{LOGO}<span class="ab-brand">aorta-branch</span>'
         '<span class="ab-rule" aria-hidden="true"></span>'
         f'<span class="ab-case">{case}</span><span class="ab-study">{study}</span></div>',
         unsafe_allow_html=True,
+        width="stretch",
     )
-    with right:
-        ruo, button = st.columns([3, 2], vertical_alignment="center")
-        ruo.markdown(
-            '<div class="ab-ruo">Research use only. Not for diagnostic use.</div>',
-            unsafe_allow_html=True,
-        )
-        if button.button("New scan", type="primary", key="new_scan"):
-            new_scan()
+    bar.markdown(f'<div class="ab-ruo">{RUO}</div>', unsafe_allow_html=True, width="content")
+    if run is not None:
+        for label, (name, data, mime) in run_downloads(run).items():
+            # on_click="ignore": a download does not rerun the page.
+            bar.download_button(
+                label, data, file_name=name, mime=mime, on_click="ignore", key=f"dl_{label}"
+            )
+    if bar.button("New scan", type="primary", key="new_scan"):
+        new_scan()
+
+
+def run_downloads(run: Run) -> dict[str, tuple[str, str, str]]:
+    """The run's three downloads, made once per run and kept in the session."""
+    if st.session_state.get("downloads_for") is not run:
+        st.session_state["downloads"] = dashboard.downloads(run)
+        st.session_state["downloads_for"] = run
+    return st.session_state["downloads"]
 
 
 def results_view(run: Run) -> None:

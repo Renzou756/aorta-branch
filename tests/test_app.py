@@ -38,7 +38,8 @@ def test_the_first_visit_opens_the_new_scan_panel():
 def test_the_header_follows_the_light_or_dark_mode():
     at = fresh()
     css = next(m.value for m in at.markdown if "--bg-chrome" in m.value)
-    assert "html.ab-light" in css and "html:not(.ab-dark)" in css
+    assert "html.ab-light" in css
+    assert "prefers-color-scheme" not in css  # dark by default, even on a light system
     assert dashboard.theme_css("ab-") in css
     rules = css.replace(dashboard.theme_css("ab-"), "").replace(dashboard.font_faces(), "")
     assert not re.findall(r"#[0-9A-Fa-f]{6}\b", rules)  # every other colour is a variable
@@ -55,6 +56,9 @@ def test_the_synthetic_example_runs_end_to_end():
     assert "Synthetic example: a computer-drawn scan, not a patient." in page_text(at)
     view = results_view(at)
     assert '"name":"Branch 1"' in view and '"name":"Branch 9"' in view
+    assert '"label":"Adequate"' in view and "Draft report" in view
+    labels = [b.label for b in at.get("download_button")]
+    assert labels == ["JSON", "CSV", "Report"]
 
 
 def results_view(at: AppTest) -> str:

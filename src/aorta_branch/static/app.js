@@ -122,11 +122,33 @@
   $('prev').addEventListener('click', () => step(-1));
   $('next').addEventListener('click', () => step(1));
 
+  // Image quality, its warning, the draft report and the status bar's method.
+  const Q = D.quality;
+  if (Q.warnings.length) {
+    $('alert').hidden = false;
+    for (const w of Q.warnings) $('alert-text').appendChild(el('p', { text: w }));
+  }
+  $('quality-level').textContent = Q.label;
+  if (Q.level === 'ok' || Q.level === 'info') $('quality-level').classList.add('ok');
+  for (const [name, value] of Q.facts) {
+    $('quality-facts').appendChild(el('dt', { text: name }));
+    $('quality-facts').appendChild(el('dd', { class: /\d/.test(value) ? 'num' : '', text: value }));
+  }
+  const reportLines = new Map();
+  D.report.forEach((text, i) => {
+    // One sentence per branch, in the list's order, then the closing sentence(s).
+    const b = branches[i], p = el('p', { class: b ? '' : 'end', text });
+    if (b) reportLines.set(b.id, p);
+    $('report').appendChild(p);
+  });
+  $('method').textContent = D.method;
+
   function showSelected() {
     const b = byId.get(st.sel);
     $('selected').hidden = !b;
     if (!b) return;
     for (const [id, button] of rowButtons) button.setAttribute('aria-pressed', String(id === st.sel));
+    for (const [id, line] of reportLines) line.classList.toggle('on', id === st.sel);
     revealRow(rowButtons.get(st.sel));
     const r = b.row;
     $('sel-dot').style.background = chromeColour(b);
@@ -226,7 +248,12 @@
     if (frame) return;
     frame = requestAnimationFrame(() => { frame = 0; sync(); });
   }
+  const minus = (v) => v.toFixed(2).replace('-', '−');
+  function showCursor() {
+    $('cursor-pos').textContent = 'Crosshair  x ' + minus(st.P[0]) + '  y ' + minus(st.P[1]) + '  z ' + minus(st.P[2]) + ' mm · LPS';
+  }
   function sync() {
+    showCursor();
     drawSlices();
     syncSliders();
     if (viewer) viewer.setCursor(st.P, st.F);
@@ -258,8 +285,9 @@
 
   // ------------------------------------------------------------------ the frame
 
-  // components.html needs a pixel height: fill the browser window below the frame's top
-  // (at least 640 px), or, under 900 px wide, take the page's own height.
+  // components.html needs a pixel height: fill the browser window below the frame's top, so
+  // the status bar is the window's bottom edge (at least 640 px), or, under 900 px wide, take
+  // the page's own height.
   function fitFrame() {
     let f = null;
     try { f = window.frameElement; } catch (err) { f = null; }
@@ -268,8 +296,11 @@
     let h;
     if (narrow) h = Math.ceil($('app').getBoundingClientRect().height);
     else {
-      const top = f.getBoundingClientRect().top + parent.scrollY;
-      h = Math.max(640, Math.floor(parent.innerHeight - top - 16));
+      // The frame's top within the page, however far the page is scrolled. Streamlit scrolls
+      // its own panel rather than the window, so every scrolled ancestor counts.
+      let top = f.getBoundingClientRect().top;
+      for (let e = f.parentElement; e; e = e.parentElement) top += e.scrollTop;
+      h = Math.max(640, Math.floor(parent.innerHeight - top));
     }
     if (f.style.height !== h + 'px') f.style.height = h + 'px';
     // Streamlit's own box around the frame keeps the height the page first asked for (as its
@@ -295,9 +326,8 @@
   lab.addEventListener('wheel', (e) => { if (st.active === '3d' && viewer) viewer.wheel(e); }, { passive: false });
 
   // Light or dark mode for the toolbar, findings, 3D view and the app's header (the page's
-  // parent); the CT panels and the cross-section stay dark. The system's choice until the user
-  // picks one, which the browser remembers.
-  const systemLight = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+  // parent); the CT panels and the cross-section stay dark. Dark until the user picks light,
+  // which the browser remembers.
   const storedTheme = () => { try { return localStorage.getItem(D.themeKey); } catch (err) { return null; } };
   let light = false;
   const palette = () => (light ? Object.assign({}, COL, COL.light) : COL);
@@ -319,12 +349,10 @@
     applyTheme(!light);
     try { localStorage.setItem(D.themeKey, light ? 'light' : 'dark'); } catch (err) { /* not stored */ }
   });
-  if (systemLight && systemLight.addEventListener) {
-    systemLight.addEventListener('change', (e) => { if (!storedTheme()) applyTheme(e.matches); });
-  }
 
   showSelected();
-  applyTheme(storedTheme() ? storedTheme() === 'light' : !!(systemLight && systemLight.matches));
+  showCursor();
+  applyTheme(storedTheme() === 'light');
   fitFrame();
   try { window.parent.addEventListener('resize', fitFrame); } catch (err) { /* not reachable */ }
   if (window.ResizeObserver) {

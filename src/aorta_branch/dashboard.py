@@ -35,8 +35,17 @@ import numpy as np
 import SimpleITK as sitk
 from PIL import Image, ImageDraw
 
-from aorta_branch import io, pipeline, preprocess, scene
+from aorta_branch import io, pipeline, preprocess, quality, report, scene
 from aorta_branch.config import load_config, load_detect_config
+from aorta_branch.words import (  # noqa: F401  (also read as dashboard.<name>)
+    NAMED,
+    SLIGHT,
+    course_terms,
+    course_words,
+    point_words,
+    signed,
+    wall_words,
+)
 
 #: What the New scan panel lists while a scan runs, in order.
 STEPS = (
@@ -70,6 +79,7 @@ class Run:
     size: tuple[int, int, int]  # voxels (x, y, z) of the scan as uploaded
     spacing_mm: tuple[float, float, float]
     seconds: float
+    quality: quality.Quality
     synthetic: bool = False
     step_seconds: list[float] = field(default_factory=list)
 
@@ -190,6 +200,7 @@ def run_images(
             on_step(step, times[-1])
 
     check_pair(ct, mask)
+    image_quality = quality.check_scan(ct, mask)  # Phase 1's rules, on the scan as uploaded
     tick(0)
     try:
         prepared = preprocess.prepare(ct, mask, load_config(), name)
@@ -214,6 +225,7 @@ def run_images(
         size=(int(size[0]), int(size[1]), int(size[2])),
         spacing_mm=(float(spacing[0]), float(spacing[1]), float(spacing[2])),
         seconds=times[-1],
+        quality=image_quality,
         synthetic=synthetic,
         step_seconds=times,
     )
@@ -227,58 +239,7 @@ def run_example(on_step: StepCallback | None = None) -> Run:
     return run_images(drawn.image, drawn.mask, drawn.name, on_step, synthetic=True)
 
 
-# --------------------------------------------------------------------------- words
-
-
-#: Names of each direction's positive and negative sense, in LPS order (x, y, z).
-_SENSES = (("left", "right"), ("posterior", "anterior"), ("superior", "inferior"))
-#: A component this large is named; half as large is "slightly".
-NAMED, SLIGHT = 0.5, 0.25
-
-
-def course_terms(direction: Any) -> tuple[list[str], list[str]]:
-    """The words for where a branch heads: (clear, slight), largest component first.
-
-    Components with ``|c| >= 0.5`` are named, ``0.25 <= |c| < 0.5`` are "slightly"; smaller
-    ones are left out. LPS: +x left, +y posterior, +z superior.
-    """
-    d = np.asarray(direction, dtype=float)
-    d = d / np.linalg.norm(d)
-    clear, slight = [], []
-    for k in np.argsort(-np.abs(d)):
-        word = _SENSES[k][0] if d[k] > 0 else _SENSES[k][1]
-        if abs(d[k]) >= NAMED:
-            clear.append(word)
-        elif abs(d[k]) >= SLIGHT:
-            slight.append(word)
-    return clear, slight
-
-
-def course_words(direction: Any) -> str:
-    """Plain words for a branch's course, e.g. ``"Right, slightly inferior"``."""
-    clear, slight = course_terms(direction)
-    parts = []
-    if clear:
-        parts.append(" and ".join(clear))
-    if slight:
-        parts.append("slightly " + " and ".join(slight))
-    text = ", ".join(parts)
-    return text[:1].upper() + text[1:]
-
-
-def wall_words(wall: str) -> str:
-    """``"right anterolateral"`` → ``"Right anterolateral wall"``."""
-    return wall[:1].upper() + wall[1:] + " wall"
-
-
-def signed(value: float, decimals: int) -> str:
-    """A number with a true minus sign (U+2212), as the screen shows numbers."""
-    return f"{value:.{decimals}f}".replace("-", "−")
-
-
-def point_words(point: Any, decimals: int = 2) -> str:
-    """``"12.34, −56.78, 123.45"``."""
-    return ", ".join(signed(float(v), decimals) for v in point)
+# --------------------------------------------------------------------------- findings
 
 
 def finding_rows(run: Run) -> list[dict[str, Any]]:
@@ -367,6 +328,8 @@ CHROME: dict[str, dict[str, str]] = {
         "text-off": "#7D8691",
         "value": "#E6EAEE",
         "ok": "#4CC285",
+        "warn": "#E8A33D",
+        "bg-warn": "#2A2111",
         "focus": "#8AB4F8",
         "primary-bg": "#E6EAEE",
         "primary-fg": "#07090C",
@@ -393,6 +356,8 @@ CHROME: dict[str, dict[str, str]] = {
         "text-off": "#5E6874",
         "value": "#1D232B",
         "ok": "#17804F",
+        "warn": "#8A5300",
+        "bg-warn": "#FFF4DB",
         "focus": "#1F6AD6",
         "primary-bg": "#1D232B",
         "primary-fg": "#FFFFFF",
@@ -410,17 +375,9 @@ def css_vars(selector: str, mode: str) -> str:
 
 
 def theme_css(prefix: str = "") -> str:
-    """The chrome's variables: dark by default, light when the page's ``<html>`` carries the
-    class ``{prefix}light``, or when the system asks for light and no choice was made."""
-    return "\n".join(
-        [
-            css_vars(":root", "dark"),
-            css_vars(f"html.{prefix}light", "light"),
-            "@media (prefers-color-scheme: light) { "
-            + css_vars(f"html:not(.{prefix}dark)", "light")
-            + " }",
-        ]
-    )
+    """The chrome's variables: dark by default (whatever the system's setting), light when
+    the page's ``<html>`` carries the class ``{prefix}light`` (the user chose light)."""
+    return "\n".join([css_vars(":root", "dark"), css_vars(f"html.{prefix}light", "light")])
 
 
 #: The page's files, in ``src/aorta_branch/static/``.
@@ -496,8 +453,39 @@ def view_data(run: Run) -> dict[str, Any]:
         "scene": run.scene,
         "atlases": {k: a.to_json() for k, a in run.atlases.items()},
         "rows": view_rows(run),
+        "quality": {
+            "label": run.quality.label,
+            "level": run.quality.level,
+            "facts": run.quality.facts(),
+            "warnings": [a.message for a in run.quality.alerts],
+        },
+        "report": report.report_sentences(finding_rows(run), len(run.scene["cut_ends"])),
+        "method": report.METHOD,
         "colours": COLOURS,
         "themeKey": THEME_KEY,
+    }
+
+
+# --------------------------------------------------------------------------- downloads
+
+
+def downloads(run: Run) -> dict[str, tuple[str, str, str]]:
+    """The header's three downloads: label → (file name, text, MIME type)."""
+    rows = finding_rows(run)
+    text = report.report_text(
+        run.case_name,
+        run.study_line,
+        rows,
+        len(run.scene["cut_ends"]),
+        run.quality.label,
+        run.quality.facts(),
+        [a.message for a in run.quality.alerts],
+    )
+    stem = run.case_name or "scan"
+    return {
+        "JSON": (f"{stem}_branches.json", report.json_text(run.result), "application/json"),
+        "CSV": (f"{stem}_branches.csv", report.csv_text(rows), "text/csv"),
+        "Report": (f"{stem}_report.txt", text, "text/plain"),
     }
 
 
