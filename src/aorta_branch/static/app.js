@@ -122,11 +122,33 @@
   $('prev').addEventListener('click', () => step(-1));
   $('next').addEventListener('click', () => step(1));
 
+  // Image quality, its warning, the draft report and the status bar's method.
+  const Q = D.quality;
+  if (Q.warnings.length) {
+    $('alert').hidden = false;
+    for (const w of Q.warnings) $('alert-text').appendChild(el('p', { text: w }));
+  }
+  $('quality-level').textContent = Q.label;
+  if (Q.level === 'ok' || Q.level === 'info') $('quality-level').classList.add('ok');
+  for (const [name, value] of Q.facts) {
+    $('quality-facts').appendChild(el('dt', { text: name }));
+    $('quality-facts').appendChild(el('dd', { class: /\d/.test(value) ? 'num' : '', text: value }));
+  }
+  const reportLines = new Map();
+  D.report.forEach((text, i) => {
+    // One sentence per branch, in the list's order, then the closing sentence(s).
+    const b = branches[i], p = el('p', { class: b ? '' : 'end', text });
+    if (b) reportLines.set(b.id, p);
+    $('report').appendChild(p);
+  });
+  $('method').textContent = D.method;
+
   function showSelected() {
     const b = byId.get(st.sel);
     $('selected').hidden = !b;
     if (!b) return;
     for (const [id, button] of rowButtons) button.setAttribute('aria-pressed', String(id === st.sel));
+    for (const [id, line] of reportLines) line.classList.toggle('on', id === st.sel);
     revealRow(rowButtons.get(st.sel));
     const r = b.row;
     $('sel-dot').style.background = chromeColour(b);
@@ -226,7 +248,12 @@
     if (frame) return;
     frame = requestAnimationFrame(() => { frame = 0; sync(); });
   }
+  const minus = (v) => v.toFixed(2).replace('-', '−');
+  function showCursor() {
+    $('cursor-pos').textContent = 'Crosshair  x ' + minus(st.P[0]) + '  y ' + minus(st.P[1]) + '  z ' + minus(st.P[2]) + ' mm · LPS';
+  }
   function sync() {
+    showCursor();
     drawSlices();
     syncSliders();
     if (viewer) viewer.setCursor(st.P, st.F);
@@ -324,6 +351,7 @@
   }
 
   showSelected();
+  showCursor();
   applyTheme(storedTheme() ? storedTheme() === 'light' : !!(systemLight && systemLight.matches));
   fitFrame();
   try { window.parent.addEventListener('resize', fitFrame); } catch (err) { /* not reachable */ }

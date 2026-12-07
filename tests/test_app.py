@@ -55,6 +55,9 @@ def test_the_synthetic_example_runs_end_to_end():
     assert "Synthetic example: a computer-drawn scan, not a patient." in page_text(at)
     view = results_view(at)
     assert '"name":"Branch 1"' in view and '"name":"Branch 9"' in view
+    assert '"label":"Adequate"' in view and "Draft report" in view
+    labels = [b.label for b in at.get("download_button")]
+    assert labels == ["JSON", "CSV", "Report"]
 
 
 def results_view(at: AppTest) -> str:
