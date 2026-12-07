@@ -15,6 +15,8 @@
 
   const REST_OPACITY = 0.25;
   const ARROW_MM = 18;
+  // How strongly an unselected branch keeps its colour (1 = as selected).
+  const DIM = 0.7;
   const FIELD_HALF_MM = 40;
   const GROW_MS = 950;
   const INTRO_MS = 2300;
@@ -33,7 +35,7 @@
     'precision mediump float;',
     'varying vec3 vn; varying vec3 vp; varying vec3 wp;',
     'uniform vec3 col; uniform float alpha; uniform float amb; uniform float spec; uniform float rim;',
-    'uniform vec3 rimCol; uniform vec3 org; uniform float grow; uniform float zMin; uniform float lit;',
+    'uniform vec3 rimCol; uniform float rimA; uniform vec3 org; uniform float grow; uniform float zMin; uniform float lit;',
     'void main() {',
     '  if (wp.z < zMin) discard;',
     '  float dg = distance(wp, org); if (dg > grow) discard;',
@@ -44,7 +46,7 @@
     '  vec3 H = normalize(L1 + V); float s = pow(max(dot(N, H), 0.0), 40.0) * spec;',
     '  float r = pow(1.0 - max(dot(N, V), 0.0), 2.2) * rim;',
     '  float edge = 1.0 - smoothstep(0.0, 2.0, grow - dg);',
-    '  gl_FragColor = vec4(col * (amb + d) + vec3(s) + rimCol * r + vec3(0.55) * edge, alpha);',
+    '  gl_FragColor = vec4(col * (amb + d) + vec3(s) + rimCol * r + vec3(0.55) * edge, min(1.0, alpha + rimA * r));',
     '}',
   ].join('\n');
 
@@ -85,7 +87,8 @@
 
   // ------------------------------------------------------------------ the viewer
 
-  function createViewer(glCanvas, labelCanvas, scene, colours, onPick, onCursor) {
+  function createViewer(glCanvas, labelCanvas, scene, palette, onPick, onCursor) {
+    let colours = palette;
     const gl = glCanvas.getContext('webgl', { antialias: true, alpha: false });
     if (!gl || !gl.getExtension('OES_element_index_uint')) return null;
     const ctx = labelCanvas.getContext('2d');
@@ -99,7 +102,7 @@
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
     gl.useProgram(prog);
     const U = {};
-    ['mvp', 'mv', 'col', 'alpha', 'amb', 'spec', 'rim', 'rimCol', 'org', 'grow', 'zMin', 'lit'].forEach((k) => { U[k] = gl.getUniformLocation(prog, k); });
+    ['mvp', 'mv', 'col', 'alpha', 'amb', 'spec', 'rim', 'rimCol', 'rimA', 'org', 'grow', 'zMin', 'lit'].forEach((k) => { U[k] = gl.getUniformLocation(prog, k); });
     const A = { p: gl.getAttribLocation(prog, 'p'), n: gl.getAttribLocation(prog, 'n') };
 
     // Centre: the middle of the aorta's bounding box.
@@ -129,7 +132,7 @@
       let len = ARROW_MM;
       for (const m of [measured, rest]) if (m) for (let i = 0; i < m.v.length; i += 3) len = Math.max(len, Math.hypot(m.v[i] - o[0], m.v[i + 1] - o[1], m.v[i + 2] - o[2]));
       return {
-        id: b.id, label: 'Branch ' + b.id, colour: colours.branch[b.colour % colours.branch.length],
+        id: b.id, label: 'Branch ' + b.id, ci: b.colour, colour: colours.branch[b.colour % colours.branch.length],
         o, d: norm3(b.direction), measured, rest, len: len + 2, g: 0, start: null,
       };
     });
@@ -173,7 +176,7 @@
     const material = (c, alpha, amb, spec, rim, o) => {
       o = o || {};
       gl.uniform3fv(U.col, c); gl.uniform1f(U.alpha, alpha); gl.uniform1f(U.amb, amb); gl.uniform1f(U.spec, spec); gl.uniform1f(U.rim, rim);
-      gl.uniform3fv(U.rimCol, o.rimCol || [1, 1, 1]); gl.uniform3fv(U.org, o.org || [0, 0, 0]);
+      gl.uniform3fv(U.rimCol, o.rimCol || [1, 1, 1]); gl.uniform1f(U.rimA, o.rimA || 0); gl.uniform3fv(U.org, o.org || [0, 0, 0]);
       gl.uniform1f(U.grow, o.grow === undefined ? 1e6 : o.grow); gl.uniform1f(U.zMin, o.zMin === undefined ? -1e6 : o.zMin);
       gl.uniform1f(U.lit, o.lit === undefined ? 1 : o.lit);
     };
@@ -183,8 +186,9 @@
       ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
     };
     const branchShade = (b) => {
-      const c = hex(b.colour), k = b.id === selected ? 1.0 : b.id === hovered ? 0.85 : 0.55;
-      return [c[0] * k, c[1] * k, c[2] * k];
+      // Unselected branches fade towards "dim": black in dark mode, white in light mode.
+      const c = hex(b.colour), t = hex(colours.dim), k = b.id === selected ? 1.0 : b.id === hovered ? 0.85 : DIM;
+      return [0, 1, 2].map((i) => t[i] + (c[i] - t[i]) * k);
     };
 
     function draw() {
@@ -231,7 +235,7 @@
         gl.drawElements(gl.TRIANGLES, b.rest.count, gl.UNSIGNED_INT, 0);
       }
       if (layers.aorta) {
-        bind(aorta); material(hex(colours.aorta), 0.12, 0.28, 0.25, 0.6, { rimCol: hex(colours.rim), zMin: sweepZ === Infinity ? -1e6 : sweepZ });
+        bind(aorta); material(hex(colours.aorta), colours.aortaAlpha, 0.28, 0.25, 0.6, { rimCol: hex(colours.rim), rimA: colours.rimAlpha, zMin: sweepZ === Infinity ? -1e6 : sweepZ });
         gl.drawElements(gl.TRIANGLES, aorta.count, gl.UNSIGNED_INT, 0);
       }
       gl.depthMask(true);
@@ -258,7 +262,7 @@
         const o = project(b.o), t = project(tipOf(b, ARROW_MM * g));
         ctx.globalAlpha = g;
         if (layers.directions) {
-          ctx.strokeStyle = isSel ? '#FFFFFF' : 'rgba(255,255,255,0.5)'; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = isSel ? 2 : 1.5;
+          ctx.strokeStyle = isSel ? colours.ink : rgba(colours.ink, 0.5); ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = isSel ? 2 : 1.5;
           ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(t[0], t[1]); ctx.stroke();
           const a = Math.atan2(t[1] - o[1], t[0] - o[0]), L = 8;
           ctx.beginPath(); ctx.moveTo(t[0], t[1]);
@@ -277,10 +281,10 @@
             ctx.font = '600 13px ' + colours.fontUi;
             const w = ctx.measureText(b.label).width + 22, h = 26, x = bx - (Math.cos(dir) < 0 ? w - 13 : 13), y = by - h / 2;
             pill(x, y, w, h, 13); ctx.fillStyle = b.colour; ctx.fill();
-            ctx.fillStyle = '#0A0D12'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(b.label, x + 11, y + h / 2 + 0.5);
+            ctx.fillStyle = colours.pillText; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(b.label, x + 11, y + h / 2 + 0.5);
             badge = [x + w / 2, by];
           } else {
-            ctx.beginPath(); ctx.arc(bx, by, 11, 0, Math.PI * 2); ctx.fillStyle = '#11151B'; ctx.fill();
+            ctx.beginPath(); ctx.arc(bx, by, 11, 0, Math.PI * 2); ctx.fillStyle = colours.badge; ctx.fill();
             ctx.lineWidth = isHov ? 2 : 1.25; ctx.strokeStyle = b.colour; ctx.stroke();
             ctx.font = '600 12px ' + colours.fontUi; ctx.fillStyle = b.colour; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText(String(b.id), bx, by + 0.5);
@@ -365,6 +369,11 @@
     return {
       draw,
       setSelected(id) { if (id === selected) return; selected = id; kick(); },
+      setColours(c) {
+        colours = c;
+        for (const b of branches) b.colour = colours.branch[b.ci % colours.branch.length];
+        draw();
+      },
       setLayers(l) { layers = Object.assign({}, layers, l); draw(); },
       setOrbit(on) { orbit = !!on && !reduce; kick(); },
       view(name) {

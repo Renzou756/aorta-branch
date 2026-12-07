@@ -98,6 +98,49 @@ def test_the_findings_text_is_formatted_as_the_screen_shows_it():
         assert (x, y, z) == pytest.approx(b["ostium"], abs=0.006)
 
 
+def contrast(a: str, b: str) -> float:
+    """WCAG contrast ratio of two ``#RRGGBB`` colours."""
+
+    def lum(h: str) -> float:
+        c = [int(h[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+    hi, lo = sorted([lum(a), lum(b)], reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def test_both_modes_set_every_chrome_colour_and_light_text_is_readable():
+    dark, light = dashboard.CHROME["dark"], dashboard.CHROME["light"]
+    assert dark.keys() == light.keys()
+    for surface in ("bg-chrome", "bg-toolbar", "bg-selected"):
+        for text in ("text-strong", "text", "text-soft", "text-muted", "text-off", "value"):
+            assert contrast(light[text], light[surface]) >= 4.5, (text, surface)
+    assert contrast(light["primary-fg"], light["primary-bg"]) >= 4.5
+
+
+def test_the_light_3d_colours_keep_their_contrast():
+    light = dashboard.COLOURS["light"]
+    assert set(light) <= set(dashboard.COLOURS)
+    assert len(light["branch"]) == len(dashboard.COLOURS["branch"])
+    for colour in [*light["branch"], light["axial"], light["coronal"], light["sagittal"]]:
+        assert contrast(colour, light["bg"]) >= 4.5, colour  # badge numbers are text
+        assert contrast(light["pillText"], colour) >= 4.5, colour  # the selected pill
+    assert contrast(light["cut"], light["bg"]) >= 3
+
+
+def test_the_page_switches_modes_but_the_ct_panels_stay_dark():
+    html = dashboard.component_html(run())
+    assert 'id="theme"' in html and "Switch to light mode" in html
+    assert page_data(html)["themeKey"] == dashboard.THEME_KEY
+    assert dashboard.css_vars(":root", "dark") in html
+    assert dashboard.css_vars("html.light", "light") in html
+    assert dashboard.css_vars(".ct", "dark") in html  # the slice panels keep dark controls
+    style = (dashboard.STATIC / "dashboard.html").read_text(encoding="utf-8").split("</style>")[0]
+    # Every colour is a variable, except the black of the image panels.
+    assert set(re.findall(r"#[0-9A-Fa-f]{6}\b", style)) == {"#000000"}
+
+
 def test_signed_numbers_use_a_true_minus():
     assert dashboard.signed(-6.3, 2) == "−6.30"
     assert dashboard.point_words([1, -2.345, 123.4]) == "1.00, −2.35, 123.40"

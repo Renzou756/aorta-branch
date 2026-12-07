@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,7 @@ import SimpleITK as sitk
 from streamlit.testing.v1 import AppTest
 
 import phantoms
+from aorta_branch import dashboard
 
 APP = Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py"
 TIMEOUT_S = 300
@@ -31,6 +33,16 @@ def test_the_first_visit_opens_the_new_scan_panel():
     assert "Or try the synthetic example" in [b.label for b in at.button]
     assert "never stored" in page_text(at)
     assert "Research use only. Not for diagnostic use." in page_text(at)
+
+
+def test_the_header_follows_the_light_or_dark_mode():
+    at = fresh()
+    css = next(m.value for m in at.markdown if "--bg-chrome" in m.value)
+    assert "html.ab-light" in css and "html:not(.ab-dark)" in css
+    assert dashboard.theme_css("ab-") in css
+    rules = css.replace(dashboard.theme_css("ab-"), "").replace(dashboard.font_faces(), "")
+    assert not re.findall(r"#[0-9A-Fa-f]{6}\b", rules)  # every other colour is a variable
+    assert at.get("iframe")  # the loader that applies a saved choice before any results
 
 
 def test_the_synthetic_example_runs_end_to_end():

@@ -213,7 +213,7 @@
         const b = byId.get((l + 1) >> 1);
         if (!b) continue;
         const rgb = b.rgb, measured = l % 2 === 1;
-        tp[o * 4] = rgb[0]; tp[o * 4 + 1] = rgb[1]; tp[o * 4 + 2] = rgb[2]; tp[o * 4 + 3] = measured ? 64 : 26;
+        tp[o * 4] = rgb[0]; tp[o * 4 + 1] = rgb[1]; tp[o * 4 + 2] = rgb[2]; tp[o * 4 + 3] = measured ? 83 : 34;
       }
       C.tint.getContext('2d').putImageData(C.tintImg, 0, 0);
       C.labelLines = [];
@@ -269,7 +269,7 @@
       if (st.layers.branches) {
         ctx.drawImage(C.tint, ox, oy, S, S);
         for (const L of C.labelLines) {
-          ctx.strokeStyle = L.b.colour; ctx.globalAlpha = L.measured ? 1 : 0.5; ctx.lineWidth = L.measured ? 1.5 : 1;
+          ctx.strokeStyle = L.b.colour; ctx.globalAlpha = L.measured ? 1 : 0.6; ctx.lineWidth = L.measured ? 1.5 : 1;
           strokeLines(ctx, L.lines, ox, oy, cell);
         }
         ctx.globalAlpha = 1;

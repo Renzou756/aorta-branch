@@ -60,6 +60,43 @@ Rules: every text colour passes 4.5 : 1 on its surface; no text colour below `te
 gradients, glows, halos, neon, glass, or gray text on coloured fills. Colours that must be told
 apart also differ in lightness.
 
+### Light mode
+
+A sun / moon button at the right of the toolbar switches modes. It follows the system setting
+until the user picks one, which the browser remembers. Light mode changes the header, toolbar,
+findings panel, the New scan panel and the 3D view. The CT panels and the cross-section stay
+black in both modes (radiology convention), so they keep the dark colours above. The values
+live in `dashboard.CHROME` (CSS variables) and `dashboard.COLOURS["light"]` (3D view).
+Contrast is measured on #FFFFFF and `bg-selected` (chrome), or #FFFFFF and `bg-3d` (3D view).
+
+| Token | Dark | Light | Light contrast |
+|---|---|---|---|
+| `bg-chrome` | #0C1015 | #FFFFFF | |
+| `bg-toolbar`, `bg-page` | #0A0D11, #07090C | #F7F8FA | |
+| `bg-3d` | #000000 | #F7F8FA | |
+| `bg-selected` | #141A21 | #E8ECF1 | |
+| `bg-hover` | #121820 | #EEF1F4 | |
+| `line` / `line-strong` | #1A1F26 / #232A33 | #E2E7ED / #D0D7DF | |
+| `track` (switch off, slider) | #2A313B | #C9D0D8 | |
+| `swatch-off` | #4A525D | #7A8592 | 3.2–3.8 : 1 (not text) |
+| `text-strong` | #F1F3F6 | #0B0E12 | 16.3–19.3 : 1 |
+| `text`, `value` | #D7DCE2, #E6EAEE | #1D232B | 13.3–15.8 : 1 |
+| `text-soft` | #C3CAD2 | #333B46 | 9.5–11.3 : 1 |
+| `text-muted` | #8B949E | #55606C | 5.4–6.4 : 1 |
+| `text-off` | #7D8691 | #5E6874 | 4.8–5.7 : 1 |
+| `ok` | #4CC285 | #17804F | 5.0 : 1 on chrome (the ✓) |
+| `focus` | #8AB4F8 | #1F6AD6 | 4.3–5.1 : 1 (not text) |
+| `primary` | #E6EAEE on #07090C | #FFFFFF on #1D232B | 15.8 : 1 |
+| `axial` / `coronal` / `sagittal` (3D) | as above | #C43C3C / #2B8048 / #8E6E00 | 4.5–5.2 : 1 |
+| `branch-1…5` (3D, list dots) | as above | #1F6AD6, #B8560C, #0B7F5E, #7348C8, #C0336A | 4.5–6.0 : 1; white on them ≥ 4.8 : 1 |
+| `cut-end` (3D) | #E0A458 | #A8651A | 4.4–4.6 : 1 (not text) |
+| arrows, badge fill, pill text | #FFFFFF, #11151B, #0A0D12 | #1D232B, #FFFFFF, #FFFFFF | |
+| aorta (3D) | #DCE3EC at 0.12, rim #9FB6D6 | #7F90A6 at 0.10, edges denser (+0.45) | |
+
+Unselected branches in 3D keep 70 % of their colour, fading towards black (dark) or white
+(light). In the slices the branch fill is 33 % opaque on the measured stretch and 13 % on the
+rest, with the rest's outline at 60 %.
+
 ## Shape and space
 
 | Token | Value | Use |

@@ -26,7 +26,7 @@
   const rowsById = new Map(D.rows.map((r) => [r.id, r]));
   const branches = D.scene.branches.map((b) => {
     const colour = COL.branch[b.colour % COL.branch.length];
-    return { id: b.id, colour, rgb: rgbOf(colour), ostium: b.ostium, seed: b.seed, direction: b.direction, diameter_mm: b.diameter_mm, row: rowsById.get(b.id) };
+    return { id: b.id, ci: b.colour, colour, rgb: rgbOf(colour), ostium: b.ostium, seed: b.seed, direction: b.direction, diameter_mm: b.diameter_mm, row: rowsById.get(b.id) };
   });
   const byId = new Map(branches.map((b) => [b.id, b]));
 
@@ -81,7 +81,7 @@
     const v = VIEWS[key];
     const canvas = el('canvas', { class: 'slice', role: 'img', 'aria-label': v.title + ' slice. Drag to move the other planes.' });
     const slider = el('input', { type: 'range', 'aria-label': v.title + ' slice position', style: '--c: ' + v.col });
-    const cell = el('div', { class: 'cell', 'data-cell': key }, [canvas, slider]);
+    const cell = el('div', { class: 'cell ct', 'data-cell': key }, [canvas, slider]);
     $('mpr').appendChild(cell);
     cells[key] = cell; canvases[key] = canvas; sliders[key] = slider;
     maxButtons[key] = maxButton(key, cell);
@@ -107,7 +107,7 @@
   for (const b of branches) {
     const r = b.row;
     const button = el('button', { class: 'row', 'aria-pressed': 'false' }, [
-      el('span', { class: 'dot', 'aria-hidden': 'true', style: 'background: ' + b.colour }),
+      el('span', { class: 'dot', 'aria-hidden': 'true' }),
       el('span', { class: 'text' }, [el('span', { class: 'name', text: r.name }), el('span', { class: 'sub', text: r.wall + ' · z ' + r.z })]),
       el('span', { class: 'num dia', text: r.diameter + ' mm' }),
     ]);
@@ -129,7 +129,7 @@
     for (const [id, button] of rowButtons) button.setAttribute('aria-pressed', String(id === st.sel));
     revealRow(rowButtons.get(st.sel));
     const r = b.row;
-    $('sel-dot').style.background = b.colour;
+    $('sel-dot').style.background = chromeColour(b);
     $('sel-name').textContent = r.name;
     $('sel-dia').textContent = r.diameter;
     $('sel-origin').textContent = r.origin;
@@ -294,7 +294,37 @@
   lab.addEventListener('pointerleave', () => { if (viewer) viewer.leave(); if (st.active === '3d') setActive(null); });
   lab.addEventListener('wheel', (e) => { if (st.active === '3d' && viewer) viewer.wheel(e); }, { passive: false });
 
+  // Light or dark mode for the toolbar, findings, 3D view and the app's header (the page's
+  // parent); the CT panels and the cross-section stay dark. The system's choice until the user
+  // picks one, which the browser remembers.
+  const systemLight = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+  const storedTheme = () => { try { return localStorage.getItem(D.themeKey); } catch (err) { return null; } };
+  let light = false;
+  const palette = () => (light ? Object.assign({}, COL, COL.light) : COL);
+  const chromeColour = (b) => { const p = palette(); return p.branch[b.ci % p.branch.length]; };
+  function applyTheme(isLight) {
+    light = isLight;
+    const roots = [[document.documentElement, '']];
+    try { roots.push([window.parent.document.documentElement, 'ab-']); } catch (err) { /* not reachable */ }
+    for (const [root, prefix] of roots) { root.classList.toggle(prefix + 'light', light); root.classList.toggle(prefix + 'dark', !light); }
+    const button = $('theme');
+    const label = light ? 'Switch to dark mode' : 'Switch to light mode';
+    button.setAttribute('aria-label', label); button.title = label;
+    for (const b of branches) rowButtons.get(b.id).querySelector('.dot').style.background = chromeColour(b);
+    const sel = byId.get(st.sel);
+    if (sel) $('sel-dot').style.background = chromeColour(sel);
+    if (viewer) viewer.setColours(palette());
+  }
+  $('theme').addEventListener('click', () => {
+    applyTheme(!light);
+    try { localStorage.setItem(D.themeKey, light ? 'light' : 'dark'); } catch (err) { /* not stored */ }
+  });
+  if (systemLight && systemLight.addEventListener) {
+    systemLight.addEventListener('change', (e) => { if (!storedTheme()) applyTheme(e.matches); });
+  }
+
   showSelected();
+  applyTheme(storedTheme() ? storedTheme() === 'light' : !!(systemLight && systemLight.matches));
   fitFrame();
   try { window.parent.addEventListener('resize', fitFrame); } catch (err) { /* not reachable */ }
   if (window.ResizeObserver) {
@@ -304,7 +334,7 @@
   }
 
   requestAnimationFrame(() => {
-    viewer = createViewer($('gl'), lab, D.scene, COL, (id) => select(id), (ax, mm) => { stopGlide(); st.P[ax] = clamp(ax, mm); schedule(); });
+    viewer = createViewer($('gl'), lab, D.scene, palette(), (id) => select(id), (ax, mm) => { stopGlide(); st.P[ax] = clamp(ax, mm); schedule(); });
     if (!viewer) { $('message3d').textContent = "This browser can't draw 3D. The slices still work."; }
     else {
       $('message3d').hidden = true;

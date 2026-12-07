@@ -305,20 +305,124 @@ def finding_rows(run: Run) -> list[dict[str, Any]]:
 
 # --------------------------------------------------------------------------- the results view
 
-#: Colours and fonts the 3D view and the slices draw with (DESIGN.md).
+#: Colours and fonts the 3D view and the slices draw with (DESIGN.md). The top level is dark
+#: mode, which the black image panels always use; ``light`` replaces some of them in the 3D view
+#: in light mode (darker shades, so lines and text keep their contrast on a light background).
 COLOURS: dict[str, Any] = {
     "bg": "#000000",
     "aorta": "#DCE3EC",
+    "aortaAlpha": 0.12,
     "rim": "#9FB6D6",
+    "rimAlpha": 0.0,
     "cut": "#E0A458",
     "axial": "#E35D5D",
     "coronal": "#5DBB7A",
     "sagittal": "#E2C04D",
     "branch": ["#5B9BF8", "#F59E4C", "#43C59E", "#B48CF2", "#EF6F9B"],
+    "ink": "#FFFFFF",
+    "badge": "#11151B",
+    "pillText": "#0A0D12",
+    "dim": "#000000",
+    "light": {
+        "bg": "#F7F8FA",
+        "aorta": "#7F90A6",
+        "aortaAlpha": 0.1,
+        "rim": "#000000",
+        "rimAlpha": 0.45,
+        "cut": "#A8651A",
+        "axial": "#C43C3C",
+        "coronal": "#2B8048",
+        "sagittal": "#8E6E00",
+        "branch": ["#1F6AD6", "#B8560C", "#0B7F5E", "#7348C8", "#C0336A"],
+        "ink": "#1D232B",
+        "badge": "#FFFFFF",
+        "pillText": "#FFFFFF",
+        "dim": "#FFFFFF",
+    },
     "fontUi": "'Atkinson Hyperlegible Next', system-ui, sans-serif",
     "fontData": "'Atkinson Hyperlegible Mono', ui-monospace, monospace",
     "window": "W 700  L 200",
 }
+#: The page chrome's colours in each mode, as CSS variables (DESIGN.md). Header, toolbar,
+#: findings and the 3D view follow the mode; the CT panels and the cross-section stay black.
+CHROME: dict[str, dict[str, str]] = {
+    "dark": {
+        "bg-page": "#07090C",
+        "bg-chrome": "#0C1015",
+        "bg-toolbar": "#0A0D11",
+        "bg-selected": "#141A21",
+        "bg-hover": "#121820",
+        "bg-control-hover": "#1A2029",
+        "bg-3d": "#000000",
+        "bg-float": "rgba(12, 16, 21, 0.7)",
+        "line": "#1A1F26",
+        "line-strong": "#232A33",
+        "track": "#2A313B",
+        "knob": "#07090C",
+        "swatch-off": "#4A525D",
+        "text-strong": "#F1F3F6",
+        "text": "#D7DCE2",
+        "text-soft": "#C3CAD2",
+        "text-muted": "#8B949E",
+        "text-off": "#7D8691",
+        "value": "#E6EAEE",
+        "ok": "#4CC285",
+        "focus": "#8AB4F8",
+        "primary-bg": "#E6EAEE",
+        "primary-fg": "#07090C",
+        "cut": "#E0A458",
+    },
+    "light": {
+        "bg-page": "#F7F8FA",
+        "bg-chrome": "#FFFFFF",
+        "bg-toolbar": "#F7F8FA",
+        "bg-selected": "#E8ECF1",
+        "bg-hover": "#EEF1F4",
+        "bg-control-hover": "#E8ECF1",
+        "bg-3d": "#F7F8FA",
+        "bg-float": "rgba(255, 255, 255, 0.85)",
+        "line": "#E2E7ED",
+        "line-strong": "#D0D7DF",
+        "track": "#C9D0D8",
+        "knob": "#FFFFFF",
+        "swatch-off": "#7A8592",
+        "text-strong": "#0B0E12",
+        "text": "#1D232B",
+        "text-soft": "#333B46",
+        "text-muted": "#55606C",
+        "text-off": "#5E6874",
+        "value": "#1D232B",
+        "ok": "#17804F",
+        "focus": "#1F6AD6",
+        "primary-bg": "#1D232B",
+        "primary-fg": "#FFFFFF",
+        "cut": "#A8651A",
+    },
+}
+#: Where the chosen mode is remembered in the browser (both the page and the header read it).
+THEME_KEY = "aorta-branch-theme"
+
+
+def css_vars(selector: str, mode: str) -> str:
+    """One CSS rule setting the chrome's variables for ``mode`` ("dark" or "light")."""
+    body = " ".join(f"--{name}: {value};" for name, value in CHROME[mode].items())
+    return f"{selector} {{ {body} }}"
+
+
+def theme_css(prefix: str = "") -> str:
+    """The chrome's variables: dark by default, light when the page's ``<html>`` carries the
+    class ``{prefix}light``, or when the system asks for light and no choice was made."""
+    return "\n".join(
+        [
+            css_vars(":root", "dark"),
+            css_vars(f"html.{prefix}light", "light"),
+            "@media (prefers-color-scheme: light) { "
+            + css_vars(f"html:not(.{prefix}dark)", "light")
+            + " }",
+        ]
+    )
+
+
 #: The page's files, in ``src/aorta_branch/static/``.
 STATIC = Path(__file__).parent / "static"
 #: Script files, in the order the page loads them.
@@ -393,6 +497,7 @@ def view_data(run: Run) -> dict[str, Any]:
         "atlases": {k: a.to_json() for k, a in run.atlases.items()},
         "rows": view_rows(run),
         "colours": COLOURS,
+        "themeKey": THEME_KEY,
     }
 
 
@@ -407,7 +512,12 @@ def component_html(run: Run) -> str:
     scripts = "\n".join((STATIC / name).read_text(encoding="utf-8") for name in SCRIPTS)
     if "</script" in scripts:
         raise ValueError("A script file must not contain '</script'.")
-    parts = {"/*__FONT_FACES__*/": font_faces(), "__DATA__": data, "/*__SCRIPTS__*/": scripts}
+    parts = {
+        "/*__FONT_FACES__*/": font_faces(),
+        "/*__THEME__*/": theme_css() + "\n" + css_vars(".ct", "dark"),
+        "__DATA__": data,
+        "/*__SCRIPTS__*/": scripts,
+    }
     for marker in parts:
         if page.count(marker) != 1:
             raise ValueError(f"dashboard.html must hold {marker} exactly once.")
