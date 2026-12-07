@@ -40,9 +40,25 @@ def test_the_synthetic_example_runs_end_to_end():
     run = at.session_state["run"]
     assert run.synthetic and run.case_name == "Synthetic example"
     assert len(run.scene["branches"]) == 9
-    text = page_text(at)
-    assert "Synthetic example: a computer-drawn scan, not a patient." in text
-    assert "Branch 1" in text and "Branch 9" in text
+    assert "Synthetic example: a computer-drawn scan, not a patient." in page_text(at)
+    view = results_view(at)
+    assert '"name":"Branch 1"' in view and '"name":"Branch 9"' in view
+
+
+def results_view(at: AppTest) -> str:
+    """The results view's HTML (the one component on the page)."""
+    frames = at.get("iframe")
+    assert len(frames) == 1
+    return frames[0].proto.srcdoc
+
+
+def test_a_second_visit_to_the_example_reuses_the_first_run():
+    first = fresh()
+    first.button(key="example").click().run()
+    second = fresh()  # another visitor, same server: the example is not run again
+    second.button(key="example").click().run()
+    assert not second.exception
+    assert second.session_state["run"] is first.session_state["run"]
 
 
 def upload(at: AppTest, ct: tuple[str, bytes], mask: tuple[str, bytes]) -> AppTest:

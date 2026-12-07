@@ -12,10 +12,18 @@ A run, step by step, as the New scan panel shows it (:data:`STEPS`):
 Steps 3 and 4 are reported by :func:`aorta_branch.pipeline.find_branches`'s ``progress``
 callback, which changes nothing in the results. Uploaded files are written to a temporary
 folder, read, and deleted before the pipeline starts; nothing is stored.
+
+The results view (:func:`component_html`) is one self-contained HTML page built from
+``static/``: ``viewer.js`` (the 3D view, WebGL), ``slicer.js`` (slices cut live from the
+atlases), ``app.js`` (toolbar, findings, selection) and ``dashboard.html`` (markup and CSS),
+with the scene, the atlases, the findings text and the bundled fonts inlined.
 """
 
 from __future__ import annotations
 
+import base64
+import json
+import re
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -262,6 +270,16 @@ def wall_words(wall: str) -> str:
     return wall[:1].upper() + wall[1:] + " wall"
 
 
+def signed(value: float, decimals: int) -> str:
+    """A number with a true minus sign (U+2212), as the screen shows numbers."""
+    return f"{value:.{decimals}f}".replace("-", "−")
+
+
+def point_words(point: Any, decimals: int = 2) -> str:
+    """``"12.34, −56.78, 123.45"``."""
+    return ", ".join(signed(float(v), decimals) for v in point)
+
+
 def finding_rows(run: Run) -> list[dict[str, Any]]:
     """One row per branch for the findings list, superior to inferior."""
     rows = []
@@ -282,3 +300,94 @@ def finding_rows(run: Run) -> list[dict[str, Any]]:
             }
         )
     return rows
+
+
+# --------------------------------------------------------------------------- the results view
+
+#: Colours and fonts the 3D view and the slices draw with (DESIGN.md).
+COLOURS: dict[str, Any] = {
+    "bg": "#000000",
+    "aorta": "#DCE3EC",
+    "rim": "#9FB6D6",
+    "cut": "#E0A458",
+    "axial": "#E35D5D",
+    "coronal": "#5DBB7A",
+    "sagittal": "#E2C04D",
+    "branch": ["#5B9BF8", "#F59E4C", "#43C59E", "#B48CF2", "#EF6F9B"],
+    "fontUi": "'Atkinson Hyperlegible Next', system-ui, sans-serif",
+    "fontData": "'Atkinson Hyperlegible Mono', ui-monospace, monospace",
+    "window": "W 700  L 200",
+}
+#: The page's files, in ``src/aorta_branch/static/``.
+STATIC = Path(__file__).parent / "static"
+#: Script files, in the order the page loads them.
+SCRIPTS = ("viewer.js", "slicer.js", "app.js")
+#: The fonts (SIL Open Font License; the licence texts sit beside them).
+FONTS = {
+    "Atkinson Hyperlegible Next": ("AtkinsonHyperlegibleNext-wght.ttf", "400 600"),
+    "Atkinson Hyperlegible Mono": ("AtkinsonHyperlegibleMono-wght.ttf", "400 500"),
+}
+
+
+def font_faces() -> str:
+    """``@font-face`` rules with the bundled fonts inlined, so the page needs no network."""
+    rules = []
+    for family, (filename, weights) in FONTS.items():
+        data = base64.b64encode((STATIC / "fonts" / filename).read_bytes()).decode("ascii")
+        rules.append(
+            f'@font-face {{ font-family: "{family}"; font-weight: {weights}; font-display: swap; '
+            f'src: url(data:font/ttf;base64,{data}) format("truetype"); }}'
+        )
+    return "\n".join(rules)
+
+
+def view_rows(run: Run) -> list[dict[str, Any]]:
+    """The findings panel's text for each branch, formatted as the screen shows it."""
+    rows = []
+    for r in finding_rows(run):
+        d = r["direction"]
+        rows.append(
+            {
+                "id": r["id"],
+                "name": r["name"],
+                "wall": r["origin"].removesuffix(" wall"),
+                "origin": r["origin"],
+                "z": signed(r["z_mm"], 1),
+                "diameter": f"{r['diameter_mm']:.2f}",
+                "course": r["course"],
+                "ostium": point_words(r["ostium"]),
+                "seed": point_words(r["seed"]),
+                "direction": "(" + point_words(d, 3) + ")",
+            }
+        )
+    return rows
+
+
+def view_data(run: Run) -> dict[str, Any]:
+    """Everything the results view's page reads: scene, atlases, text and colours."""
+    return {
+        "scene": run.scene,
+        "atlases": {k: a.to_json() for k, a in run.atlases.items()},
+        "rows": view_rows(run),
+        "colours": COLOURS,
+    }
+
+
+def component_html(run: Run) -> str:
+    """The results view as one self-contained HTML page: toolbar, 3D view, the three live
+    slice panels and the findings panel. Every interaction runs in the page's own JavaScript
+    (``static/``); nothing goes back to Python."""
+    page = (STATIC / "dashboard.html").read_text(encoding="utf-8")
+    # No "<" may reach the HTML parser from the data (a file name could hold "</script>");
+    # "<" reads the same in JSON.
+    data = json.dumps(view_data(run), separators=(",", ":")).replace("<", "\\u003c")
+    scripts = "\n".join((STATIC / name).read_text(encoding="utf-8") for name in SCRIPTS)
+    if "</script" in scripts:
+        raise ValueError("A script file must not contain '</script'.")
+    parts = {"/*__FONT_FACES__*/": font_faces(), "__DATA__": data, "/*__SCRIPTS__*/": scripts}
+    for marker in parts:
+        if page.count(marker) != 1:
+            raise ValueError(f"dashboard.html must hold {marker} exactly once.")
+    # One pass, so text put in never gets searched for the next marker.
+    pattern = "|".join(re.escape(m) for m in parts)
+    return re.sub(pattern, lambda m: parts[m.group(0)], page)

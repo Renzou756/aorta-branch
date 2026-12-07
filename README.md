@@ -119,7 +119,10 @@ Five cases are a small sample, so these numbers are rough. These cases were held
 
 A local web app: upload a CT angiogram and its aorta mask (NIfTI, same grid), or try the
 synthetic example, a computer-drawn abdominal scan that holds no one's data. It runs the frozen
-pipeline and lists the branches it found. The 3D view and live slice panels are being added.
+pipeline and shows the branches it found in the standard four-panel layout: a 3D view (rotate,
+click a branch, drag a slice plane) and axial, coronal and sagittal slices cut live in the
+browser, beside the findings (diameter, origin wall, course, ostium, seed, direction and a
+cross-section of the selected branch). Every interaction runs in the browser.
 
 ```bash
 uv run streamlit run app/streamlit_app.py
@@ -127,7 +130,9 @@ uv run streamlit run app/streamlit_app.py
 
 Uploaded files are read from a temporary folder that is deleted at once; nothing is stored. The
 page follows the design system in [`DESIGN.md`](DESIGN.md); the plan is
-[`docs/phase4_plan.md`](docs/phase4_plan.md).
+[`docs/phase4_plan.md`](docs/phase4_plan.md). Its fonts, Atkinson Hyperlegible Next and Mono, are
+bundled in `src/aorta_branch/static/fonts/` under the SIL Open Font License (licence texts
+beside them).
 
 ## Layout
 
