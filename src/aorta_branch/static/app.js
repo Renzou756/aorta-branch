@@ -272,6 +272,10 @@
       h = Math.max(640, Math.floor(parent.innerHeight - top - 16));
     }
     if (f.style.height !== h + 'px') f.style.height = h + 'px';
+    // Streamlit's own box around the frame keeps the height the page first asked for (as its
+    // flex size); match it, or the page scrolls on into empty space below the view.
+    const box = f.parentElement;
+    if (box && box.style.flexBasis !== h + 'px') { box.style.height = h + 'px'; box.style.flexBasis = h + 'px'; }
   }
 
   // ------------------------------------------------------------------ start

@@ -25,6 +25,13 @@ st.set_page_config(page_title="aorta-branch", layout="wide", initial_sidebar_sta
 PRIVACY = "Files are processed on the app's server, deleted when the run ends, and never stored."
 SYNTHETIC_NOTE = "Synthetic example: a computer-drawn scan, not a patient."
 
+#: The line mark: the aorta with branches leaving it.
+LOGO = (
+    '<svg class="ab-logo" width="16" height="16" viewBox="0 0 18 18" fill="none" '
+    'aria-hidden="true">'
+    '<path d="M8 1.5v15M8 6.5l6-2.5M8 10l-5 1.5M8 13l5 2" stroke="#D7DCE2" stroke-width="1.8" '
+    'stroke-linecap="round"/></svg>'
+)
 #: The results view's height before its own script fits it to the browser window.
 VIEW_HEIGHT = 900
 
@@ -43,6 +50,8 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], footer { display: non
 .ab-header { display: flex; align-items: baseline; gap: 12px; padding: 12px 0 10px 0; min-width: 0;
   white-space: nowrap; overflow: hidden;
   border-bottom: 1px solid #1A1F26; }
+.ab-logo { flex: none; align-self: center; }
+.ab-rule { flex: none; align-self: center; width: 1px; height: 20px; background: #232A33; }
 .ab-brand { flex: none; font-size: 14px; font-weight: 600; color: #F1F3F6; }
 .ab-case { flex: none; font-size: 14px; font-weight: 600; color: #F1F3F6; }
 .ab-study { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--data);
@@ -156,7 +165,8 @@ def header(run: Run | None) -> None:
     case = html.escape(run.case_name) if run else "No scan loaded"
     study = html.escape(run.study_line) if run else ""
     left.markdown(
-        '<div class="ab-header"><span class="ab-brand">aorta-branch</span>'
+        f'<div class="ab-header">{LOGO}<span class="ab-brand">aorta-branch</span>'
+        '<span class="ab-rule" aria-hidden="true"></span>'
         f'<span class="ab-case">{case}</span><span class="ab-study">{study}</span></div>',
         unsafe_allow_html=True,
     )
