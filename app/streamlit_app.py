@@ -20,7 +20,12 @@ import streamlit.components.v1 as components
 from aorta_branch import dashboard
 from aorta_branch.dashboard import InputError, Run
 
-st.set_page_config(page_title="aorta-branch", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(
+    page_title="aorta-branch",
+    page_icon=dashboard.favicon(),
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
 
 PRIVACY = "Files are processed on the app's server, deleted when the run ends, and never stored."
 SYNTHETIC_NOTE = "Synthetic example: a computer-drawn scan, not a patient."

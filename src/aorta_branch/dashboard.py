@@ -33,6 +33,7 @@ from typing import Any
 
 import numpy as np
 import SimpleITK as sitk
+from PIL import Image, ImageDraw
 
 from aorta_branch import io, pipeline, preprocess, scene
 from aorta_branch.config import load_config, load_detect_config
@@ -327,6 +328,28 @@ FONTS = {
     "Atkinson Hyperlegible Next": ("AtkinsonHyperlegibleNext-wght.ttf", "400 600"),
     "Atkinson Hyperlegible Mono": ("AtkinsonHyperlegibleMono-wght.ttf", "400 500"),
 }
+
+
+#: The line mark (the aorta with branches leaving it) on an 18-unit square: (start, end) pairs.
+MARK_LINES = (((8, 1.5), (8, 16.5)), ((8, 6.5), (14, 4)), ((8, 10), (3, 11.5)), ((8, 13), (13, 15)))
+
+
+def favicon(size: int = 64) -> Image.Image:
+    """The browser-tab icon: the line mark, light on the chrome colour (DESIGN.md), drawn
+    four times larger and shrunk so its edges are smooth."""
+    big = size * 4
+    image = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((0, 0, big - 1, big - 1), radius=big // 5, fill="#0C1015")
+    scale = big / 18
+    width = round(1.8 * scale)
+    for (x0, y0), (x1, y1) in MARK_LINES:
+        a, b = (x0 * scale, y0 * scale), (x1 * scale, y1 * scale)
+        draw.line((a, b), fill="#D7DCE2", width=width)
+        for x, y in (a, b):  # round ends
+            r = width / 2
+            draw.ellipse((x - r, y - r, x + r, y + r), fill="#D7DCE2")
+    return image.resize((size, size), Image.Resampling.LANCZOS)
 
 
 def font_faces() -> str:

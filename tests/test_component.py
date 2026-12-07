@@ -320,3 +320,11 @@ def test_slider_ranges_cover_the_scan_and_steps_are_one_voxel(tilt, tmp_path):
         assert out["ranges"]["ct"][ax] == pytest.approx([mm[:, ax].min(), mm[:, ax].max()])
     spacing = known(tilt).image.GetSpacing()
     assert out["steps"]["ct"][2] == pytest.approx(spacing[2] * np.cos(np.radians(tilt)), rel=0.02)
+
+
+def test_the_tab_icon_is_the_line_mark_on_the_chrome_colour():
+    icon = dashboard.favicon(64)
+    assert icon.size == (64, 64)
+    pixels = np.asarray(icon.convert("RGB")).reshape(-1, 3)
+    assert (pixels == [0x0C, 0x10, 0x15]).all(axis=1).mean() > 0.5  # mostly background
+    assert (pixels.min(axis=1) > 0xC0).any()  # and the light mark
