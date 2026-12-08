@@ -229,6 +229,100 @@ def test_atlas_pages_split_and_still_unpack_exactly(tmp_path):
         np.testing.assert_array_equal(got, scene.read_atlas(atlas))
 
 
+# --------------------------------------------------------------------------- PNG reading in Node
+
+PNG_CHECK = Path(__file__).parent / "js" / "png_check.js"
+
+
+def png_node(tmp_path: Path, atlases=None, pngs=()) -> dict:
+    """What slicer.js's decodeAtlas makes of each atlas, and its readPng of each loose PNG."""
+    payload = {
+        "atlases": {k: a.to_json() for k, a in (atlases or {}).items()},
+        "pngs": [base64.b64encode(p).decode("ascii") for p in pngs],
+    }
+    path = tmp_path / "png_input.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    assert NODE is not None
+    done = subprocess.run(
+        [NODE, str(PNG_CHECK), str(SLICER), str(path)], capture_output=True, text=True, check=True
+    )
+    return json.loads(done.stdout)
+
+
+def png_with_filters(grey: np.ndarray) -> bytes:
+    """An 8-bit greyscale PNG whose rows use filters 0-4 in turn (Pillow picks its own), so
+    every filter the reader must undo is exercised."""
+    import struct
+    import zlib
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        crc = struct.pack(">I", zlib.crc32(kind + body))
+        return struct.pack(">I", len(body)) + kind + body + crc
+
+    h, w = grey.shape
+    g = grey.astype(np.int32)
+    rows = []
+    for y in range(h):
+        f = y % 5
+        a = np.concatenate([[0], g[y, :-1]])
+        b = g[y - 1] if y else np.zeros(w, np.int32)
+        c = np.concatenate([[0], b[:-1]])
+        if f == 0:
+            predict = np.zeros(w, np.int32)
+        elif f == 1:
+            predict = a
+        elif f == 2:
+            predict = b
+        elif f == 3:
+            predict = (a + b) // 2
+        else:
+            p = a + b - c
+            pa, pb, pc = np.abs(p - a), np.abs(p - b), np.abs(p - c)
+            predict = np.where((pa <= pb) & (pa <= pc), a, np.where(pb <= pc, b, c))
+        rows.append(bytes([f]) + ((g[y] - predict) % 256).astype(np.uint8).tobytes())
+    data = zlib.compress(b"".join(rows))
+    half = len(data) // 2  # two IDAT chunks, as long images have
+    return (
+        bytes([137, 80, 78, 71, 13, 10, 26, 10])  # the PNG signature
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0))
+        + chunk(b"IDAT", data[:half])
+        + chunk(b"IDAT", data[half:])
+        + chunk(b"IEND", b"")
+    )
+
+
+@needs_node
+@pytest.mark.parametrize("tilt", TILTS)
+def test_the_page_decodes_every_atlas_exactly_without_a_canvas(tilt, tmp_path):
+    """The page's own decodeAtlas, on the atlases as sent: no canvas, so no browser can
+    alter the values (Safari's canvas noise turned label 0 into branch 1 on iPhones)."""
+    atlases = run(tilt).atlases
+    out = png_node(tmp_path, atlases)
+    for kind, atlas in atlases.items():
+        ni, nj, nk = atlas.size
+        got = array(out["atlases"][kind], np.uint8).reshape(nk, nj, ni)
+        np.testing.assert_array_equal(got, scene.read_atlas(atlas))
+
+
+@needs_node
+def test_read_png_undoes_every_row_filter(tmp_path):
+    rng = np.random.default_rng(7)
+    grey = rng.integers(0, 256, size=(23, 37), dtype=np.uint8)
+    grey[5:12, 4:20] = 3  # flat patches and edges, like label pages
+    out = png_node(tmp_path, pngs=[png_with_filters(grey)])["pngs"][0]
+    assert (out["width"], out["height"]) == (37, 23)
+    np.testing.assert_array_equal(array(out["grey"], np.uint8).reshape(23, 37), grey)
+
+
+@needs_node
+def test_read_png_refuses_what_it_cannot_read(tmp_path):
+    buffer = _bytes_io.BytesIO()
+    Image.new("RGB", (4, 4)).save(buffer, format="PNG")
+    out = png_node(tmp_path, pngs=[buffer.getvalue(), b"not a png at all"])["pngs"]
+    assert "greyscale" in out[0]["error"]
+    assert out[1]["error"] == "not a PNG"
+
+
 def plane_to_mm(key, P, F, half, u, v):
     """Python twin of slicer.js's planeToMm, for the expected answers."""
     if key == "axial":

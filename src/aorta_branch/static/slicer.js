@@ -2,10 +2,11 @@
 //
 // aorta_branch.scene.build_atlases stores the scan (8-bit, CTA window), the supplied mask and
 // the branch labels as PNG atlases, one tile per axial slice, each with its full voxel-to-mm
-// transform. This file decodes them once and cuts axial, coronal and sagittal slices through
-// any point, plus a cross-section perpendicular to a branch. The scan is sampled trilinearly;
-// the mask too (outlined at half way); the labels nearest-neighbour, since label numbers must
-// never be blended (0 background, 2*id - 1 a branch's measured stretch, 2*id the rest).
+// transform. This file decodes them once (without a canvas: readPng) and cuts axial, coronal
+// and sagittal slices through any point, plus a cross-section perpendicular to a branch. The
+// scan is sampled trilinearly; the mask too (outlined at half way); the labels nearest-neighbour,
+// since label numbers must never be blended (0 background, 2*id - 1 a branch's measured
+// stretch, 2*id the rest).
 //
 // The first half is plain maths with no DOM, so Node can test it (tests/test_component.py).
 // The second half draws a panel onto a canvas, caching each panel's image so a panel is cut
@@ -95,19 +96,68 @@
     return out;
   }
 
-  /** Copy one decoded atlas page (RGBA, grey in red) into the volume (x fastest, then y, z). */
-  function unpackPage(rgba, pageWidth, geom, page, out) {
+  /** Copy one decoded atlas page into the volume (x fastest, then y, z). ``pixels`` holds
+   *  ``channels`` bytes per pixel with the grey value first: 1 from :func:`readPng`, 4 for RGBA. */
+  function unpackPage(pixels, pageWidth, geom, page, out, channels = 4) {
     const [ni, nj, nk] = geom.size;
     for (let t = 0; t < geom.per_page; t++) {
       const k = page * geom.per_page + t;
       if (k >= nk) break;
       const x0 = (t % geom.cols) * ni, y0 = Math.floor(t / geom.cols) * nj;
       for (let j = 0; j < nj; j++) {
-        const src = ((y0 + j) * pageWidth + x0) * 4, dst = ni * (j + nj * k);
-        for (let i = 0; i < ni; i++) out[dst + i] = rgba[src + i * 4];
+        const src = ((y0 + j) * pageWidth + x0) * channels, dst = ni * (j + nj * k);
+        for (let i = 0; i < ni; i++) out[dst + i] = pixels[src + i * channels];
       }
     }
     return out;
+  }
+
+  /**
+   * Read an 8-bit greyscale PNG (as scene.py writes them) into its exact bytes, without a
+   * canvas. Browsers may alter what a canvas gives back: Safari adds slight random noise to
+   * canvas reads against fingerprinting, which turned background label 0 into branch 1 in
+   * speckles on iPhones. Here the PNG's data is inflated with the browser's own
+   * DecompressionStream and its row filters undone, so every browser gets the same bytes.
+   * Returns {width, height, grey} (one byte per pixel, row by row).
+   */
+  async function readPng(bytes) {
+    const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
+    if (!SIGNATURE.every((b, i) => bytes[i] === b)) throw new Error('not a PNG');
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let width = 0, height = 0;
+    const data = [];
+    for (let at = 8; at + 8 <= bytes.length;) {
+      const length = view.getUint32(at), type = String.fromCharCode(...bytes.subarray(at + 4, at + 8));
+      const body = bytes.subarray(at + 8, at + 8 + length);
+      if (type === 'IHDR') {
+        width = view.getUint32(at + 8);
+        height = view.getUint32(at + 12);
+        const [depth, colour, , , interlace] = body.subarray(8, 13);
+        if (depth !== 8 || colour !== 0 || interlace !== 0) throw new Error('only 8-bit greyscale, non-interlaced PNGs are read');
+      } else if (type === 'IDAT') data.push(body);
+      else if (type === 'IEND') break;
+      at += 12 + length;
+    }
+    const stream = new Blob(data).stream().pipeThrough(new DecompressionStream('deflate'));
+    const raw = new Uint8Array(await new Response(stream).arrayBuffer());
+    if (raw.length !== height * (width + 1)) throw new Error('PNG data has the wrong length');
+    const grey = new Uint8Array(width * height);
+    for (let y = 0; y < height; y++) {
+      const filter = raw[y * (width + 1)], src = y * (width + 1) + 1, row = y * width, up = row - width;
+      for (let x = 0; x < width; x++) {
+        const a = x > 0 ? grey[row + x - 1] : 0, b = y > 0 ? grey[up + x] : 0, c = x > 0 && y > 0 ? grey[up + x - 1] : 0;
+        let predict = 0;
+        if (filter === 1) predict = a;
+        else if (filter === 2) predict = b;
+        else if (filter === 3) predict = (a + b) >> 1;
+        else if (filter === 4) {
+          const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+          predict = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+        } else if (filter !== 0) throw new Error('unknown PNG row filter');
+        grey[row + x] = (raw[src + x] + predict) & 255;
+      }
+    }
+    return { width, height, grey };
   }
 
   /** The mm range a volume covers along one LPS axis (its voxel centres). */
@@ -150,17 +200,14 @@
 
   // ------------------------------------------------------------------ drawing (DOM)
 
-  /** Decode one atlas (base64 PNG pages) into a Uint8Array volume. */
+  /** Decode one atlas (base64 greyscale PNG pages, read by readPng) into a Uint8Array volume. */
   async function decodeAtlas(atlas) {
     const [ni, nj, nk] = atlas.size, out = new Uint8Array(ni * nj * nk);
     for (let p = 0; p < atlas.pages.length; p++) {
       const bin = atob(atlas.pages[p]), bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-      const cv = makeCanvas(bmp.width, bmp.height), cx = cv.getContext('2d', { willReadFrequently: true });
-      cx.drawImage(bmp, 0, 0);
-      unpackPage(cx.getImageData(0, 0, bmp.width, bmp.height).data, bmp.width, atlas, p, out);
-      if (bmp.close) bmp.close();
+      const png = await readPng(bytes);
+      unpackPage(png.grey, png.width, atlas, p, out, 1);
     }
     return out;
   }
@@ -346,7 +393,7 @@
 
   const api = {
     FIELD_HALF_MM, CROSS_HALF_MM, MIN_PIXELS, MAX_PIXELS, RING_MM, AXIS,
-    affine, planeToMm, mmToPlane, crossToMm, sliceWalk, sampleLinear, sampleNearest, unpackPage,
+    affine, planeToMm, mmToPlane, crossToMm, sliceWalk, sampleLinear, sampleNearest, unpackPage, readPng,
     axisRange, axisStep, contour, decodeAtlas, createSlicer,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
