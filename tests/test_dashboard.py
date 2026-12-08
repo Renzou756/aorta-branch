@@ -128,6 +128,67 @@ def test_a_scan_preprocessing_cannot_measure_stops_with_its_reason():
         dashboard.run_images(clean.image, clean.mask, "clean")
 
 
+# --------------------------------------------------------------------------- size limits
+
+
+def test_a_scan_over_the_voxel_limit_is_refused_and_never_runs(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(preprocess, "prepare", lambda *a, **k: calls.append(1))
+    voxels = int(np.prod(phantom().image.GetSize()))
+    monkeypatch.setattr(dashboard, "MAX_SCAN_VOXELS", voxels - 1)
+    ct = nifti_bytes(phantom().image, tmp_path, "ct.nii.gz")
+    mask = nifti_bytes(phantom().mask, tmp_path, "mask.nii.gz")
+    with pytest.raises(InputError, match="CT file “ct.nii.gz” is too large for this free"):
+        dashboard.run_upload("ct.nii.gz", ct, "mask.nii.gz", mask)
+    assert calls == []
+
+
+def test_a_small_compressed_file_claiming_a_huge_scan_is_refused_from_its_header(tmp_path):
+    """The header is checked before any voxel is read: a few hundred bytes that claim
+    2000 x 2000 x 2000 voxels are refused for size, not for being unreadable."""
+    import gzip
+
+    import nibabel as nib
+
+    header = nib.Nifti1Header()
+    header.set_data_shape((2000, 2000, 2000))
+    header.set_data_dtype(np.int16)
+    data = gzip.compress(header.binaryblock + bytes(4))
+    with pytest.raises(InputError, match=r"2000 × 2000 × 2000 voxels \(8000 million"):
+        dashboard.load_upload("huge.nii.gz", data, "mask")
+
+
+def test_prepared_voxels_match_preparation_and_never_undercount():
+    run, _ = run_straight()
+    assert dashboard.prepared_voxels(phantom().mask) == run.result.data.image_hu.size
+    stray = sitk.Image(phantom().mask)
+    # A stray piece far from the aorta: preparation drops it, the estimate keeps it (here the
+    # box already reaches the image's edges, so it can only stay the same).
+    stray[0, 0, 0] = 1
+    assert dashboard.prepared_voxels(stray) >= run.result.data.image_hu.size
+
+
+def test_a_scan_whose_prepared_grid_is_too_large_is_refused_before_preparing(monkeypatch):
+    calls = []
+    monkeypatch.setattr(preprocess, "prepare", lambda *a, **k: calls.append(1))
+    n = dashboard.prepared_voxels(phantom().mask)
+    monkeypatch.setattr(dashboard, "MAX_PREPARED_VOXELS", n - 1)
+    with pytest.raises(InputError, match="too large an area for this free server"):
+        dashboard.run_images(phantom().image, phantom().mask, "straight")
+    assert calls == []
+
+
+def test_the_upload_cap_admits_any_int16_scan_under_the_voxel_limit():
+    import tomllib
+
+    cap_mb = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))[
+        "server"
+    ]["maxUploadSize"]
+    largest_development_file_mb = 103.5
+    assert largest_development_file_mb < cap_mb
+    assert dashboard.MAX_SCAN_VOXELS * 2 / 1024**2 <= cap_mb
+
+
 # --------------------------------------------------------------------------- running
 
 

@@ -1,5 +1,4 @@
 # Streamlit settings for the dashboard (app/streamlit_app.py). Colours from DESIGN.md.
-# The upload size cap (server.maxUploadSize) is set in Phase 4 PR 4 from measured memory.
 
 [theme]
 base = "dark"
@@ -13,3 +12,10 @@ gatherUsageStats = false
 
 [client]
 toolbarMode = "minimal"
+
+[server]
+# Largest file a visitor can upload, in MB, per file (default 200). The largest development
+# file is 103.5 MB; a 512 x 512 x 240 int16 scan is about 120 MB. Larger scans would also be
+# near the voxel limit (dashboard.MAX_SCAN_VOXELS). Set in Phase 4 PR 4 (docs/phase4_plan.md,
+# "Limits").
+maxUploadSize = 128

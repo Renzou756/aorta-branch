@@ -24,10 +24,12 @@ coordinate helpers here always take and return ``(x, y, z)``.
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, cast
 
 import nibabel as nib
 import numpy as np
@@ -229,6 +231,41 @@ MAX_DIRECTION_ERROR = 1e-2
 
 # LPS (SimpleITK) <-> RAS (NIfTI / nibabel): flip x and y.
 _LPS_RAS = np.diag([-1.0, -1.0, 1.0])
+
+
+# --------------------------------------------------------------------------- header only
+
+
+@dataclass(frozen=True)
+class HeaderGrid:
+    """A file's voxel grid as its header states it."""
+
+    size: tuple[int, int, int]
+    spacing_mm: tuple[float, float, float]
+
+    @property
+    def voxels(self) -> int:
+        return math.prod(self.size)
+
+    def voxels_at(self, spacing_mm: float) -> int:
+        """Voxels the whole field would have if resampled to cubes of ``spacing_mm``."""
+        pairs = zip(self.size, self.spacing_mm, strict=True)
+        return math.prod(max(1, round(n * s / spacing_mm)) for n, s in pairs)
+
+
+def read_header(path: Path | str) -> HeaderGrid:
+    """The grid of a NIfTI file from its header alone (the voxels are not read)."""
+    header = cast(Any, nib.load(str(path))).header  # a Nifti1Header; voxels stay on disk
+    shape = header.get_data_shape()
+    zooms = header.get_zooms()
+    if len(shape) < 3:
+        raise ValueError(f"{path} is not a 3D scan")
+    size = (int(shape[0]), int(shape[1]), int(shape[2]))
+    spacing = (float(zooms[0]), float(zooms[1]), float(zooms[2]))
+    return HeaderGrid(size, spacing)
+
+
+# --------------------------------------------------------------------------- loading
 
 
 def load_image(path: Path | str) -> sitk.Image:

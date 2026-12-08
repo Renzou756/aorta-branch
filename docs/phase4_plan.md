@@ -49,8 +49,8 @@ real subject 2 data.
 - The app sleeps when unused and wakes on the next visit (a short wait).
 - Uploaded files are held in memory by Streamlit; write them to a temporary folder at once and
   drop the in-memory copy, so they don't count twice.
-- The upload size cap (`.streamlit/config.toml`, `server.maxUploadSize`, default 200 MB) is set
-  in PR 4 from the app's measured peak memory (PR 2).
+- The upload size cap (`.streamlit/config.toml`, `server.maxUploadSize`, default 200 MB) is
+  128 MB per file, with two voxel limits, set in PR 4 from measured memory (section 10).
 - Rejected: Hugging Face Spaces (compute Spaces now need a paid plan), Vercel (4.5 MB request
   and response limits on functions, 2 GB memory cap on the free plan).
 - To check in PR 4: which dependency file Community Cloud reads for this repo (uv.lock if
@@ -120,8 +120,9 @@ angiogram, Aorta segmentation; NIfTI, same grid; file name and size with "Loaded
 **Find branches** button, "Or try the synthetic example", and the privacy line ("Files are
 processed on the app's server, deleted when the run ends, and never stored."). With no scan
 loaded (first visit), the panel is open. While running it shows the five steps (Checked the
-files, Prepared the scan, Found branches, Measured them, Built the 3D view) and the time; a grainy
-scan adds "This scan looks grainy, so this may take about a minute". Input errors (unreadable
+files, Prepared the scan, Found branches, Measured them, Built the 3D view) and the time. (A
+"grainy scan, about a minute" note was planned and dropped in PR 4: noise does not predict run
+time; section 10.) Input errors (unreadable
 file, different grids, empty mask, a transform that isn't a rotation) are shown in the panel in
 plain language and stop the run.
 
@@ -310,14 +311,17 @@ under the cursor: the browser only has the 8-bit windowed image, not Hounsfield 
     limit a bit over the worst development case in plain language; and the upload cap
     (`server.maxUploadSize`) a bit above the largest development file.
   - **The grainy-scan time note** (5.3), with its trigger set from what actually predicts run
-    time (or dropped if nothing does). Moved here from PR 3.
+    time (or dropped if nothing does). Moved here from PR 3. **Dropped** (section 10).
+  - Done: `resources.py` and `scripts/measure_runs.py` measure; the limits and their reasons
+    are in section 10.
 - Deploy to Streamlit Community Cloud: dependency file, Python 3.12, privacy note, the "not for
   clinical use" pill. Confirm the limits on the real host. README: the app link and how to run it
   locally.
-- Demo material for a five-minute demo (local, figures only): what the problem is, the method in
-  one picture, the app walk-through on the synthetic example, the held-out headline, runtime,
-  known failure cases (a low-contrast scan, a grainy slow scan, a missed thin branch, a bent
-  direction). No subject 3D views leave the user's machine.
+- Demo figures (local, **figures only**: no presentation script, slides or speaker notes; the
+  presentation, article and portfolio are made separately, the user's decision 2026-12-07):
+  the problem, the method in one picture, the app on the synthetic example, the held-out
+  headline, runtime, known failure cases (a low-contrast scan, a slow scan, a missed thin
+  branch, a bent direction). No subject 3D views leave the user's machine.
 - `docs/phase4_handoff.md` (local, like earlier handoffs) and `CLAUDE.md` marks Phase 4
   complete.
 - **Done when**: the public app runs the synthetic example; the user uploads a development case
@@ -339,3 +343,48 @@ difference. Every Phase 4 PR description reports its result.
 
 Anatomical names for branches; any change to detection, measurement or the frozen configs; user
 accounts; storing uploads; paid hosting; publishing subject-derived 3D views or images.
+
+---
+
+## 10. Limits (measured in PR 4, 2026-12-07)
+
+**Why.** Streamlit Community Cloud gives about 2.7 GB of memory and 2 cores; a run that needs
+more is killed. The limits refuse, in plain language, scans the app cannot run there.
+
+**How it was measured.** `scripts/measure_runs.py` ran each of the 20 development scans in its
+own fresh process, the way the app runs it (the upload's bytes held twice, the five steps, the
+page's HTML and the downloads; `resources.measure_upload`), on 2 cores with every thread pool
+capped at 2, twice each, and once more with all cores. Memory was sampled every 20 ms. Repeats
+agreed within a few MB. The per-subject table and figures stay local (`outputs/phase4/measure/`,
+git-ignored; rule 2); only these summary numbers are committed.
+
+**What it showed.**
+
+- Peak memory 0.47–2.04 GB (worst: the 1.5 mm scan with the longest aorta). It peaks in one of
+  two places, set by a different size each:
+  - preparing the scan (13 of 20, the 0.8 mm scans): about 110 MB + 28.5 MB per million voxels
+    as stored (r = 0.99);
+  - finding branches (7 of 20, the 1.5 mm scans): about 490 MB + 69 MB per million voxels after
+    cropping to the aorta and resampling to 0.75 mm (r = 0.88).
+  The larger of the two predicts every peak within about 60 MB, or above it. File size alone
+  does not (a 25 MB compressed scan was the heaviest), nor does noise (ρ = 0.02).
+- Streamlit adds about 50 MB (the synthetic example: 1.04 GB in the app, 0.99 GB alone). A
+  finished run stays in memory (about 0.4 GB for the example) until its visitor leaves; two
+  heavy runs at the same moment could exceed the host, accepted as unlikely (the user's call).
+- Run time 3.4–41.6 s on 2 cores (1.0–1.9 × the time on all cores). Finding branches is
+  proportional to the cropped voxels (r = 1.00), but preparation varies 7–21 s on the 0.8 mm
+  scans with nothing measured explaining it. **Noise does not predict slow runs**: noisier
+  scans ran faster (ρ = −0.44), so the grainy-scan note is dropped.
+
+**The limits (the user's choice).**
+
+| Limit | Value | Worst development scan | Predicted peak at the limit |
+|---|---|---|---|
+| Voxels as stored, from the header before any voxel is read (`dashboard.MAX_SCAN_VOXELS`) | 60 million | 54 million | about 1.8 GB |
+| Voxels after cropping and resampling, from the mask before preparing (`dashboard.MAX_PREPARED_VOXELS`) | 25 million | 21.8 million | about 2.2 GB |
+| Upload size per file (`server.maxUploadSize`) | 128 MB | 103.5 MB | (an int16 scan at the voxel limit is 114 MB) |
+
+The header check catches a small compressed file that unpacks to a huge scan. The cropped
+count uses the same box and grid as preparation, from the mask as uploaded, so it never
+undercounts (it matched preparation exactly on 17 scans and was higher on 3 with stray mask
+pieces). To confirm on the host: the same runs within its memory (section 7, PR 4).

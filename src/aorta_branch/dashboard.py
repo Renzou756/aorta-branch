@@ -3,7 +3,8 @@
 A run, step by step, as the New scan panel shows it (:data:`STEPS`):
 
 1. **Checked the files**: read the CT and mask, refuse anything the pipeline cannot run on, in
-   plain language (:class:`InputError`).
+   plain language (:class:`InputError`), including scans too large for the free host
+   (:data:`MAX_SCAN_VOXELS`, :data:`MAX_PREPARED_VOXELS`).
 2. **Prepared the scan**: Phase 2 preprocessing (frozen).
 3. **Found branches**: the frozen method (OOF).
 4. **Measured them**: the finish (trace, measure, size rules).
@@ -36,7 +37,8 @@ import SimpleITK as sitk
 from PIL import Image, ImageDraw
 
 from aorta_branch import io, pipeline, preprocess, quality, report, scene
-from aorta_branch.config import load_config, load_detect_config
+from aorta_branch import mask as mask_ops
+from aorta_branch.config import PreprocessConfig, load_config, load_detect_config
 from aorta_branch.words import (  # noqa: F401  (also read as dashboard.<name>)
     NAMED,
     SLIGHT,
@@ -59,6 +61,14 @@ STEPS = (
 NIFTI_SUFFIXES = (".nii.gz", ".nii")
 #: The study line's first words (the challenge's scans are CT angiograms).
 MODALITY = "CT angiography"
+
+#: Size limits for the free host (Streamlit Community Cloud, about 2.7 GB of memory), set from
+#: one measurement of the 20 development scans (docs/phase4_plan.md, "Limits"). Peak memory
+#: follows the voxels as stored while the scan is prepared, and the voxels after cropping and
+#: resampling while branches are found. The worst development scans have 54 million and 21.8
+#: million; at these limits the predicted peak is about 1.8 GB and 2.2 GB.
+MAX_SCAN_VOXELS = 60_000_000
+MAX_PREPARED_VOXELS = 25_000_000
 
 #: Called with (step number from 0, seconds since the run started) as each step ends.
 StepCallback = Callable[[int, float], None]
@@ -116,7 +126,57 @@ def load_upload(filename: str, data: bytes, role: str) -> sitk.Image:
     with tempfile.TemporaryDirectory(prefix="aorta-branch-") as folder:
         path = Path(folder) / f"{role.lower()}{suffix}"
         path.write_bytes(data)
+        check_header(path, filename, role)
         return read_image(path, filename, role)
+
+
+def check_header(path: Path | str, filename: str, role: str) -> None:
+    """Refuse a file too large for the host from its header alone, before its voxels are read.
+
+    A compressed file can be small and still unpack to a huge scan, so the header's grid is
+    checked, not the file size. A header that cannot be read is left to :func:`read_image`,
+    which explains it.
+    """
+    try:
+        grid = io.read_header(path)
+    except Exception:  # any reading failure: read_image gives the plain-language message
+        return
+    if grid.voxels > MAX_SCAN_VOXELS:
+        raise InputError(
+            f"The {role} file “{filename}” is too large for this free server: "
+            f"{_size(grid.size)} voxels ({_millions(grid.voxels)} million; the limit is "
+            f"{_millions(MAX_SCAN_VOXELS)} million). A scan cropped closer to the aorta will fit."
+        )
+
+
+def prepared_voxels(mask: sitk.Image, cfg: PreprocessConfig | None = None) -> int:
+    """Voxels the prepared scan will have: the mask's box plus the crop margin, resampled.
+
+    The same box and grid as :func:`aorta_branch.preprocess.prepare`, but from the mask as
+    uploaded: preparation first keeps only the mask's largest piece, which can only shrink
+    the box, so this never undercounts.
+    """
+    cfg = load_config() if cfg is None else cfg
+    start, size = mask_ops.bounding_box_with_margin(mask, cfg.crop.margin_mm)
+    box = sitk.RegionOfInterest(mask, size, start)
+    grid, _ = preprocess.output_grid(box, cfg.resample.spacing_mm)
+    return int(np.prod(grid, dtype=np.int64))
+
+
+def check_prepared_size(mask: sitk.Image) -> None:
+    """Refuse a scan whose prepared grid would need more memory than the host has."""
+    n = prepared_voxels(mask)
+    if n > MAX_PREPARED_VOXELS:
+        raise InputError(
+            "The aorta in this scan spans too large an area for this free server: around it, "
+            f"the prepared scan would have {_millions(n)} million voxels (the limit is "
+            f"{_millions(MAX_PREPARED_VOXELS)} million). A mask covering a shorter stretch of "
+            "the aorta will fit."
+        )
+
+
+def _millions(n: int) -> str:
+    return f"{n / 1e6:.1f}".removesuffix(".0")
 
 
 def read_image(path: Path | str, filename: str, role: str) -> sitk.Image:
@@ -200,6 +260,7 @@ def run_images(
             on_step(step, times[-1])
 
     check_pair(ct, mask)
+    check_prepared_size(mask)
     image_quality = quality.check_scan(ct, mask)  # Phase 1's rules, on the scan as uploaded
     tick(0)
     try:
