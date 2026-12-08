@@ -23,7 +23,10 @@ real subject 2 data.
 2. **No subject data is released.** No scan, mask, mesh, slice image, prediction or anything
    else derived from a subject goes onto the site or into a new committed file. The site's
    example is a synthetic aorta built at start-up (no file committed). Demo figures for
-   presentations stay local unless the user says otherwise.
+   presentations stay local unless the user says otherwise. **Amended by the user
+   (2026-12-08):** screenshots and recordings of the app on a real development scan may be
+   committed for the README (`docs/media/`, de-identified data, the scan's file name replaced by
+   "Case A"; the scan files themselves never). The site still offers only the synthetic example.
 3. **Library-first.** Logic is plain functions in `src/aorta_branch/`. `app/streamlit_app.py`
    only lays out the page and calls them.
 4. **Dependencies.** One new runtime dependency: `streamlit` (the upload page and the free
@@ -316,12 +319,14 @@ under the cursor: the browser only has the 8-bit windowed image, not Hounsfield 
     are in section 10.
 - Deploy to Streamlit Community Cloud: dependency file, Python 3.12, privacy note, the "not for
   clinical use" pill. Confirm the limits on the real host. README: the app link and how to run it
-  locally.
-- Demo figures (local, **figures only**: no presentation script, slides or speaker notes; the
-  presentation, article and portfolio are made separately, the user's decision 2026-12-07):
-  the problem, the method in one picture, the app on the synthetic example, the held-out
-  headline, runtime, known failure cases (a low-contrast scan, a slow scan, a missed thin
-  branch, a bent direction). No subject 3D views leave the user's machine.
+  locally. **Done** (section 10): deployed from `main` (it reads `uv.lock`), limits confirmed,
+  iPhone speckle fixed (#30).
+- Demo figures (**figures only**: no presentation script, slides or speaker notes; the
+  presentation, article and portfolio are made separately, the user's decision 2026-12-07).
+  **Replaced by the user (2026-12-08)** with README media: the README now tells the whole
+  project's story with the phases' committed figures, a full-screen still (dark and light) and
+  three GIFs of the app on a real development scan shown as "Case A" (`docs/media/`, rule 2 as
+  amended), recorded in headless Chrome.
 - `docs/phase4_handoff.md` (local, like earlier handoffs) and `CLAUDE.md` marks Phase 4
   complete.
 - **Done when**: the public app runs the synthetic example; the user uploads a development case
@@ -387,4 +392,15 @@ git-ignored; rule 2); only these summary numbers are committed.
 The header check catches a small compressed file that unpacks to a huge scan. The cropped
 count uses the same box and grid as preparation, from the mask as uploaded, so it never
 undercounts (it matched preparation exactly on 17 scans and was higher on 3 with stray mask
-pieces). To confirm on the host: the same runs within its memory (section 7, PR 4).
+pieces).
+
+**Confirmed on the host (2026-12-08,
+[aorta-branch.streamlit.app](https://aorta-branch.streamlit.app/)).** The synthetic example ran in
+13.9 s (9 branches). The user uploaded the largest file (30.5 s, the same as the 2-core
+measurement) and the heaviest run (54.7 s, against 41.6 s locally); neither ran out of memory.
+The upload boxes show the 128 MB cap.
+
+**Found on the host: speckle on iPhones** (fixed in #30). Safari adds slight random noise to
+canvas reads against fingerprinting, and the page read its slice atlases through a canvas, so
+background label 0 became branch 1 in specks. `slicer.js` now reads the PNG pages itself
+(`readPng`, with the browser's `DecompressionStream`); checked on the user's iPhone.
