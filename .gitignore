@@ -12,3 +12,6 @@ __pycache__/
 
 # Handoff notes for the thinking chat: local only, never committed
 *handoff*.md
+
+# Phase 4 run measurements (per subject): local until reviewed
+outputs/phase4/measure/
