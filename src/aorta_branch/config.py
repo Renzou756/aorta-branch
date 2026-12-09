@@ -8,8 +8,7 @@ stable name, which the preprocessing cache uses as a folder name, so results
 made with different settings never overwrite each other.
 
 Phase 3's ``configs/detect.yaml`` is read the same way by :func:`load_detect_config`.
-It is frozen (version 1): the final method and settings the pipeline runs.
-``configs/contest_start.yaml`` keeps the starting values the contest began from (version 0).
+It is frozen (version 2): the settings of the method the pipeline runs, OOF.
 """
 
 from __future__ import annotations
@@ -30,11 +29,18 @@ DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[2] / "configs" / "preproc
 #: Default detection config file: ``<repo>/configs/detect.yaml``.
 DEFAULT_DETECT_PATH = DEFAULT_CONFIG_PATH.parent / "detect.yaml"
 
-#: The contest's starting values: ``detect.yaml`` as it was before it was frozen.
-CONTEST_START_PATH = DEFAULT_CONFIG_PATH.parent / "contest_start.yaml"
-
-#: Detection methods the config may name (the keys of ``aorta_branch.methods.METHODS``).
-DETECT_METHODS = ("plain", "two_step", "wavefront", "frangi", "oof", "wall_scan")
+#: The settings the Phase 3 contest started from, as changes to the frozen detection config
+#: (the user's round 3 pick undone). Tests written before the freeze use them, so each test
+#: keeps the meaning it was written with.
+CONTEST_START: Mapping[str, Any] = MappingProxyType(
+    {
+        "bone_blocker.enabled": False,
+        "bone_blocker.shell_level": 1.25,
+        "bone_blocker.margin_mm": 0.0,
+        "kernels.oof_threshold": 0.3,
+        "kernels.merge_touching": False,
+    }
+)
 
 #: Denoising methods the config may name (docs/phase2_plan.md, section 6).
 DENOISE_METHODS = ("none", "gaussian", "bilateral", "anisotropic_diffusion", "nl_means")
@@ -127,51 +133,16 @@ class BoneBlockerConfig:
     margin_mm: float  # also block this far around the bone found (0 = none)
 
 
-#: What the two-step fill blocks when it finds a leak.
-LEAK_RULES = ("thick", "whole")
-
-
-@dataclass(frozen=True)
-class TwoStepConfig:
-    leak_check_mm: float
-    leak_rule: str
-    thick_ball_mm: float
-    whole_ml: float
-
-
-@dataclass(frozen=True)
-class WavefrontConfig:
-    ripple_mm: float
-    balloon_factor: float
-    balloon_ripples: int
-    max_width_mm: float
-
-
-@dataclass(frozen=True)
-class FillsConfig:
-    skin_mm: float
-    two_step: TwoStepConfig
-    wavefront: WavefrontConfig
-
-
 @dataclass(frozen=True)
 class KernelsConfig:
-    radii_mm: tuple[float, ...]
-    gap_mm: float
-    dim_limit: float
-    frangi_threshold: float
-    oof_threshold: float
+    """OOF, the tube filter (docs/phase3_plan.md)."""
+
+    radii_mm: tuple[float, ...]  # tube sizes tried
+    gap_mm: float  # a tube may start this far from the wall and still count
+    dim_limit: float  # ignore voxels dimmer than this (0 = tissue, 1 = blood)
+    oof_threshold: float  # keep voxels scoring at least this
     merge_touching: bool  # candidates that touch become one
-
-
-@dataclass(frozen=True)
-class WallScanConfig:
-    surface_smoothing_mm: float
-    ray_mm: float
-    tilts_deg: tuple[float, ...]
-    step_mm: float
-    look_mm: float
-    turn_deg: float
+    skin_mm: float  # candidates are counted this far from the mask
 
 
 @dataclass(frozen=True)
@@ -189,14 +160,11 @@ class FinishConfig:
 
 @dataclass(frozen=True)
 class DetectConfig:
-    version: int  # 0 while in development, 1 once frozen (docs/phase3_plan.md)
-    method: str  # the method the pipeline runs (one of DETECT_METHODS)
-    cutoff_fraction: float  # "bright" for the fills and the wall scan, 0 = tissue, 1 = blood
+    version: int  # 0 while in development, 1 or more once frozen (docs/phase3_plan.md)
+    cutoff_fraction: float  # "bright" for a candidate's way back to the wall; 0 tissue, 1 blood
     ends: EndsConfig
     bone_blocker: BoneBlockerConfig
-    fills: FillsConfig
     kernels: KernelsConfig
-    wall_scan: WallScanConfig
     finish: FinishConfig
 
     def to_dict(self) -> dict:
@@ -300,21 +268,13 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
     _check_keys(ends, {f.name for f in fields(EndsConfig)}, f"{source}: ends")
     bone = data["bone_blocker"]
     _check_keys(bone, {f.name for f in fields(BoneBlockerConfig)}, f"{source}: bone_blocker")
-    fills = data["fills"]
-    _check_keys(fills, {f.name for f in fields(FillsConfig)}, f"{source}: fills")
     kernels = data["kernels"]
     _check_keys(kernels, {f.name for f in fields(KernelsConfig)}, f"{source}: kernels")
-    scan = data["wall_scan"]
-    _check_keys(scan, {f.name for f in fields(WallScanConfig)}, f"{source}: wall_scan")
     fin = data["finish"]
     _check_keys(fin, {f.name for f in fields(FinishConfig)}, f"{source}: finish")
-    two, wave = fills["two_step"], fills["wavefront"]
-    _check_keys(two, {f.name for f in fields(TwoStepConfig)}, f"{source}: fills.two_step")
-    _check_keys(wave, {f.name for f in fields(WavefrontConfig)}, f"{source}: fills.wavefront")
     try:
         return DetectConfig(
             version=_version(data["version"], minimum=0),
-            method=_choice(data["method"], DETECT_METHODS),
             cutoff_fraction=_open_fraction(data["cutoff_fraction"]),
             ends=EndsConfig(
                 surface_smoothing_mm=_positive(ends["surface_smoothing_mm"]),
@@ -330,36 +290,13 @@ def detect_config_from_dict(data: Any, source: str = "config") -> DetectConfig:
                 min_piece_ml=_positive(bone["min_piece_ml"]),
                 margin_mm=_non_negative(bone["margin_mm"]),
             ),
-            fills=FillsConfig(
-                skin_mm=_non_negative(fills["skin_mm"]),
-                two_step=TwoStepConfig(
-                    leak_check_mm=_positive(two["leak_check_mm"]),
-                    leak_rule=_choice(two["leak_rule"], LEAK_RULES),
-                    thick_ball_mm=_positive(two["thick_ball_mm"]),
-                    whole_ml=_positive(two["whole_ml"]),
-                ),
-                wavefront=WavefrontConfig(
-                    ripple_mm=_positive(wave["ripple_mm"]),
-                    balloon_factor=_above_one(wave["balloon_factor"]),
-                    balloon_ripples=_version(wave["balloon_ripples"], name="balloon_ripples"),
-                    max_width_mm=_positive(wave["max_width_mm"]),
-                ),
-            ),
             kernels=KernelsConfig(
                 radii_mm=_increasing(kernels["radii_mm"]),
                 gap_mm=_positive(kernels["gap_mm"]),
                 dim_limit=_fraction(kernels["dim_limit"]),
-                frangi_threshold=_open_fraction(kernels["frangi_threshold"]),
                 oof_threshold=_positive(kernels["oof_threshold"]),
                 merge_touching=_bool(kernels["merge_touching"]),
-            ),
-            wall_scan=WallScanConfig(
-                surface_smoothing_mm=_positive(scan["surface_smoothing_mm"]),
-                ray_mm=_positive(scan["ray_mm"]),
-                tilts_deg=_tilts(scan["tilts_deg"]),
-                step_mm=_positive(scan["step_mm"]),
-                look_mm=_positive(scan["look_mm"]),
-                turn_deg=_acute_angle(scan["turn_deg"]),
+                skin_mm=_non_negative(kernels["skin_mm"]),
             ),
             finish=FinishConfig(
                 trace_mm=_positive(fin["trace_mm"]),
@@ -402,9 +339,9 @@ def _check_keys(data: Any, expected: set[str], where: str) -> None:
         raise ConfigError(f"{where}: " + "; ".join(problems))
 
 
-def _version(value: Any, minimum: int = 1, name: str = "version") -> int:
+def _version(value: Any, minimum: int = 1) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
-        raise ConfigError(f"{name}: expected a whole number of at least {minimum}, got {value!r}")
+        raise ConfigError(f"version: expected a whole number of at least {minimum}, got {value!r}")
     return value
 
 
@@ -415,22 +352,6 @@ def _increasing(value: Any) -> tuple[float, ...]:
     if list(numbers) != sorted(set(numbers)):
         raise ConfigError(f"expected increasing numbers, got {value!r}")
     return numbers
-
-
-def _tilts(value: Any) -> tuple[float, ...]:
-    if not isinstance(value, list | tuple) or not value:
-        raise ConfigError(f"expected a list of angles, got {value!r}")
-    tilts = tuple(_non_negative(v) for v in value)
-    if list(tilts) != sorted(set(tilts)) or tilts[-1] >= 90:
-        raise ConfigError(f"expected increasing angles below 90 degrees, got {value!r}")
-    return tilts
-
-
-def _above_one(value: Any) -> float:
-    x = _number(value)
-    if x <= 1:
-        raise ConfigError(f"expected a number above 1, got {value!r}")
-    return x
 
 
 def _acute_angle(value: Any) -> float:

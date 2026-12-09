@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import shutil
 from pathlib import Path
 
@@ -252,3 +253,18 @@ def test_load_nifti_accepts_nifti_and_refuses_other_formats(tmp_path):
     nib.save(nib.MGHImage(data, np.eye(4)), str(tmp_path / "other.mgz"))
     with pytest.raises(TypeError, match="expected a NIfTI image"):
         io.load_nifti(tmp_path / "other.mgz")
+
+
+def test_sha256_reads_the_whole_file_in_chunks(tmp_path):
+    data = bytes(range(256)) * 9000  # more than one chunk
+    path = tmp_path / "f.bin"
+    path.write_bytes(data)
+    assert io.sha256(path, chunk_size=1000) == hashlib.sha256(data).hexdigest()
+
+
+def test_unit_has_length_one_and_keeps_float_precision():
+    np.testing.assert_allclose(io.unit([3, 0, 4]), [0.6, 0.0, 0.8])
+    assert io.unit([3, 0, 4]).dtype == np.float64
+    single = io.unit(np.array([1.0, 2.0, 2.0], dtype=np.float32))
+    assert single.dtype == np.float32
+    assert float(np.linalg.norm(single)) == pytest.approx(1.0, abs=1e-6)

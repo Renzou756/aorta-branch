@@ -15,7 +15,7 @@ This brief contains no subject data, so it may be committed as `docs/phase5_plan
 | 1 Data analysis | Complete (#2–#4). `notebooks/01_data_analysis.ipynb`. |
 | CI | Complete (#5–#6). Seven required checks; `typecheck` (pyright) reports but is not required. |
 | 2 Preprocessing | Complete (#7–#10). `configs/preprocess.yaml` frozen at version 1. |
-| 3 Algorithm | Complete (#11–#22). OOF tube filter; `configs/detect.yaml` frozen at version 1. |
+| 3 Algorithm | Complete (#11–#22). OOF tube filter; `configs/detect.yaml` frozen at version 1 (version 2 after D7 removed the losing methods' settings). |
 | Held-out test | Complete (#23). Run once. Final. |
 | 4 Dashboard | Complete (the user, 2026-12-08). Streamlit app on Community Cloud. |
 | **5 Release** | **This brief.** |

@@ -9,7 +9,7 @@ import SimpleITK as sitk
 from aorta_branch import config, phantoms
 from aorta_branch.ends import find_ends
 
-CFG = config.load_detect_config(config.CONTEST_START_PATH).ends
+CFG = config.load_detect_config().ends
 SPACING = 0.75
 RADIUS = 9.0
 

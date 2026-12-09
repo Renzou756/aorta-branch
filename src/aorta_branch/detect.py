@@ -1,8 +1,8 @@
-"""What every branch-finding method receives and returns, so methods are interchangeable.
+"""What the branch-finding method (OOF, :mod:`aorta_branch.kernels`) receives and returns.
 
-A method is a function that takes a :class:`DetectInput` and returns a list of
-:class:`Candidate`. Methods only *find* candidates; measuring them and dropping the
-ones that are too short or too thin happens afterwards, the same way for all.
+The method takes a :class:`DetectInput` and returns a list of :class:`Candidate`. It only
+*finds* candidates; measuring them and dropping the ones that are too short or too thin
+happens afterwards, in :mod:`aorta_branch.finish`.
 
 Array order is ``[z, y, x]``; points in mm are ``(x, y, z)``, as in SimpleITK.
 """
@@ -30,7 +30,7 @@ TRAVEL_LIMIT_MM = 15.0
 
 @dataclass(frozen=True)
 class DetectInput:
-    """A preprocessed case, ready for any method. Arrays share one isotropic grid."""
+    """A preprocessed case, ready for OOF. Arrays share one isotropic grid."""
 
     case_id: str
     image_hu: np.ndarray  # float32
@@ -47,7 +47,7 @@ class DetectInput:
         return float(self.reference.GetSpacing()[0])
 
     def bright(self) -> np.ndarray:
-        """Bool: allowed voxels at or above this patient's cutoff (where fills may go)."""
+        """Bool: allowed voxels at or above this patient's cutoff (where :attr:`travel_mm` goes)."""
         return self.allowed & (self.image_hu >= self.levels.cutoff_hu)
 
     @cached_property

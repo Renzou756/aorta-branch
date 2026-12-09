@@ -164,7 +164,8 @@ def find_eval_cases(
 # --------------------------------------------------------------------------- held-out guard
 
 
-def _sha256(path: Path, chunk_size: int = 1 << 20) -> str:
+def sha256(path: Path, chunk_size: int = 1 << 20) -> str:
+    """SHA-256 of a file's bytes, as hex."""
     digest = hashlib.sha256()
     with path.open("rb") as f:
         while chunk := f.read(chunk_size):
@@ -205,11 +206,11 @@ def check_no_eval_overlap(cases: Iterable[Case], eval_dir: Path | str) -> None:
             candidates = eval_by_size.get(path.stat().st_size, [])
             if not candidates:
                 continue
-            digest = _sha256(path)
+            digest = sha256(path)
             clashes.extend(
                 f"{path.name} == {c.parent.name}/{c.name}"
                 for c in candidates
-                if _sha256(c) == digest
+                if sha256(c) == digest
             )
     if clashes:
         raise HeldOutOverlapError(
@@ -409,6 +410,14 @@ def _affine_parts(image: sitk.Image) -> tuple[np.ndarray, np.ndarray]:
     spacing = np.asarray(image.GetSpacing(), dtype=float)
     origin = np.asarray(image.GetOrigin(), dtype=float)
     return direction * spacing, origin
+
+
+def unit(v: npt.ArrayLike) -> np.ndarray:
+    """``v`` scaled to length 1, keeping a float input's own precision."""
+    a = np.asarray(v)
+    if not np.issubdtype(a.dtype, np.floating):
+        a = a.astype(float)
+    return a / np.linalg.norm(a)
 
 
 def index_to_physical(image: sitk.Image, index_xyz: npt.ArrayLike) -> np.ndarray:

@@ -12,7 +12,8 @@ import yaml
 from aorta_branch import config, detect, phantoms, preprocess
 
 PRE = config.load_config()
-CFG = config.load_detect_config(config.CONTEST_START_PATH)
+#: The contest's starting values, which these tests were written for.
+CFG = config.with_settings(config.load_detect_config(), config.CONTEST_START)
 
 
 def prepared(name, **kwargs):
@@ -116,13 +117,13 @@ def test_index_to_mm_round_trip():
 
 
 def detect_dict():
-    with config.CONTEST_START_PATH.open(encoding="utf-8") as f:
+    with config.DEFAULT_DETECT_PATH.open(encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
 def test_detect_config_loads_and_hashes():
-    cfg = config.load_detect_config(config.CONTEST_START_PATH)
-    assert cfg.version == 0
+    cfg = config.load_detect_config()
+    assert cfg.version == 2
     changed = copy.deepcopy(detect_dict())
     changed["ends"]["blocked_depth_mm"] = 20
     assert config.detect_config_from_dict(changed).hash != cfg.hash

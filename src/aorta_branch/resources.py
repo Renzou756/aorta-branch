@@ -68,15 +68,20 @@ def current_mb() -> float:
     return _process().memory_info().rss / 1024**2
 
 
-def peak_mb() -> float:
-    """This process's peak memory so far, as the system records it (MB)."""
-    info = _process().memory_info()
-    if sys.platform == "win32":
-        return info.peak_wset / 1024**2
-    import resource
+def peak_mb() -> float | None:
+    """This process's peak memory so far, as the system records it (MB).
 
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return peak / 1024**2 if sys.platform == "darwin" else peak / 1024
+    ``None`` on Windows without ``psutil`` (the pipeline's command line can run there).
+    """
+    if sys.platform != "win32":
+        import resource
+
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        return peak / 1024**2 if sys.platform == "darwin" else peak / 1024
+    try:
+        return _process().memory_info().peak_wset / 1024**2
+    except ImportError:
+        return None
 
 
 @dataclass

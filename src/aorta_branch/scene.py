@@ -214,8 +214,8 @@ def cut_end_rings(data: DetectInput, n_points: int = RING_POINTS) -> list[dict[s
     )
     out = []
     for k, end in enumerate(ends):
-        centre, axis = np.asarray(end.centre_mm, float), _unit(np.asarray(end.direction, float))
-        u = _unit(np.cross(axis, [1.0, 0.0, 0.0] if abs(axis[0]) < 0.9 else [0.0, 1.0, 0.0]))
+        centre, axis = np.asarray(end.centre_mm, float), io.unit(np.asarray(end.direction, float))
+        u = io.unit(np.cross(axis, [1.0, 0.0, 0.0] if abs(axis[0]) < 0.9 else [0.0, 1.0, 0.0]))
         w = np.cross(axis, u)
         mine = face_mm[owner == k] - centre
         angles = np.linspace(0, 2 * np.pi, n_points, endpoint=False)
@@ -258,10 +258,6 @@ def _box(meshes: Sequence[dict]) -> list[list[float]]:
     if not los:
         return [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]
     return [np.min(los, axis=0).tolist(), np.max(his, axis=0).tolist()]
-
-
-def _unit(v: np.ndarray) -> np.ndarray:
-    return v / np.linalg.norm(v)
 
 
 def _list(v: np.ndarray, decimals: int) -> list[float]:

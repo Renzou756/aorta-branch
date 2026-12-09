@@ -10,12 +10,12 @@ import numpy as np
 import pytest
 import yaml
 
-from aorta_branch import bone, config, detect, phantoms, preprocess
-from aorta_branch.methods import METHODS
+from aorta_branch import bone, config, detect, kernels, phantoms, preprocess
 from aorta_branch.score import score
 
 PRE = config.load_config()
-OFF = config.load_detect_config(config.CONTEST_START_PATH)
+#: The contest's starting values (blocker off), which these tests were written for.
+OFF = config.with_settings(config.load_detect_config(), config.CONTEST_START)
 ON = config.with_settings(OFF, {"bone_blocker.enabled": True})
 SPACINGS = [0.8, 1.5]
 
@@ -80,15 +80,14 @@ def test_scenes_without_bone_are_untouched(name, spacing_mm):
 
 
 @pytest.mark.parametrize("spacing_mm", SPACINGS)
-@pytest.mark.parametrize("method", list(METHODS))
-def test_no_method_enters_bone_or_loses_a_branch(method, spacing_mm):
+def test_oof_does_not_enter_bone_or_lose_a_branch(spacing_mm):
     phantom, off = scene("vertebra", spacing_mm, False)
     _, on = scene("vertebra", spacing_mm, True)
     ostia = [b.ostium_mm for b in phantom.branches]
-    found_on = METHODS[method](on, ON)
+    found_on = kernels.oof(on, ON)
     for c in found_on:
         assert not on.bone[tuple(c.voxels.T)].any()
-    before, after = score(METHODS[method](off, OFF), ostia), score(found_on, ostia)
+    before, after = score(kernels.oof(off, OFF), ostia), score(found_on, ostia)
     assert after.found >= before.found
 
 
@@ -169,7 +168,7 @@ def test_scale_is_the_patients_own():
     ],
 )
 def test_bad_bone_values_are_rejected(key, value):
-    with config.CONTEST_START_PATH.open(encoding="utf-8") as f:
+    with config.DEFAULT_DETECT_PATH.open(encoding="utf-8") as f:
         data = copy.deepcopy(yaml.safe_load(f))
     data["bone_blocker"][key] = value
     with pytest.raises(config.ConfigError):

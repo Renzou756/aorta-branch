@@ -13,8 +13,8 @@ Every method has the same signature, ``(image, noise_sd_hu, params) ->
 ``resolved_params`` records what was actually used on this scan (sigmas in HU,
 voxel counts, the reach in mm along each axis), and goes into ``report.json``.
 
-Which method is used is the user's choice, from side-by-side figures (Phase 2
-PR 3). Until then the config selects ``none``.
+Which method is used was the user's choice, from side-by-side figures (Phase 2
+PR 3): the frozen config selects anisotropic diffusion.
 
 **Known limitation on non-cubic voxels.** Gaussian and bilateral smoothing reach
 the same distance in mm along every axis. The two other methods cannot, with the
