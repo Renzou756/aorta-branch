@@ -40,7 +40,7 @@ def test_a_clean_scan_is_adequate_with_no_warning():
 
 def test_a_short_aorta_is_flagged():
     q = scan()
-    assert q.label == "Check" and others(q) == []
+    assert q.label == "Limited" and others(q) == []
     assert "covers only 89 mm" in q.alerts[0].message
 
 
@@ -54,9 +54,9 @@ def test_weak_contrast_is_low_and_says_why():
     assert "may be missed" in first.message
 
 
-def test_coarse_voxels_ask_for_a_check():
+def test_coarse_voxels_are_limited():
     q = scan(spacing_mm=1.5)
-    assert q.label == "Check"
+    assert q.label == "Limited"
     assert others(q) == ["Voxels across 2 mm"]
     assert "only 1.3 voxels wide" in q.alerts[0].message
 
@@ -84,7 +84,7 @@ def test_every_caution_or_problem_rule_has_a_message():
 def test_each_rule_explains_itself(column, value, words):
     metrics = clean().metrics | {column: value}
     q = quality.assess(metrics)
-    assert q.label == "Check"
+    assert q.label == "Limited"
     assert any(words in a.message for a in q.alerts)
 
 
