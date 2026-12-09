@@ -57,14 +57,14 @@ Risk: **low** = docs, or code nothing else imports; **medium** = code with tests
 
 | ID | Where | What and why | Fixed when | Risk | Status |
 |---|---|---|---|---|---|
-| REPO-2-1 | `pyproject.toml` (`[tool.pyright]` comment), `ci.yml` (typecheck comment), `docs/ci_plan.md` (lines 78, 119) | All say `typecheck` is not a required check. It is: the "Protect main" ruleset requires all seven checks. | No file says typecheck is optional. | low | open |
-| REPO-3-1 | `pyproject.toml` `include = ["src"]`, `ci.yml` `pyright src/` | `app/` is never type-checked in CI. It has 0 errors today, so this only stops future drift. | pyright covers `src/` and `app/` in CI, at 0 errors. | low | open |
-| REPO-2-2 | `docs/ci_plan.md` (lines 76, 179, 240) | Says the phantoms live in `tests/phantoms.py`; they moved to `src/aorta_branch/phantoms.py` in Phase 4. | `ci_plan.md` names the current location. | low | open |
-| REPO-1-1 | `ci.yml` install job, two `if [ -f run.py ]` lines | `run.py` will not exist (D8), so both lines are dead. | No `run.py` branch in CI. | low | open |
-| REPO-2-3 | `docs/` | Nothing marks the phase plans as historical records, so a reader can take an old plan for the current spec. | `docs/README.md` indexes every document and says which are records. | low | open |
-| REPO-2-4 | `README.md`, "Data" | Doesn't say that training folders 19–23 copy the held-out cases and are excluded in code (plan, section 5.2), nor the README data note left from the privacy review (D1–D4). | One line on the duplicates, one short note on what the repository publishes. | low | open |
-| REPO-2-5 | `.gitignore` | The local `.claude/` folder (editor settings) is untracked but not ignored, so it shows in every `git status`. | `.claude/` is ignored. | low | open |
-| REPO-10-1 | `.streamlit/config.toml` ("Set in Phase 4 PR 4"), `resources.py` line 1 ("Phase 4, PR 4"), `scripts/phase3_finish.py` line 1 ("PR 7"), `config.py` line 11 ("Phase 3 PR 8"), `scripts/phase3_bone.py` line 6 ("PR 6") | Notes about which PR wrote the code; they age and say nothing about what the code does. A pointer to a plan section is kept where it gives the reason. | No comment or docstring names the PR that wrote it. | low | open |
+| REPO-2-1 | `pyproject.toml` (`[tool.pyright]` comment), `ci.yml` (typecheck comment), `docs/ci_plan.md` (lines 78, 119) | All say `typecheck` is not a required check. It is: the "Protect main" ruleset requires all seven checks. | No file says typecheck is optional. | low | fixed in #35 |
+| REPO-3-1 | `pyproject.toml` `include = ["src"]`, `ci.yml` `pyright src/` | `app/` is never type-checked in CI. It has 0 errors today, so this only stops future drift. | pyright covers `src/` and `app/` in CI, at 0 errors. | low | fixed in #35 |
+| REPO-2-2 | `docs/ci_plan.md` (lines 76, 179, 240) | Says the phantoms live in `tests/phantoms.py`; they moved to `src/aorta_branch/phantoms.py` in Phase 4. | `ci_plan.md` names the current location. | low | fixed in #35 |
+| REPO-1-1 | `ci.yml` install job, two `if [ -f run.py ]` lines | `run.py` will not exist (D8), so both lines are dead. | No `run.py` branch in CI. | low | fixed in #35 |
+| REPO-2-3 | `docs/` | Nothing marks the phase plans as historical records, so a reader can take an old plan for the current spec. | `docs/README.md` indexes every document and says which are records. | low | fixed in #35 |
+| REPO-2-4 | `README.md`, "Data" | Doesn't say that training folders 19–23 copy the held-out cases and are excluded in code (plan, section 5.2), nor the README data note left from the privacy review (D1–D4). | One line on the duplicates, one short note on what the repository publishes. | low | fixed in #35 |
+| REPO-2-5 | `.gitignore` | The local `.claude/` folder (editor settings) is untracked but not ignored, so it shows in every `git status`. | `.claude/` is ignored. | low | fixed in #35 |
+| REPO-10-1 | `.streamlit/config.toml` ("Set in Phase 4 PR 4"), `resources.py` line 1 ("Phase 4, PR 4"), `scripts/phase3_finish.py` line 1 ("PR 7"), `config.py` line 11 ("Phase 3 PR 8"), `scripts/phase3_bone.py` line 6 ("PR 6") | Notes about which PR wrote the code; they age and say nothing about what the code does. A pointer to a plan section is kept where it gives the reason. | No comment or docstring names the PR that wrote it. | low | fixed in #35, except `scripts/phase3_bone.py` (deleted in cleanup-analysis) |
 
 ### `phase5/cleanup-app`
 
@@ -102,7 +102,7 @@ Risk: **low** = docs, or code nothing else imports; **medium** = code with tests
 
 | ID | Where | What and why | Fixed when | Risk | Status |
 |---|---|---|---|---|---|
-| TESTS-8-1 | `tests/test_real_data.py::test_excluded_subjects_really_duplicate_eval` | Fails, instead of skipping, now that training folders 19–23 are deleted (D5). Lands in `cleanup-docs`. | It skips when the folders are absent; `pytest -m realdata` passes. | low | open |
+| TESTS-8-1 | `tests/test_real_data.py::test_excluded_subjects_really_duplicate_eval` | Fails, instead of skipping, now that training folders 19–23 are deleted (D5). Lands in `cleanup-docs`. | It skips when the folders are absent; `pytest -m realdata` passes. | low | fixed in #35 |
 | TESTS-1-1 | `tests/phantoms.py` | A 12-line shim re-exporting `aorta_branch.phantoms`. Lands in `cleanup-app`. | Tests import `aorta_branch.phantoms` directly and the shim is gone, or it stays with a stated reason. | low | open |
 
 ## Looked at and not raised

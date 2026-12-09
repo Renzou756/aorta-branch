@@ -73,9 +73,9 @@ git rev-list --objects --all \
 | 2 | Visibility | Repo becomes public after this PR (user does it). Standard runners are free, and branch protection is available. |
 | 3 | Triggers | `pull_request`, `push` to `main`, and `workflow_dispatch` (manual). No scheduled runs. |
 | 4 | Real data | Never in CI. Tests that need `data/` carry the `realdata` marker. CI runs `pytest -m "not realdata"` explicitly; it does not rely on tests skipping themselves. |
-| 5 | Synthetic data | A phantom generator in **`tests/phantoms.py`**: support code used only by tests (it is not a test file). Not part of the library. |
+| 5 | Synthetic data | A phantom generator, first in `tests/phantoms.py`; since Phase 4 in **`src/aorta_branch/phantoms.py`** (the dashboard's example uses it too), re-exported by `tests/phantoms.py`. |
 | 6 | Python versions | Read `requires-python` from `pyproject.toml`. Test on the **lowest** and **newest** supported minor versions. If `requires-python` has no upper bound, use the newest stable Python that SimpleITK publishes wheels for. State the chosen versions in the PR. |
-| 7 | Type checking | pyright, in its own job. **Reports but does not block merges** (not a required check). Do not use `continue-on-error`: a failure must show as a red X. |
+| 7 | Type checking | pyright, in its own job. Originally reporting only; **a required check since Phase 4** (the "Protect main" ruleset). It covers `src/` and `app/`. Do not use `continue-on-error`: a failure must show as a red X. |
 | 8 | Judge install path | A `requirements.txt` exported from `uv.lock`, checked for drift in CI. A clean-install job follows the README's setup command with plain pip on Linux, macOS and Windows. The Linux run has **no network** while the program runs. |
 | 9 | Scan guard | CI and a local pre-commit hook fail if any tracked file has a medical-image extension or is larger than **5 MB**. |
 | 10 | Rule checks | A test that the held-out guard rejects listed files, and a check that library code contains no hard-coded case IDs. |
@@ -116,10 +116,10 @@ Settings for the whole workflow:
 3. Append the coverage table and the count of deselected `realdata` tests to
    `$GITHUB_STEP_SUMMARY`, so it is visible that those tests did not run.
 
-### Job `typecheck` (Linux, newest Python, not required)
+### Job `typecheck` (Linux, newest Python, required)
 
 1. `uv sync --locked`
-2. `uv run pyright src/`
+2. `uv run pyright` (paths from `[tool.pyright]`: `src/` and `app/`)
 
 Set pyright to `basic` mode in `pyproject.toml`. Do not fix type errors in existing code in
 this PR; list how many there are in the PR description.
@@ -176,7 +176,7 @@ non-zero if there are any.
 
 ---
 
-## 7. `tests/phantoms.py`
+## 7. The phantoms (now `src/aorta_branch/phantoms.py`)
 
 Builds synthetic CT volumes and masks with known geometry, for tests. Everything is
 specified in **physical millimetres**, never voxels, so the same shape can be drawn on any
@@ -237,7 +237,7 @@ adds those (section 10).
   - Never merge.
   - Every PR description reports the local result of `uv run pytest -m realdata`, or
     "N/A: no pipeline change".
-  - Synthetic test volumes come from `tests/phantoms.py`.
+  - Synthetic test volumes come from `src/aorta_branch/phantoms.py`.
   - No scans in the repo; figures are fine.
 - **`README.md`**: a CI status badge, and a "Development" section with the local commands
   (`uv sync`, `uv run pytest -m "not realdata"`, `uv run pytest -m realdata`,

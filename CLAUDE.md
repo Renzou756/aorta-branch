@@ -29,6 +29,7 @@ A healthcare hackathon project (placed fourth) being rebuilt as a clean, reprodu
 3. Keep code modular, documented and runnable, with clear file and function names.
 4. End substantive replies with a summary of decisions and open questions.
 5. The old repo `ahmedzk123/neuromancer` is background only. Do not edit it, copy from it or treat it as base code. Everything is new work in `aorta-branch`.
+6. **Clean up after yourself.** Before opening any PR, review the code the PR touched against the ten-point checklist in `docs/cleanup_review.md`, fix what you find, and list anything left in the PR description.
 
 ## Decisions made so far
 

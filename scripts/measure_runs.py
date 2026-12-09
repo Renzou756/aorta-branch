@@ -1,8 +1,8 @@
 """Measure the memory and run time of a full dashboard run on the 20 development scans.
 
-Phase 4, PR 4 (docs/phase4_plan.md). The numbers set the app's size limits and the slow-scan
-note. Each scan runs in its own fresh process (a process's peak memory never goes down), as the
-app runs it: the upload's bytes held twice, the five steps, the page's HTML and the downloads
+The numbers set the app's size limits (docs/phase4_plan.md, section 10). Each scan runs in
+its own fresh process (a process's peak memory never goes down), as the app runs it: the
+upload's bytes held twice, the five steps, the page's HTML and the downloads
 (:func:`aorta_branch.resources.measure_upload`).
 
 - ``--cpus 2`` (default) keeps each run on 2 cores with every thread pool capped at 2, like

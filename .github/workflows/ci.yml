@@ -91,7 +91,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   typecheck:
-    # Reports type errors but is not a required check, so it does not block merges.
+    # Type errors fail this required check. Paths come from [tool.pyright] in pyproject.toml.
     name: typecheck
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -104,7 +104,7 @@ jobs:
       - name: Install (locked)
         run: uv sync --locked
       - name: Pyright (basic)
-        run: uv run --locked pyright src/
+        run: uv run --locked pyright
 
   install:
     # A judge on a fresh machine: plain pip, no uv, the README's setup command.
@@ -146,7 +146,6 @@ jobs:
         if: runner.os != 'Linux'
         run: |
           python -c "import aorta_branch, aorta_branch.io, aorta_branch.phase1, aorta_branch.plotting; print('aorta_branch', aorta_branch.__version__)"
-          if [ -f run.py ]; then python run.py --help; fi
       - name: Smoke test with networking disabled (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -158,5 +157,4 @@ jobs:
             fi
             echo "Network is off."
             python -c "import aorta_branch, aorta_branch.io, aorta_branch.phase1, aorta_branch.plotting; print(\"aorta_branch\", aorta_branch.__version__)"
-            if [ -f run.py ]; then python run.py --help; fi
-          '
+            '

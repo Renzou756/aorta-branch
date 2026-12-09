@@ -15,3 +15,6 @@ __pycache__/
 
 # Phase 4 run measurements (per subject): local until reviewed
 outputs/phase4/measure/
+
+# Local Claude Code settings
+.claude/
