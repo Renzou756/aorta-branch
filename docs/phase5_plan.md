@@ -440,7 +440,11 @@ when copied and pasted; byte-identical check passes.
      direction of those 5 mm;
    - low-contrast scans (subjects 16, 18, 24) keep few branches;
    - very thin branches can be missed;
-   - the held-out test is only five scans.
+   - the held-out test is only five scans;
+   - subject 25's upper cut end (the aortic root) is only partly blocked, so extra candidates can
+     start there on that scan;
+   - on the free host, two heavy runs at the same moment could exceed its memory (about 2 GB
+     each against about 2.7 GB); one run at a time is not enforced.
 8. Reproducing it: the commands.
 9. "Research use only. Not for diagnostic use."
 
@@ -524,9 +528,9 @@ Made after the read-only round. Where they differ from the recommendations above
 | D2 | **Keep** all figures from real scans (a few slices per scan, never a volume) and the README media. |
 | D3 | **Keep** per-case acquisition numbers. |
 | D4 | **No history rewrite** (nothing is removed). `phase5/privacy` shrinks to a short data note in the README, if anything. |
-| D5 | **Delete** training folders 19–23 (byte-identical to the held-out cases, checked): quarantine first, run the checks, then the user's final yes. `test_excluded_subjects_really_duplicate_eval` gains a skip when the folders are absent; the checksum guard stays. |
+| D5 | **Delete** training folders 19–23 (byte-identical to the held-out cases, checked): quarantine first, run the checks, then the user's final yes. **Done 2026-12-09**: all 10 files byte-identical, the byte-identical check passed on all 20 cases, folders deleted. `test_excluded_subjects_really_duplicate_eval` gains a skip when the folders are absent; the checksum guard stays. |
 | D6 | The middle quality word becomes **Limited** (Adequate / Limited / Low). |
-| D7 | **Remove** the losing methods (fills, wall scan, Frangi) and the contest tools from `main`; the bone blocker stays (the winner uses it). Settings only the losers read may be removed from the frozen `detect.yaml`; every value OOF reads stays unchanged, proven by the byte-identical check. The write-up links the last commit that has them. |
+| D7 | **Remove** the losing methods (fills, wall scan, Frangi) and the contest tools from `main`; the bone blocker stays (the winner uses it). Settings only the losers read may be removed from the frozen `detect.yaml`; every value OOF reads stays unchanged, proven by the byte-identical check. The write-up links the last commit that has them. **Two dependencies come first** (found by the project map, checked in the code): (1) OOF uses fill code: `kernels.oof` calls `fills.candidates_from_paint` and reads `cfg.fills.skin_mm`, and the pipeline gets OOF through `methods.METHODS`, which imports every method. Move that function and the skin setting next to OOF and load OOF directly; `skin_mm` is a setting the final algorithm reads, so its value stays. (2) The dashboard uses the contest viewer: `scene.py` imports `viewer.surface`, and `scripts/phase3_finish.py` and `scripts/heldout.py` write branch pages with `viewer.write_branch_page` and `write_index`. Move the mesh code to `scene.py` (or a small mesh module) and keep the branch-page writer (the user wants those pages for the video). Only then delete. |
 | D8 | **Skip** `run.py`; the README explains the existing command. |
 | D9 | **MIT** licence. |
 | D10 | README origin line: "A rebuild of team Neuromancer's fourth-place entry in the Healthcare track of UTMIST's Battle of the Schools hackathon." No individual names. |
