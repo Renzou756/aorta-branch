@@ -130,8 +130,10 @@ Simulates a judge on a fresh machine. Does **not** use uv.
 
 1. `actions/setup-python` with the lowest supported version. Fresh virtual environment.
 2. Run the README's setup command **exactly as written** (it must be plain pip).
-3. Smoke test: `python -c "import aorta_branch"`. If `run.py` exists, also
-   `python run.py --help`.
+3. Smoke test: `python -c "import aorta_branch"`. Then end to end (Phase 5): write a synthetic
+   aorta (`scripts/clean_machine.py write`), run the README's run command on it word for word,
+   and check the JSON (`scripts/clean_machine.py check`: every required field, every drawn
+   branch found, nothing else, so the cut ends are not reported).
 4. **Linux only:** run step 3 with networking disabled, for example
    `sudo unshare -n -- sudo -u "$USER" env "PATH=$PATH" python ...`. Before the smoke test,
    inside the same no-network command, prove the network is really off (an attempted
@@ -247,8 +249,9 @@ adds those (section 10).
 
 ## 10. Deferred to Phase 3 (do not implement now)
 
-When Phase 3 creates `run.py`, it adds an end-to-end CI job on phantoms. These are pass/fail
-checks that the program still works, not accuracy measurements:
+Phase 5 added this as the end-to-end step of the `install` job (step 3), with no `run.py`
+(D8); an empty `daughters` list and identical repeated runs are covered by the tests. These are
+pass/fail checks that the program still works, not accuracy measurements:
 
 - the output JSON is valid against the challenge's required fields and units;
 - an image with no branches returns an empty `daughters` list;

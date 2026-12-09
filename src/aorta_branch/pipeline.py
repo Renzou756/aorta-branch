@@ -117,6 +117,17 @@ def run_files(
     return run_images(image, mask, case_id, cfg)
 
 
+#: Fields every daughter (branch) has in the challenge's format.
+DAUGHTER_KEYS = (
+    "instance_id",
+    "parent_instance_id",
+    "ostium_xyz_mm",
+    "seed_xyz_mm",
+    "radius_mm",
+    "direction_xyz",
+)
+
+
 def to_json(result: CaseResult) -> dict[str, Any]:
     """The challenge's output format (docs/Branchseed Challenge.pdf, "Required output")."""
     return {
@@ -134,6 +145,50 @@ def to_json(result: CaseResult) -> dict[str, Any]:
             for name, b in zip(result.names(), result.branches, strict=True)
         ],
     }
+
+
+def json_problems(data: Any) -> list[str]:
+    """What is wrong with a result in the challenge's format; empty if nothing.
+
+    Checks the required fields (``case_id``, ``parent``, and per daughter ``instance_id``,
+    ``parent_instance_id``, ``ostium_xyz_mm``, ``seed_xyz_mm``, ``radius_mm``,
+    ``direction_xyz``), that points have three numbers, that radii are positive and that
+    directions have length 1 (to the rounding :func:`to_json` uses).
+    """
+    if not isinstance(data, dict):
+        return ["not a JSON object"]
+    problems = [f"missing {key!r}" for key in ("case_id", "parent", "daughters") if key not in data]
+    if not isinstance(data.get("parent"), dict) or "instance_id" not in data["parent"]:
+        problems.append("parent has no 'instance_id'")
+    daughters = data.get("daughters")
+    if not isinstance(daughters, list):
+        return [*problems, "'daughters' is not a list"]
+    for i, d in enumerate(daughters):
+        where = f"daughter {i}"
+        if not isinstance(d, dict):
+            problems.append(f"{where}: not an object")
+            continue
+        for key in DAUGHTER_KEYS:
+            if key not in d:
+                problems.append(f"{where}: missing {key!r}")
+        for key in ("ostium_xyz_mm", "seed_xyz_mm", "direction_xyz"):
+            if key in d and not _three_numbers(d[key]):
+                problems.append(f"{where}: {key!r} is not three numbers")
+        if "radius_mm" in d and not (_is_number(d["radius_mm"]) and d["radius_mm"] > 0):
+            problems.append(f"{where}: 'radius_mm' is not a positive number")
+        if _three_numbers(d.get("direction_xyz")):
+            length = float(np.linalg.norm(d["direction_xyz"]))
+            if abs(length - 1) > 10.0 ** (1 - DIRECTION_DECIMALS):
+                problems.append(f"{where}: 'direction_xyz' has length {length:.4f}, not 1")
+    return problems
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+def _three_numbers(value: Any) -> bool:
+    return isinstance(value, list) and len(value) == 3 and all(_is_number(v) for v in value)
 
 
 def write_json(result: CaseResult, path: Path | str) -> Path:

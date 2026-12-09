@@ -91,11 +91,13 @@ python -m pip install -r requirements.txt
 streamlit run app/streamlit_app.py      # the dashboard, at http://localhost:8501
 ```
 
-`requirements.txt` is exported from `uv.lock`, so it pins the same versions as development. CI checks this exact install on Linux, macOS and Windows. The pipeline also runs without the dashboard, on one scan, writing the challenge's JSON:
+`requirements.txt` is exported from `uv.lock`, so it pins the same versions as development. The pipeline also runs without the dashboard, on one scan (a CT and its aorta mask, NIfTI), writing the challenge's JSON:
 
 ```bash
-python -m aorta_branch.pipeline CT.nii.gz MASK.nii.gz --out result.json
+aorta-branch CT.nii.gz MASK.nii.gz --out result.json
 ```
+
+`python -m aorta_branch.pipeline` takes the same arguments. CI runs these exact commands on Linux, macOS and Windows: the install, then the run on a synthetic aorta (on Linux with the network off), checking that the JSON has every field the challenge requires.
 
 ### Development
 
