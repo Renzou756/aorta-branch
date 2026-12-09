@@ -510,3 +510,24 @@ then `CLAUDE.md` and `docs/phase4_handoff.md`, and tell me anything that differs
 Open the `docs/phase5-plan` PR. Then do the read-only round: the privacy inventory (4.1), the
 duplicate-folder audit (5.1) and the leftovers list (5.3). Ask me decisions D1–D11 with the
 real numbers. Don't build anything else until I've answered."
+
+---
+
+## 14. Decisions (the user, 2026-12-08)
+
+Made after the read-only round. Where they differ from the recommendations above, they win.
+
+| # | Decision |
+|---|---|
+| — | `outputs/heldout/pairs.csv` keeps its `reference_radius_mm` column (3 of the organisers' radius values, no coordinates). It is the audit trail behind the held-out headline. |
+| D1 | **Keep** the prediction JSONs, `branches.csv` and `slice_profiles.csv`: aorta geometry only, nothing about the person. The byte-identical check keeps comparing against the committed JSONs; no switch to hashes. |
+| D2 | **Keep** all figures from real scans (a few slices per scan, never a volume) and the README media. |
+| D3 | **Keep** per-case acquisition numbers. |
+| D4 | **No history rewrite** (nothing is removed). `phase5/privacy` shrinks to a short data note in the README, if anything. |
+| D5 | **Delete** training folders 19–23 (byte-identical to the held-out cases, checked): quarantine first, run the checks, then the user's final yes. `test_excluded_subjects_really_duplicate_eval` gains a skip when the folders are absent; the checksum guard stays. |
+| D6 | The middle quality word becomes **Limited** (Adequate / Limited / Low). |
+| D7 | **Remove** the losing methods (fills, wall scan, Frangi) and the contest tools from `main`; the bone blocker stays (the winner uses it). Settings only the losers read may be removed from the frozen `detect.yaml`; every value OOF reads stays unchanged, proven by the byte-identical check. The write-up links the last commit that has them. |
+| D8 | **Skip** `run.py`; the README explains the existing command. |
+| D9 | **MIT** licence. |
+| D10 | README origin line: "A rebuild of team Neuromancer's fourth-place entry in the Healthcare track of UTMIST's Battle of the Schools hackathon." No individual names. |
+| D11 | Stale preprocessing caches deleted (272 folders, 4.4 GB; only the frozen config's `5e14b1685fae` kept). The contest 3D pages in `data/processed/contest/viewer/` are **kept** (the user may use them in the video). |
