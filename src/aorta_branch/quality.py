@@ -3,7 +3,7 @@
 :func:`measure` computes the numbers those rules read, with the same Phase 1 functions and
 settings, on the scan as uploaded (before preprocessing), so an uploaded development scan gets
 exactly its Phase 1 values. :func:`assess` applies the rules unchanged: no threshold is new or
-tuned here. The result is one word for the scan (Adequate, Check or Low), a few facts, and, when
+tuned here. The result is one word for the scan (Adequate, Limited or Low), a few facts, and, when
 a rule of level "caution" or "problem" fires, a warning in plain language for the top of the
 findings panel. "Info" rules (fill value, chest in view) describe the scan rather than a problem,
 so they never warn.
@@ -22,7 +22,7 @@ from aorta_branch import geometry, intensity, io, mask, phase1
 #: The crop around the aorta Phase 1 measures in (``phase1.analyze_case``'s default).
 MARGIN_MM = 35.0
 #: The word for the scan, by the most serious rule that fired.
-LEVEL_WORDS = {"ok": "Adequate", "info": "Adequate", "caution": "Check", "problem": "Low"}
+LEVEL_WORDS = {"ok": "Adequate", "info": "Adequate", "caution": "Limited", "problem": "Low"}
 
 #: What each rule means for the results, in plain language, from the measured value.
 MESSAGES: dict[str, Callable[[float], str]] = {

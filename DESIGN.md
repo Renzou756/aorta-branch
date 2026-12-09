@@ -85,7 +85,7 @@ Contrast is measured on #FFFFFF and `bg-selected` (chrome), or #FFFFFF and `bg-3
 | `text-muted` | #8B949E | #55606C | 5.4–6.4 : 1 |
 | `text-off` | #7D8691 | #5E6874 | 4.8–5.7 : 1 |
 | `ok` | #4CC285 | #17804F | 5.0 : 1 on chrome (the ✓) |
-| `warn` | #E8A33D | #8A5300 | 5.8–6.3 : 1 light, 7.4–8.8 : 1 dark (icon, "Check" / "Low") |
+| `warn` | #E8A33D | #8A5300 | 5.8–6.3 : 1 light, 7.4–8.8 : 1 dark (icon, "Limited" / "Low") |
 | `bg-warn` | #2A2111 | #FFF4DB | `text` on it: 11.5 : 1 dark, 14.5 : 1 light |
 | `focus` | #8AB4F8 | #1F6AD6 | 4.3–5.1 : 1 (not text) |
 | `primary` | #E6EAEE on #07090C | #FFFFFF on #1D232B | 15.8 : 1 |

@@ -179,7 +179,7 @@ plain language and stop the run.
   planes, not branch origins." The origin wall is the side of the aorta the ostium sits on,
   from the angle between the mask's centroid on that axial slice and the ostium (eight sectors).
   Course: components with |c| ≥ 0.5 are named, 0.25 ≤ |c| < 0.5 are "slightly".
-- **Image quality**: Adequate / Check / Low, with contrast-to-noise, in-plane spacing, slice
+- **Image quality**: Adequate / Limited / Low ("Check" until Phase 5), with contrast-to-noise, in-plane spacing, slice
   spacing and whether the mask is continuous. A problem or caution adds a warning line at the top
   of the panel in plain language (rules from `phase1.FLAG_CHECKS`, no new thresholds; e.g.
   subject 16: "Blood stands only 2.4 times the noise above the surrounding tissue, so vessels are
