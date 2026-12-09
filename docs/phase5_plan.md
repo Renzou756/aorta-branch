@@ -461,7 +461,12 @@ like earlier handoffs). Check that the Phase 4 five-minute demo material quotes 
 as the write-up.
 
 **Release (the user does it after merge):** the PR description includes draft release notes for
-`v1.0.0` and the steps to tag it and publish the GitHub Release.
+`v1.0.0` and the steps to tag it and publish the GitHub Release, and to **reboot the app** on
+Streamlit Community Cloud (share.streamlit.io → the app's ⋮ menu → Reboot app). The app pulls new
+files from `main` but keeps the Python modules it already loaded, so after any change under
+`src/` or `configs/` it runs old code against new files until rebooted. #38 broke the live app this
+way (old `config.py`, `detect.yaml` version 2); the user chose to reboot once, after Phase 5.
+Afterwards, check the live app: the synthetic example runs to the results view.
 
 ---
 
