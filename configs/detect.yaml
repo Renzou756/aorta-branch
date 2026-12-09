@@ -1,24 +1,24 @@
 # Phase 3 branch detection settings. Plan: docs/phase3_plan.md.
 #
-# FROZEN (version 1, Phase 3 PR 8). This file is the final recipe the pipeline runs:
-# the contest's starting values (configs/contest_start.yaml) with the user's round 3 pick
-# (configs/picks.yaml, round3/oof). Any later change must be justified and raise the version.
+# FROZEN. This file is the final recipe the pipeline runs: OOF, the contest's winner, with the
+# user's round 3 pick. Any later change must be justified and raise the version.
 # Settings were chosen on training scans and synthetic aortas only: never the held-out cases,
 # and never the three low-contrast stress-test scans (16, 18 and 24).
 #
-# Only the method named below runs. Settings only other methods use (cutoff_fraction, the
-# two-step fill, the wavefront, Frangi's threshold, the wall scan) keep their contest starting
-# values, so those methods can still be run.
+# Version 1 (Phase 3 PR 8): the contest's starting values with the round 3 pick written in.
+# Version 2 (Phase 5): the losing methods were removed (decision D7), so their settings went
+# with them: the method line, the two-step fill, the wavefront, Frangi's threshold and the
+# wall scan. skin_mm moved from the fills' section to the kernels' (OOF counts its candidates
+# there). No value OOF reads changed: the pipeline's results are byte-identical to version 1.
 #
 # Loaded by aorta_branch.config.load_detect_config. Every key is required, and
 # unknown keys are an error.
 
-version: 1                   # 0 = still being developed; 1 = frozen
-method: oof                  # the contest's winner (round 3, the user's pick)
+version: 2                   # 0 = still being developed; 1 or more = frozen
 
-# What counts as "bright" for the fills and the wall scan: tissue + this * (blood - tissue).
-# Phase 2 recorded 0.5 (configs/preprocess.yaml, frozen); this setting may differ from it.
-# Not used by OOF.
+# What counts as "bright": tissue + this * (blood - tissue). OOF does not score with it, but
+# uses it to place each candidate's start: where its way back to the aorta wall through
+# bright voxels is shortest. Phase 2 recorded 0.5 (configs/preprocess.yaml, frozen).
 cutoff_fraction: 0.5
 
 ends:
@@ -31,7 +31,7 @@ ends:
   blocked_depth_mm: 15       # and this far beyond it
 
 bone_blocker:
-  # An extra step before any method, on or off: bone becomes off limits.
+  # An extra step before OOF, on or off: bone becomes off limits.
   # The user's round 3 pick: on, level 1.05, margin 1.5 mm.
   enabled: true
   shell_level: 1.05          # "very bright", where 0 = this patient's tissue and 1 = their blood
@@ -40,45 +40,19 @@ bone_blocker:
   min_piece_ml: 2            # smaller pieces are not blocked (they may be calcium in an artery)
   margin_mm: 1.5             # also block this far around the bone found (its blurred edge)
 
-fills:
-  # The contest's starting values. OOF uses skin_mm (where its candidates are counted);
-  # the two-step and wavefront settings are not used by OOF.
-  skin_mm: 2                 # count branches this far from the mask, past the blurred edge
-
-  two_step:
-    leak_check_mm: 15        # the first fill looks this far for leaks; the second has no limit
-    leak_rule: thick         # thick: block only the fat part | whole: block the whole piece
-    thick_ball_mm: 12        # "fat" = a ball this wide fits inside
-    whole_ml: 5              # a whole piece bigger than this is a leak
-
-  wavefront:
-    ripple_mm: 1.5           # thickness of one ripple (two voxels)
-    balloon_factor: 2        # this many times the usual size is ballooning
-    balloon_ripples: 2       # for this many ripples in a row
-    max_width_mm: 12         # wider than this is never a branch
-
 kernels:
-  # OOF's threshold and merge_touching are the user's round 3 pick; the rest are the starting
-  # values, which the contest kept. frangi_threshold is not used by OOF.
+  # OOF, the tube filter. Its threshold and merge_touching are the user's round 3 pick; the
+  # rest are the contest's starting values, which it kept.
   radii_mm: [1, 1.5, 2, 3, 4, 6]   # tube sizes tried (a branch at least 2 mm wide has radius 1)
   gap_mm: 3                  # a tube may start this far from the wall and still count
   dim_limit: 0.2             # ignore voxels dimmer than this (0 = tissue, 1 = blood)
-  frangi_threshold: 0.3      # keep voxels scoring at least this
-  oof_threshold: 0.25        # the same, where 1 = the middle of an ideal tube of blood
+  oof_threshold: 0.25        # keep voxels scoring at least this; 1 = the middle of an ideal tube of blood
   merge_touching: true       # true: candidates that touch become one (a vessel beside the aorta
                              # can cross the counting layer several times); the start nearest the wall is kept
-
-wall_scan:
-  # Not used by OOF: the contest's starting values.
-  surface_smoothing_mm: 1.5  # smooths the voxel staircase before reading which way is out
-  ray_mm: 5                  # a ray must stay bright this far to be a hit (the challenge's 5 mm)
-  tilts_deg: [0, 30, 55]     # rays straight out, and rings of eight tilted this much
-  step_mm: 1                 # how far to move between looks
-  look_mm: 3                 # how far to look ahead when re-aiming
-  turn_deg: 60               # sharpest turn allowed per step
+  skin_mm: 2                 # count candidates this far from the mask, past the blurred edge
 
 finish:
-  # After the method: trace, measure and keep or drop each candidate (plan, section 17).
+  # After OOF: trace, measure and keep or drop each candidate (plan, section 17).
   # The challenge's own numbers, except split_share and section_radius_mm (set on synthetic aortas).
   trace_mm: 10               # follow each branch this far from its ostium, or to its first split
   seed_mm: 5                 # the seed, where the radius is measured: 5 mm along the branch

@@ -201,7 +201,7 @@ def _end_face(
         raise ValueError("No end face found at a tip of the aorta mask")
     agree = (trials @ vectors.T >= np.cos(np.radians(_AGREE_DEG))).sum(axis=1)
     best = trials[int(np.argmax(agree * (trials @ outward)))]
-    normal = _unit(vectors[vectors @ best >= np.cos(np.radians(_AGREE_DEG))].mean(axis=0))
+    normal = io.unit(vectors[vectors @ best >= np.cos(np.radians(_AGREE_DEG))].mean(axis=0))
 
     # Halfway between the face and the side wall, which is 90 degrees from the aorta.
     to_aorta = float(np.degrees(np.arccos(np.clip(normal @ outward, -1.0, 1.0))))
@@ -253,10 +253,6 @@ def _length(path: np.ndarray) -> float:
     return float(np.linalg.norm(np.diff(path, axis=0), axis=1).sum())
 
 
-def _unit(v: np.ndarray) -> np.ndarray:
-    return v / np.linalg.norm(v)
-
-
 def _distance_from(shape: tuple[int, ...], point: np.ndarray) -> np.ndarray:
     z, y, x = np.ogrid[: shape[0], : shape[1], : shape[2]]
     return np.sqrt((z - point[0]) ** 2 + (y - point[1]) ** 2 + (x - point[2]) ** 2)
@@ -276,4 +272,4 @@ def _to_mm(image: sitk.Image, index_zyx: np.ndarray) -> np.ndarray:
 def _vector_to_mm(image: sitk.Image, vector_zyx: np.ndarray) -> np.ndarray:
     """A direction on the (isotropic) grid as a physical unit vector ``(x, y, z)``."""
     direction = np.asarray(image.GetDirection()).reshape(3, 3)
-    return _unit(direction @ vector_zyx[::-1])
+    return io.unit(direction @ vector_zyx[::-1])

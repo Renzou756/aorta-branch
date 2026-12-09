@@ -27,6 +27,8 @@ import numpy as np
 import pandas as pd
 import SimpleITK as sitk
 
+from aorta_branch import io
+
 #: The match distance fixed before the held-out run (the user's choice), and the looser view.
 MATCH_MM = 5.0
 SECOND_MM = 10.0
@@ -262,8 +264,7 @@ def _max(values: pd.Series) -> float:
 
 
 def _unit(v: Any) -> np.ndarray:
-    a = np.asarray(v, dtype=float)
-    n = float(np.linalg.norm(a))
-    if n == 0:
+    """:func:`io.unit`, refusing a zero direction (a reference file may hold one)."""
+    if not np.any(v):
         raise ValueError("a direction must not be zero")
-    return a / n
+    return io.unit(v)

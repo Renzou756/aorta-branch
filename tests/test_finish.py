@@ -13,8 +13,7 @@ import pytest
 import SimpleITK as sitk
 import yaml
 
-from aorta_branch import config, detect, finish, phantoms, pipeline, preprocess, viewer
-from aorta_branch.methods import METHODS
+from aorta_branch import config, detect, finish, kernels, phantoms, pipeline, preprocess, viewer
 
 PRE = config.load_config()
 CFG = config.load_detect_config()
@@ -48,23 +47,12 @@ def angle_deg(a, b):
 # --------------------------------------------------------------------------- the final settings
 
 
-def test_the_config_names_only_methods_that_exist():
-    assert set(config.DETECT_METHODS) == set(METHODS)
-
-
-def test_an_unknown_method_is_rejected():
-    with config.DEFAULT_DETECT_PATH.open(encoding="utf-8") as f:
-        data = yaml.safe_load(f)
-    data["method"] = "magic"
-    with pytest.raises(config.ConfigError):
-        config.detect_config_from_dict(data)
-
-
-def test_the_pipeline_runs_the_method_the_config_names():
-    _, prepared, _ = scene("straight")
-    result = pipeline.find_branches(prepared, replace(CFG, method="frangi"))
-    frangi = METHODS["frangi"](result.data, CFG)
-    assert len(result.candidates) == len(frangi)
+def test_the_pipeline_runs_oof_with_the_frozen_settings():
+    _, _, result = scene("straight")
+    found = kernels.oof(result.data, CFG)
+    assert len(result.candidates) == len(found)
+    for a, b in zip(result.candidates, found, strict=True):
+        np.testing.assert_array_equal(a.voxels, b.voxels)
 
 
 @pytest.mark.parametrize(
@@ -153,7 +141,7 @@ def test_a_candidate_too_short_is_dropped():
     _, prepared, result = scene("straight")
     data = result.data
     cut = []
-    for c in METHODS[CFG.method](data, CFG):
+    for c in kernels.oof(data, CFG):
         near = data.distance_mm[tuple(c.voxels.T)] <= 4.0
         cut.append(replace(c, voxels=c.voxels[near]))
     measured = finish.finish(data, cut, CFG.finish)

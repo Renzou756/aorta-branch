@@ -35,7 +35,6 @@ using the cache) and :func:`load_prepared` (from the cache).
 
 from __future__ import annotations
 
-import hashlib
 import json
 import shutil
 import tempfile
@@ -208,14 +207,6 @@ def _structure(connectivity: int) -> np.ndarray:
     """3D neighbourhood for 6-, 18- or 26-connectivity."""
     rank = {6: 1, 18: 2, 26: 3}[connectivity]
     return ndimage.generate_binary_structure(3, rank)
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as f:
-        while chunk := f.read(1 << 20):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 # --------------------------------------------------------------------------- steps 2-4
@@ -606,9 +597,9 @@ def prepare_case(
     image_path, mask_path = Path(image_path), Path(mask_path)
     source = SourceFiles(
         image_path=str(image_path),
-        image_sha256=_sha256(image_path),
+        image_sha256=io.sha256(image_path),
         mask_path=str(mask_path),
-        mask_sha256=_sha256(mask_path),
+        mask_sha256=io.sha256(mask_path),
     )
     folder = cache_folder(case_id, cfg, cache_dir)
     if use_cache and _cache_complete(folder):

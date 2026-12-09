@@ -1,14 +1,14 @@
 """The whole pipeline: a CT and its aorta mask in, the aorta's branches out.
 
     preprocessing (Phase 2, frozen) -> detection input (cut ends, bone blocker)
-    -> the chosen method (OOF) -> the finish (trace, measure, size rules) -> named branches
+    -> OOF (the contest's winner) -> the finish (trace, measure, size rules) -> named branches
 
 The answer is written in the challenge's JSON format, one file per case. Run it on one scan:
 
     uv run python -m aorta_branch.pipeline CT.nii.gz MASK.nii.gz --out result.json
 
-Settings: ``configs/detect.yaml``, frozen (version 1): the method the user picked in the contest
-and its settings, all in that one file.
+Settings: ``configs/detect.yaml``, frozen (version 2): OOF's settings, the user's pick in the
+contest, all in that one file.
 """
 
 from __future__ import annotations
@@ -25,11 +25,11 @@ from typing import Any
 import numpy as np
 import SimpleITK as sitk
 
-from aorta_branch import io, preprocess
+from aorta_branch import io, preprocess, resources
 from aorta_branch.config import DetectConfig, load_config, load_detect_config
 from aorta_branch.detect import Candidate, DetectInput, build_input
 from aorta_branch.finish import Branch, finish
-from aorta_branch.methods import METHODS
+from aorta_branch.kernels import oof
 from aorta_branch.preprocess import PreparedCase
 
 #: Decimal places in the JSON file.
@@ -52,7 +52,7 @@ class CaseResult:
 
 
 #: Stages :func:`find_branches` reports to its ``progress`` callback, in order.
-FOUND = "found"  # the method has found its candidates
+FOUND = "found"  # OOF has found its candidates
 MEASURED = "measured"  # the finish has traced and measured them
 
 
@@ -61,14 +61,14 @@ def find_branches(
     cfg: DetectConfig,
     progress: Callable[[str], None] | None = None,
 ) -> CaseResult:
-    """Run detection (the config's method) and the finish on a preprocessed case.
+    """Run detection (OOF) and the finish on a preprocessed case.
 
     ``progress``, if given, is called with :data:`FOUND` and then :data:`MEASURED` as each stage
     ends (the dashboard ticks its steps with it). It only reports; results are the same with or
     without it.
     """
     data = build_input(prepared, cfg)
-    candidates = METHODS[cfg.method](data, cfg)
+    candidates = oof(data, cfg)
     if progress is not None:
         progress(FOUND)
     measured = finish(data, candidates, cfg.finish)
@@ -180,21 +180,6 @@ def _case_name(image_path: Path) -> str:
     return image_path.stem
 
 
-def peak_memory_mb() -> float | None:
-    """This process's peak memory so far (MB), where the system reports it."""
-    if sys.platform != "win32":
-        import resource
-
-        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        return peak / 1024**2 if sys.platform == "darwin" else peak / 1024
-    try:
-        import psutil  # only in the development environment
-
-        return psutil.Process().memory_info().peak_wset / 1024**2
-    except (ImportError, AttributeError):
-        return None
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Find the branches of the aorta in one CT scan.")
     parser.add_argument("image", type=Path, help="the CT (NIfTI)")
@@ -209,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
         write_json(result, args.out)
     else:
         print(json.dumps(to_json(result), indent=2))
-    peak = peak_memory_mb()
+    peak = resources.peak_mb()
     memory = "" if peak is None else f", peak memory {peak:.0f} MB"
     print(
         f"{result.case_id}: {len(result.branches)} branches in {seconds:.1f} s{memory}",

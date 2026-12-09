@@ -9,6 +9,7 @@ on real scans.
 
 from __future__ import annotations
 
+import hashlib
 import math
 from dataclasses import replace
 from pathlib import Path
@@ -334,7 +335,9 @@ def test_prepare_case_reads_nii_and_nii_gz_and_writes_four_files(tmp_path, suffi
         ["image.nii.gz", "aorta_mask.nii.gz", "valid_mask.nii.gz", "report.json"]
     )
     assert prepared.report.source is not None
-    assert prepared.report.source.image_sha256 == preprocess._sha256(image_path)
+    # The plain SHA-256 of the file, as before io.sha256 was shared: old caches stay valid.
+    expected = hashlib.sha256(image_path.read_bytes()).hexdigest()
+    assert prepared.report.source.image_sha256 == expected
 
 
 def test_load_prepared_round_trips(tmp_path):
