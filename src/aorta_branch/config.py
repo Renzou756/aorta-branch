@@ -8,7 +8,7 @@ stable name, which the preprocessing cache uses as a folder name, so results
 made with different settings never overwrite each other.
 
 Phase 3's ``configs/detect.yaml`` is read the same way by :func:`load_detect_config`.
-It is frozen (version 1, Phase 3 PR 8): the final method and settings the pipeline runs.
+It is frozen (version 1): the final method and settings the pipeline runs.
 ``configs/contest_start.yaml`` keeps the starting values the contest began from (version 0).
 """
 
@@ -92,7 +92,7 @@ class ResampleConfig:
 
 @dataclass(frozen=True)
 class PreprocessConfig:
-    version: int  # 1 = frozen at the end of Phase 2 (docs/phase2_plan.md, PR 4)
+    version: int  # 1 = frozen at the end of Phase 2 (docs/phase2_plan.md)
     intensity: IntensityConfig
     mask: MaskConfig
     crop: CropConfig

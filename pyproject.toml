@@ -37,8 +37,8 @@ filterwarnings = [
 ]
 
 [tool.pyright]
-# Reports in CI but does not block merges (see docs/ci_plan.md).
-include = ["src"]
+# A required CI check (docs/ci_plan.md).
+include = ["src", "app"]
 typeCheckingMode = "basic"
 pythonVersion = "3.12"
 venvPath = "."

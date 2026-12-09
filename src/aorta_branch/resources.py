@@ -1,4 +1,4 @@
-"""Memory and run time of one dashboard run, and what might predict them (Phase 4, PR 4).
+"""Memory and run time of one dashboard run, and what might predict them.
 
 The public app runs on Streamlit Community Cloud, which gives about 2.7 GB of memory and 2 CPU
 cores. A run that needs more memory is killed. This module measures, for one scan, what the

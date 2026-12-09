@@ -125,6 +125,10 @@ data/
     └── case_19/ ... case_23/   (held-out evaluation cases)
 ```
 
+In the challenge download, training folders `subject019` to `subject023` are byte-for-byte copies of the five held-out cases. The code excludes them, and a checksum guard refuses to run if a training file matches a held-out one, so they may be present or deleted.
+
+**What this repository publishes from the data.** No scans, masks or annotation files. It does hold results derived from the development scans: per-scan tables (acquisition settings, image statistics, run times), the pipeline's predicted branch positions, a few 2D slices per scan in the figures, and the app recordings above. None of these carry names, dates or scanner metadata. The held-out results give per-branch errors against the organisers' reference, but not the reference positions.
+
 ### Reproducing each step (needs `data/`)
 
 ```bash

@@ -33,6 +33,8 @@ def test_excluded_subjects_really_duplicate_eval():
     eval_dir = io.DEFAULT_DATA_DIR / "eval"
     if not eval_dir.is_dir():
         pytest.skip("data/eval not present")
+    if not all((train_dir / f"subject{n:03d}").is_dir() for n in io.EXCLUDED_TRAINING_SUBJECTS):
+        pytest.skip("duplicate training folders deleted; the guard still covers a re-download")
     excluded = [
         io.Case(
             n,

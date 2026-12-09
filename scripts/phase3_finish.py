@@ -1,4 +1,4 @@
-"""Run the whole pipeline on every training scan (PR 7): JSON answers, tables and branch pages.
+"""Run the whole pipeline on every development scan: JSON answers, tables and branch pages.
 
     uv run python scripts/phase3_finish.py            # all 20 training scans
     uv run python scripts/phase3_finish.py --timing 3 # also time 3 scans end to end, no cache
