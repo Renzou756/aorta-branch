@@ -21,8 +21,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-import phantoms
-from aorta_branch import dashboard, pipeline, report, scene
+from aorta_branch import dashboard, phantoms, pipeline, report, scene, words
 
 ROOT = Path(__file__).resolve().parents[1]
 SLICER = ROOT / "src" / "aorta_branch" / "static" / "slicer.js"
@@ -72,6 +71,7 @@ def test_the_page_shows_quality_the_report_and_the_status_bar():
     html = dashboard.component_html(r)
     data = page_data(html)
     assert data["quality"]["label"] == r.quality.label
+    assert data["quality"]["tone"] == r.quality.tone
     assert data["quality"]["warnings"] == [a.message for a in r.quality.alerts]
     assert [list(f) for f in r.quality.facts()] == data["quality"]["facts"]
     assert data["report"][: len(r.scene["branches"])] == [
@@ -157,8 +157,8 @@ def test_the_page_switches_modes_but_the_ct_panels_stay_dark():
 
 
 def test_signed_numbers_use_a_true_minus():
-    assert dashboard.signed(-6.3, 2) == "−6.30"
-    assert dashboard.point_words([1, -2.345, 123.4]) == "1.00, −2.35, 123.40"
+    assert words.signed(-6.3, 2) == "−6.30"
+    assert words.point_words([1, -2.345, 123.4]) == "1.00, −2.35, 123.40"
 
 
 def test_the_fonts_and_their_licences_are_bundled():

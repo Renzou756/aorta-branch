@@ -9,8 +9,7 @@ import pytest
 import SimpleITK as sitk
 import yaml
 
-import phantoms
-from aorta_branch import config, detect, preprocess
+from aorta_branch import config, detect, phantoms, preprocess
 
 PRE = config.load_config()
 CFG = config.load_detect_config(config.CONTEST_START_PATH)

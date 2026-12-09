@@ -9,8 +9,7 @@ import numpy as np
 import pytest
 import yaml
 
-import phantoms
-from aorta_branch import config, detect, preprocess, wallscan
+from aorta_branch import config, detect, phantoms, preprocess, wallscan
 from aorta_branch.score import Score, score
 
 PRE = config.load_config()

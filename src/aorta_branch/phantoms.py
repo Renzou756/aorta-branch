@@ -1,8 +1,7 @@
 """Synthetic CT volumes and masks with known geometry.
 
-Used by the test suite (``tests/phantoms.py`` re-exports this module, so tests import it as
-``phantoms``) and by the dashboard's synthetic example (:mod:`aorta_branch.example`). It never
-touches patient data.
+Used by the test suite and by the dashboard's synthetic example (:mod:`aorta_branch.example`).
+It never touches patient data.
 
 Every shape is specified in **physical millimetres**, never voxels. Each voxel's
 physical position is computed from the image's own origin, spacing and direction

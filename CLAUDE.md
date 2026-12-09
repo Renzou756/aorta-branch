@@ -65,7 +65,7 @@ GitHub Actions (`.github/workflows/ci.yml`, spec in `docs/ci_plan.md`) checks ev
 - CI must pass before a PR is ready for review; fix failures before asking for review.
 - Never merge.
 - Every PR description reports the local result of `uv run pytest -m realdata`, or "N/A: no pipeline change".
-- Synthetic test volumes come from `src/aorta_branch/phantoms.py` (moved there in Phase 4 for the dashboard's example; `tests/phantoms.py` re-exports it).
+- Synthetic test volumes come from `src/aorta_branch/phantoms.py` (moved there from `tests/` in Phase 4 for the dashboard's example).
 - No scans in the repo; figures are fine.
 
 ## Phase 1 – data analysis (complete: PRs 1–4 merged and reviewed)

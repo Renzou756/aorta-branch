@@ -9,8 +9,7 @@ import numpy as np
 import pytest
 import yaml
 
-import phantoms
-from aorta_branch import config, detect, fills, phase3, preprocess
+from aorta_branch import config, detect, fills, phantoms, phase3, preprocess
 from aorta_branch.detect import Candidate
 from aorta_branch.score import Score, score
 

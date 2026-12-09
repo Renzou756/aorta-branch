@@ -70,12 +70,12 @@ Risk: **low** = docs, or code nothing else imports; **medium** = code with tests
 
 | ID | Where | What and why | Fixed when | Risk | Status |
 |---|---|---|---|---|---|
-| APP-8-1 | `quality.Quality.level`, `static/app.js` line 132 | A scan whose quality could not be measured reads "Not measured", but its level is "ok", so the page styles it green like "Adequate". A real unhandled case. | "Not measured" is never styled as good; a test covers it. | medium | open |
-| APP-9-1 | `app/streamlit_app.py` `PRIVACY` | Says files are "deleted when the run ends". The temporary files are deleted at once, but after an input error the uploads stay in the upload boxes (in memory) until the visitor changes them or leaves, and every run stays in memory for the visit. | The sentence matches what happens, or uploads are also released after an error. | low | open |
-| APP-5-1 | `io.grid_mismatches`, `dashboard.check_pair`, `scene._same_grid` | The "same grid?" check is written three times, with different tolerances. | `dashboard` and `scene` call `io.grid_mismatches` (tolerances passed explicitly where they differ); `io` itself is unchanged. | medium | open |
-| APP-1-1 | `dashboard.py` (`words` names re-exported with `noqa: F401`), `resources.py` (`HeaderGrid`, `read_header` aliases) | Re-exports kept only so tests can write `dashboard.course_words` or `resources.read_header`. | Tests import from `words` and `io`; the aliases are gone. | low | open |
-| APP-1-2 | `scene.write_scene` | Nothing but its own test calls it. The app builds pages in memory. | Removed with its test, unless a reason to keep it is written beside it. | low | open |
-| APP-5-2 | `quality.MARGIN_MM` | Copies the 35 mm default of `phase1.analyze_case` by hand. If one changes, quality would quietly stop matching Phase 1. | `quality` reads Phase 1's value. | low | open |
+| APP-8-1 | `quality.Quality.level`, `static/app.js` line 132 | A scan whose quality could not be measured reads "Not measured", but its level is "ok", so the page styles it green like "Adequate". A real unhandled case. | "Not measured" is never styled as good; a test covers it. | medium | fixed in cleanup-app |
+| APP-9-1 | `app/streamlit_app.py` `PRIVACY` | Says files are "deleted when the run ends". The temporary files are deleted at once, but after an input error the uploads stay in the upload boxes (in memory) until the visitor changes them or leaves, and every run stays in memory for the visit. | The sentence matches what happens, or uploads are also released after an error. | low | fixed in cleanup-app |
+| APP-5-1 | `io.grid_mismatches`, `dashboard.check_pair`, `scene._same_grid` | The "same grid?" check is written three times, with different tolerances. | `dashboard` and `scene` call `io.grid_mismatches` (tolerances passed explicitly where they differ); `io` itself is unchanged. | medium | fixed in cleanup-app |
+| APP-1-1 | `dashboard.py` (`words` names re-exported with `noqa: F401`), `resources.py` (`HeaderGrid`, `read_header` aliases) | Re-exports kept only so tests can write `dashboard.course_words` or `resources.read_header`. | Tests import from `words` and `io`; the aliases are gone. | low | fixed in cleanup-app |
+| APP-1-2 | `scene.write_scene` | Nothing but its own test calls it. The app builds pages in memory. | Removed with its test, unless a reason to keep it is written beside it. | low | fixed in cleanup-app |
+| APP-5-2 | `quality.MARGIN_MM` | Copies the 35 mm default of `phase1.analyze_case` by hand. If one changes, quality would quietly stop matching Phase 1. | `quality` reads Phase 1's value. | low | fixed in cleanup-app |
 
 ### `phase5/cleanup-analysis`
 
@@ -103,7 +103,7 @@ Risk: **low** = docs, or code nothing else imports; **medium** = code with tests
 | ID | Where | What and why | Fixed when | Risk | Status |
 |---|---|---|---|---|---|
 | TESTS-8-1 | `tests/test_real_data.py::test_excluded_subjects_really_duplicate_eval` | Fails, instead of skipping, now that training folders 19–23 are deleted (D5). Lands in `cleanup-docs`. | It skips when the folders are absent; `pytest -m realdata` passes. | low | fixed in #35 |
-| TESTS-1-1 | `tests/phantoms.py` | A 12-line shim re-exporting `aorta_branch.phantoms`. Lands in `cleanup-app`. | Tests import `aorta_branch.phantoms` directly and the shim is gone, or it stays with a stated reason. | low | open |
+| TESTS-1-1 | `tests/phantoms.py` | A 12-line shim re-exporting `aorta_branch.phantoms`. Lands in `cleanup-app`. | Tests import `aorta_branch.phantoms` directly and the shim is gone, or it stays with a stated reason. | low | fixed in cleanup-app |
 
 ## Looked at and not raised
 

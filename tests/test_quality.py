@@ -7,8 +7,7 @@ from functools import cache
 
 import pytest
 
-import phantoms
-from aorta_branch import example, phase1, quality
+from aorta_branch import example, phantoms, phase1, quality
 
 #: The test phantoms are 90 mm tall, under Phase 1's 100 mm coverage rule, so every phantom
 #: also carries that caution; the tests below leave it out where it is not the point.
@@ -98,3 +97,10 @@ def test_a_noise_free_scan_never_stops_the_run():
 def test_a_scan_that_cannot_be_measured_is_not_measured():
     q = quality.Quality(metrics={}, alerts=[])
     assert q.label == "Not measured" and q.facts() == []
+    assert q.tone == "off"  # never coloured like "Adequate"
+
+
+def test_the_tone_follows_the_level():
+    assert clean().tone == "ok"
+    assert scan().tone == "warn"  # Limited
+    assert scan(noise_sd_hu=150.0).tone == "warn"  # Low

@@ -1,6 +1,6 @@
 """Tests for the Phase 2 preprocessing pipeline, on synthetic volumes only.
 
-Each test builds a small phantom (``tests/phantoms.py``) with known geometry and
+Each test builds a small phantom (``aorta_branch.phantoms``) with known geometry and
 values, and checks one mechanism: junk-value clean-up, mask clean-up, the crop,
 physical coordinates through resampling, mask volume, the level estimates, and
 the cache. These check that the mechanics work; they say nothing about accuracy
@@ -17,8 +17,7 @@ import numpy as np
 import pytest
 import SimpleITK as sitk
 
-import phantoms
-from aorta_branch import config, intensity, io, preprocess
+from aorta_branch import config, intensity, io, phantoms, preprocess
 from aorta_branch import mask as mask_ops
 
 TISSUE_HU = 40.0

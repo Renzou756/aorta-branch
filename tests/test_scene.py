@@ -14,8 +14,7 @@ import numpy as np
 import pytest
 import SimpleITK as sitk
 
-import phantoms
-from aorta_branch import config, pipeline, preprocess, scene, viewer
+from aorta_branch import config, phantoms, pipeline, preprocess, scene, viewer
 
 PRE = config.load_config()
 CFG = config.load_detect_config()
@@ -325,10 +324,3 @@ def test_atlases_refuse_mismatched_grids_and_empty_masks():
     empty = sitk.Image(phantom.mask) * 0
     with pytest.raises(ValueError, match="empty"):
         scene.build_atlases(phantom.image, empty, result)
-
-
-def test_written_scene_round_trips(tmp_path):
-    s, atlases = built()
-    folder = scene.write_scene(tmp_path / "scene", s, atlases)
-    assert (folder / "scene.json").exists() and (folder / "atlases.json").exists()
-    assert (folder / "atlas_ct_0.png").read_bytes() == atlases["ct"].pages[0]

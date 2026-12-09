@@ -129,7 +129,7 @@
     for (const w of Q.warnings) $('alert-text').appendChild(el('p', { text: w }));
   }
   $('quality-level').textContent = Q.label;
-  if (Q.level === 'ok' || Q.level === 'info') $('quality-level').classList.add('ok');
+  $('quality-level').classList.add(Q.tone);  // ok, warn or off (not measured)
   for (const [name, value] of Q.facts) {
     $('quality-facts').appendChild(el('dt', { text: name }));
     $('quality-facts').appendChild(el('dd', { class: /\d/.test(value) ? 'num' : '', text: value }));

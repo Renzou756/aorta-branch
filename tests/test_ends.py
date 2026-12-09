@@ -6,8 +6,7 @@ import numpy as np
 import pytest
 import SimpleITK as sitk
 
-import phantoms
-from aorta_branch import config
+from aorta_branch import config, phantoms
 from aorta_branch.ends import find_ends
 
 CFG = config.load_detect_config(config.CONTEST_START_PATH).ends

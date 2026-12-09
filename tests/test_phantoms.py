@@ -1,4 +1,4 @@
-"""Tests for the synthetic phantom generator in ``tests/phantoms.py``.
+"""Tests for the synthetic phantom generator in ``aorta_branch.phantoms``.
 
 These check that shapes land where they are asked to in physical millimetres,
 on any grid, so later tests can trust the phantoms they build.
@@ -10,8 +10,7 @@ import numpy as np
 import pytest
 import SimpleITK as sitk
 
-import phantoms
-from aorta_branch import io
+from aorta_branch import io, phantoms
 
 # A tilted, non-cubic grid like subject 24's 4.4 degree tilt, at fine spacing.
 TILTED = {

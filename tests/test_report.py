@@ -11,8 +11,7 @@ from functools import cache
 import numpy as np
 import pytest
 
-import phantoms
-from aorta_branch import dashboard, pipeline, report
+from aorta_branch import dashboard, phantoms, pipeline, report
 
 
 @cache

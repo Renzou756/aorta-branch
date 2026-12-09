@@ -16,8 +16,7 @@ import pandas as pd  # noqa: E402
 import pytest  # noqa: E402
 import SimpleITK as sitk  # noqa: E402
 
-import phantoms  # noqa: E402
-from aorta_branch import config, phase2, plotting, preprocess  # noqa: E402
+from aorta_branch import config, phantoms, phase2, plotting, preprocess  # noqa: E402
 from test_preprocess import aorta_scene  # noqa: E402
 
 
