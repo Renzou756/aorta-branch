@@ -20,10 +20,8 @@ from __future__ import annotations
 
 import base64
 import io as _bytes_io
-import json
 from collections.abc import Sequence
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, cast
 
 import numpy as np
@@ -330,7 +328,7 @@ def build_atlases(
     ``2 * id`` the rest of it (``id`` 1 is ``branch_001``). Each is cropped to the mask's
     bounding box plus :data:`CROP_MARGIN_MM` in-plane, keeping every slice.
     """
-    if not _same_grid(ct, mask):
+    if io.grid_mismatches(ct, mask):
         raise ValueError("The scan and the mask are not on the same grid.")
     mask_zyx = sitk.GetArrayViewFromImage(mask) > 0
     if not mask_zyx.any():
@@ -450,33 +448,3 @@ def _crop_box(
 
 def _slices(lo: np.ndarray, hi: np.ndarray) -> tuple[slice, ...]:
     return tuple(slice(int(a), int(b)) for a, b in zip(lo, hi, strict=True))
-
-
-def _same_grid(a: sitk.Image, b: sitk.Image) -> bool:
-    return (
-        a.GetSize() == b.GetSize()
-        and np.allclose(a.GetSpacing(), b.GetSpacing())
-        and np.allclose(a.GetOrigin(), b.GetOrigin())
-        and np.allclose(a.GetDirection(), b.GetDirection())
-    )
-
-
-# --------------------------------------------------------------------------- files
-
-
-def write_scene(folder: Path | str, scene: dict[str, Any], atlases: dict[str, Atlas]) -> Path:
-    """Write ``scene.json``, ``atlases.json`` (geometry) and each atlas page as a PNG.
-
-    For looking at a scene locally; the dashboard passes the same data to the page in memory.
-    The folder belongs in the disposable cache, never in git.
-    """
-    folder = Path(folder)
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "scene.json").write_text(json.dumps(scene), encoding="utf-8")
-    geometry = {}
-    for name, atlas in atlases.items():
-        geometry[name] = atlas.geometry()
-        for p, png in enumerate(atlas.pages):
-            (folder / f"atlas_{name}_{p}.png").write_bytes(png)
-    (folder / "atlases.json").write_text(json.dumps(geometry, indent=2), encoding="utf-8")
-    return folder

@@ -2,9 +2,9 @@
 
 The public app runs on Streamlit Community Cloud, which gives about 2.7 GB of memory and 2 CPU
 cores. A run that needs more memory is killed. This module measures, for one scan, what the
-app's run actually uses, so the size limits and the slow-scan note can be set from evidence:
+app's run actually uses, so the size limits can be set from evidence:
 
-- :func:`read_header` (from :mod:`aorta_branch.io`): a NIfTI file's grid from its header
+- :func:`aorta_branch.io.read_header`: a NIfTI file's grid from its header
   alone (no voxels read), and the voxel count after resampling to the pipeline's isotropic
   grid. This is what a size check can see as a file arrives.
 - :class:`MemorySampler`: this process's memory, sampled every few milliseconds in a
@@ -52,13 +52,6 @@ def thread_env(n: int) -> dict[str, str]:
     env = dict(os.environ)
     env.update({name: str(n) for name in THREAD_VARIABLES})
     return env
-
-
-# --------------------------------------------------------------------------- the header
-
-# The header reader lives in :mod:`aorta_branch.io` (the app uses it too); kept here by name.
-HeaderGrid = io.HeaderGrid
-read_header = io.read_header
 
 
 # --------------------------------------------------------------------------- memory
@@ -171,7 +164,7 @@ def measure_upload(ct_path: Path | str, mask_path: Path | str) -> dict[str, Any]
     from aorta_branch.config import load_config
 
     ct_path, mask_path = Path(ct_path), Path(mask_path)
-    ct_grid = read_header(ct_path)
+    ct_grid = io.read_header(ct_path)
     spacing = load_config().resample.spacing_mm
     start_mb = current_mb()
     with MemorySampler() as sampler:

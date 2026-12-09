@@ -16,8 +16,7 @@ import numpy as np
 import pytest
 import SimpleITK as sitk
 
-import phantoms
-from aorta_branch import config, denoise, io, preprocess
+from aorta_branch import config, denoise, io, phantoms, preprocess
 from test_preprocess import aorta_scene
 
 METHODS = ["gaussian", "bilateral", "anisotropic_diffusion", "nl_means"]

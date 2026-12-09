@@ -39,15 +39,7 @@ from PIL import Image, ImageDraw
 from aorta_branch import io, pipeline, preprocess, quality, report, scene
 from aorta_branch import mask as mask_ops
 from aorta_branch.config import PreprocessConfig, load_config, load_detect_config
-from aorta_branch.words import (  # noqa: F401  (also read as dashboard.<name>)
-    NAMED,
-    SLIGHT,
-    course_terms,
-    course_words,
-    point_words,
-    signed,
-    wall_words,
-)
+from aorta_branch.words import course_words, point_words, signed, wall_words
 
 #: What the New scan panel lists while a scan runs, in order.
 STEPS = (
@@ -207,12 +199,9 @@ def check_pair(ct: sitk.Image, mask: sitk.Image) -> None:
             f"({_size(ct.GetSize())} and {_size(mask.GetSize())} voxels). "
             "They must be on the same grid."
         )
-    same = (
-        np.allclose(ct.GetSpacing(), mask.GetSpacing(), atol=1e-4)
-        and np.allclose(ct.GetOrigin(), mask.GetOrigin(), atol=1e-3)
-        and np.allclose(ct.GetDirection(), mask.GetDirection(), atol=1e-4)
-    )
-    if not same:
+    # The same test (and tolerance) preprocessing applies, so nothing passes here only to be
+    # refused there in less plain words.
+    if io.grid_mismatches(ct, mask):
         raise InputError(
             "The CT and the mask are not in the same place: their voxel size, position or "
             "orientation differ. They must be on the same grid."
@@ -516,7 +505,7 @@ def view_data(run: Run) -> dict[str, Any]:
         "rows": view_rows(run),
         "quality": {
             "label": run.quality.label,
-            "level": run.quality.level,
+            "tone": run.quality.tone,
             "facts": run.quality.facts(),
             "warnings": [a.message for a in run.quality.alerts],
         },

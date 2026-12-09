@@ -28,7 +28,10 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-PRIVACY = "Files are processed on the app's server, deleted when the run ends, and never stored."
+PRIVACY = (
+    "Files are processed on the app's server and never stored: temporary copies are deleted "
+    "after each run, and the rest when you close the page."
+)
 SYNTHETIC_NOTE = "Synthetic example: a computer-drawn scan, not a patient."
 
 #: The line mark: the aorta with branches leaving it.

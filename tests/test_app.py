@@ -9,8 +9,7 @@ import pytest
 import SimpleITK as sitk
 from streamlit.testing.v1 import AppTest
 
-import phantoms
-from aorta_branch import dashboard
+from aorta_branch import dashboard, phantoms
 
 APP = Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py"
 TIMEOUT_S = 300

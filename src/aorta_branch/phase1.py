@@ -50,7 +50,11 @@ def resolution_group(spacing_z: float) -> str:
     return "fine (0.8 mm slices)" if spacing_z < 1.0 else "coarse (1.5 mm iso)"
 
 
-def analyze_case(case: io.Case, margin_mm: float = 35.0) -> CaseResult:
+#: How far around the aorta the intensity measurements look (mm).
+MARGIN_MM = 35.0
+
+
+def analyze_case(case: io.Case, margin_mm: float = MARGIN_MM) -> CaseResult:
     """Run every Phase 1 measurement on one case."""
     image, mask_img = io.load_case(case)
     row: dict = {"case": case.name, "subject_id": case.subject_id}

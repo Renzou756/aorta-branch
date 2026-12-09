@@ -20,7 +20,7 @@ import SimpleITK as sitk
 from aorta_branch import geometry, intensity, io, mask, phase1
 
 #: The crop around the aorta Phase 1 measures in (``phase1.analyze_case``'s default).
-MARGIN_MM = 35.0
+MARGIN_MM = phase1.MARGIN_MM
 #: The word for the scan, by the most serious rule that fired.
 LEVEL_WORDS = {"ok": "Adequate", "info": "Adequate", "caution": "Limited", "problem": "Low"}
 
@@ -80,6 +80,13 @@ class Quality:
     @property
     def label(self) -> str:
         return LEVEL_WORDS[self.level] if self.measured else "Not measured"
+
+    @property
+    def tone(self) -> str:
+        """How the panel colours the word: "ok" (good), "warn", or "off" (not measured, neutral)."""
+        if not self.measured:
+            return "off"
+        return "ok" if self.level in ("ok", "info") else "warn"
 
     def facts(self) -> list[tuple[str, str]]:
         """(name, value) rows for the panel."""

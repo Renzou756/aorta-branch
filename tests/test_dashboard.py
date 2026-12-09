@@ -12,8 +12,7 @@ import numpy as np
 import pytest
 import SimpleITK as sitk
 
-import phantoms
-from aorta_branch import config, dashboard, pipeline, preprocess
+from aorta_branch import config, dashboard, phantoms, pipeline, preprocess, words
 from aorta_branch.dashboard import InputError
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,7 +31,7 @@ def nifti_bytes(image: sitk.Image, tmp_path: Path, name: str) -> bytes:
 
 
 @pytest.mark.parametrize(
-    ("direction", "words"),
+    ("direction", "expected"),
     [
         ((-1, 0, 0), "Right"),
         ((1, 0, 0), "Left"),
@@ -44,16 +43,16 @@ def nifti_bytes(image: sitk.Image, tmp_path: Path, name: str) -> bytes:
         ((0.1, -0.2, 0.97), "Superior"),  # components under 0.25 are left out
     ],
 )
-def test_course_words_name_large_components_and_soften_middling_ones(direction, words):
-    assert dashboard.course_words(direction) == words
+def test_course_words_name_large_components_and_soften_middling_ones(direction, expected):
+    assert words.course_words(direction) == expected
 
 
 def test_course_words_take_any_length_vector():
-    assert dashboard.course_words((-9, 0, -4)) == dashboard.course_words((-0.9, 0, -0.4))
+    assert words.course_words((-9, 0, -4)) == words.course_words((-0.9, 0, -0.4))
 
 
 def test_wall_words():
-    assert dashboard.wall_words("right anterolateral") == "Right anterolateral wall"
+    assert words.wall_words("right anterolateral") == "Right anterolateral wall"
 
 
 @pytest.mark.parametrize(
@@ -103,6 +102,13 @@ def test_mismatched_sizes_are_refused():
 def test_a_mask_in_another_place_is_refused():
     moved = sitk.Image(phantom().mask)
     moved.SetOrigin(tuple(o + 2.0 for o in moved.GetOrigin()))
+    with pytest.raises(InputError, match="not in the same place"):
+        dashboard.check_pair(phantom().image, moved)
+
+
+def test_a_small_shift_preprocessing_would_refuse_is_refused_here():
+    moved = sitk.Image(phantom().mask)
+    moved.SetOrigin(tuple(o + 5e-4 for o in moved.GetOrigin()))
     with pytest.raises(InputError, match="not in the same place"):
         dashboard.check_pair(phantom().image, moved)
 

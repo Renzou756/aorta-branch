@@ -11,8 +11,7 @@ import pandas as pd
 import pytest
 import SimpleITK as sitk
 
-import phantoms
-from aorta_branch import config, evaluate, pipeline, preprocess, viewer
+from aorta_branch import config, evaluate, phantoms, pipeline, preprocess, viewer
 
 PRE = config.load_config()
 CFG = config.load_detect_config()

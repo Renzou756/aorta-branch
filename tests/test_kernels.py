@@ -10,8 +10,7 @@ import numpy as np
 import pytest
 import yaml
 
-import phantoms
-from aorta_branch import config, detect, kernels, phase3, preprocess
+from aorta_branch import config, detect, kernels, phantoms, phase3, preprocess
 from aorta_branch.methods import METHODS
 from aorta_branch.score import Score, score
 

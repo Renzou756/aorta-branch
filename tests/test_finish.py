@@ -13,8 +13,7 @@ import pytest
 import SimpleITK as sitk
 import yaml
 
-import phantoms
-from aorta_branch import config, contest, detect, finish, pipeline, preprocess, viewer
+from aorta_branch import config, contest, detect, finish, phantoms, pipeline, preprocess, viewer
 from aorta_branch.methods import METHODS
 
 PRE = config.load_config()
