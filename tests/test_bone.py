@@ -10,13 +10,13 @@ import numpy as np
 import pytest
 import yaml
 
-from aorta_branch import bone, config, detect, phantoms, phase3, preprocess
+from aorta_branch import bone, config, detect, phantoms, preprocess
 from aorta_branch.methods import METHODS
 from aorta_branch.score import score
 
 PRE = config.load_config()
 OFF = config.load_detect_config(config.CONTEST_START_PATH)
-ON = phase3.with_settings(OFF, {"bone_blocker.enabled": True})
+ON = config.with_settings(OFF, {"bone_blocker.enabled": True})
 SPACINGS = [0.8, 1.5]
 
 

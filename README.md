@@ -134,15 +134,14 @@ In the challenge download, training folders `subject019` to `subject023` are byt
 ```bash
 uv run jupyter lab notebooks/01_data_analysis.ipynb   # step 1: tables and figures in outputs/phase1/
 uv run jupyter lab notebooks/02_preprocessing.ipynb   # step 2: outputs/phase2/
-uv run python scripts/phase3_methods.py               # step 3: every method's candidates
-uv run python scripts/contest.py round1               # the settings contest (round1, round2, round3)
+uv run python -m aorta_branch.phase3                  # step 3: figure 1, the cut ends
 uv run python scripts/phase3_finish.py --timing 3     # the frozen pipeline on every development scan
 uv run python scripts/heldout.py                      # step 4: the one-time held-out test (refuses a rerun)
 uv run python scripts/check_unchanged.py              # results still byte-identical to the frozen run
 uv run python scripts/measure_runs.py                 # step 5: memory and run time per scan
 ```
 
-The contest and finish scripts also write 3D pages to `data/processed/contest/viewer/`; open them through a local web server (`uv run python -m http.server --directory data/processed/contest`).
+The finish and held-out scripts also write 3D pages to `data/processed/contest/viewer/`; open them through a local web server (`uv run python -m http.server --directory data/processed/contest`). The method contest that picked OOF (`docs/phase3_plan.md`) ran on code removed in Phase 5 ([the last commit that has it](https://github.com/Renzou756/aorta-branch/tree/c0d7bbdd7dc09a5d8390a0aa5ca5d4ed1fc101c0)); its results stay in `outputs/phase3/`.
 
 ## Layout
 

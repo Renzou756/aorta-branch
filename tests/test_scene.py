@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 import SimpleITK as sitk
 
-from aorta_branch import config, phantoms, pipeline, preprocess, scene, viewer
+from aorta_branch import config, mesh, phantoms, pipeline, preprocess, scene
 
 PRE = config.load_config()
 CFG = config.load_detect_config()
@@ -139,7 +139,7 @@ def test_the_wall_uses_the_piece_of_aorta_nearest_the_ostium():
 @pytest.mark.parametrize("tilt", TILTS)
 def test_aorta_mesh_is_on_the_drawn_tube_in_mm(tilt):
     s, _ = built(tilt_deg=tilt)
-    points, _ = viewer.unpack(s["aorta"])
+    points, _ = mesh.unpack(s["aorta"])
     r = np.hypot(points[:, 0], points[:, 1])
     assert len(points) > 0
     assert r.max() < phantoms.AORTA_RADIUS_MM + SURFACE_MM
@@ -157,7 +157,7 @@ def test_branch_meshes_lie_along_their_known_branch(tilt):
         for part in ("measured", "rest"):
             if b[part] is None:
                 continue
-            points, _ = viewer.unpack(b[part])
+            points, _ = mesh.unpack(b[part])
             off = distance_to_ray(points.astype(float), start, known.direction)
             assert off.max() < known.radius_mm + SURFACE_MM, (b["name"], part)
 
@@ -165,7 +165,7 @@ def test_branch_meshes_lie_along_their_known_branch(tilt):
 @pytest.mark.parametrize("tilt", TILTS)
 def test_normals_are_unit_and_point_out_of_the_aorta(tilt):
     s, _ = built(tilt_deg=tilt)
-    points, _ = viewer.unpack(s["aorta"])
+    points, _ = mesh.unpack(s["aorta"])
     n = normals(s["aorta"])
     assert n.shape == points.shape
     assert np.allclose(np.linalg.norm(n, axis=1), 1, atol=1e-4)

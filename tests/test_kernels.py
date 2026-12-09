@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 import yaml
 
-from aorta_branch import config, detect, kernels, phantoms, phase3, preprocess
+from aorta_branch import config, detect, kernels, phantoms, preprocess
 from aorta_branch.methods import METHODS
 from aorta_branch.score import Score, score
 
@@ -174,11 +174,11 @@ def test_scale_is_the_patients_own():
 
 
 def test_settings_can_be_changed_by_path():
-    changed = phase3.with_settings(CFG, {"kernels.oof_threshold": 0.2, "fills.skin_mm": 1})
+    changed = config.with_settings(CFG, {"kernels.oof_threshold": 0.2, "fills.skin_mm": 1})
     assert (changed.kernels.oof_threshold, changed.fills.skin_mm) == (0.2, 1)
     for bad in ("kernels.typo", "typo.skin_mm", "version.deeper"):
         with pytest.raises(config.ConfigError, match="unknown setting"):
-            phase3.with_settings(CFG, {bad: 1})
+            config.with_settings(CFG, {bad: 1})
 
 
 @pytest.mark.parametrize(
@@ -230,7 +230,7 @@ def test_touching_candidates_become_one_with_the_start_nearest_the_wall():
 
 def test_joining_is_off_by_default_and_keeps_close_branches_apart():
     assert not CFG.kernels.merge_touching
-    on = phase3.with_settings(CFG, {"kernels.merge_touching": True})
+    on = config.with_settings(CFG, {"kernels.merge_touching": True})
     phantom, data = scene("close_pair", 1.5)
     found = METHODS["oof"](data, on)
     assert score(found, [b.ostium_mm for b in phantom.branches]).found == 2

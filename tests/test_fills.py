@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 import yaml
 
-from aorta_branch import config, detect, fills, phantoms, phase3, preprocess
+from aorta_branch import config, detect, fills, phantoms, preprocess
 from aorta_branch.detect import Candidate
 from aorta_branch.score import Score, score
 
@@ -28,7 +28,7 @@ def scene(name, spacing_mm=0.8):
 
 def result(name, method, spacing_mm=0.8, **settings):
     phantom, data = scene(name, spacing_mm)
-    cfg = phase3.with_settings(CFG.fills, settings)
+    cfg = config.with_settings(CFG.fills, settings)
     return score(fills.METHODS[method](data, cfg), [b.ostium_mm for b in phantom.branches])
 
 
@@ -80,7 +80,7 @@ def test_leak_checks_find_the_branch_and_at_most_a_short_stub(method, spacing_mm
 def test_two_step_blocks_the_whole_blob_not_only_the_part_it_saw():
     """With no distance limit, the paint must not flow around the block into the same bone."""
     _, data = scene("leaks")
-    short = phase3.with_settings(CFG.fills, {"two_step.leak_check_mm": 8})
+    short = config.with_settings(CFG.fills, {"two_step.leak_check_mm": 8})
     voxels = np.concatenate([c.voxels for c in fills.two_step_fill(data, short)])
     plain = np.concatenate([c.voxels for c in fills.plain_fill(data, CFG.fills)])
     bone = (data.image_hu > 600) & ~data.aorta
@@ -169,14 +169,14 @@ def test_score_counts_found_missed_and_duplicates():
 
 
 def test_settings_change_by_path_and_leave_the_original_alone():
-    changed = phase3.with_settings(CFG.fills, {"two_step.whole_ml": 7, "skin_mm": 1})
+    changed = config.with_settings(CFG.fills, {"two_step.whole_ml": 7, "skin_mm": 1})
     assert (changed.two_step.whole_ml, changed.skin_mm) == (7, 1)
     assert CFG.fills.skin_mm == 2
 
 
 def test_unknown_sweep_setting_is_an_error():
     with pytest.raises(config.ConfigError, match="unknown setting"):
-        phase3.with_settings(CFG.fills, {"wavefront.typo": 1})
+        config.with_settings(CFG.fills, {"wavefront.typo": 1})
 
 
 @pytest.mark.parametrize(

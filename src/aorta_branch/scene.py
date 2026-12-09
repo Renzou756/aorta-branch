@@ -32,8 +32,8 @@ from scipy import ndimage
 from aorta_branch import io
 from aorta_branch.detect import DetectInput
 from aorta_branch.finish import Branch
+from aorta_branch.mesh import surface
 from aorta_branch.pipeline import CaseResult, to_json
-from aorta_branch.viewer import surface
 
 #: Most vertices a whole scene may hold (aorta and every branch). Measured branch stretches are
 #: always drawn at full detail; when a scene is over, the aorta is coarsened first, then the parts
@@ -84,7 +84,7 @@ def build_scene(result: CaseResult, budget: int = VERTEX_BUDGET) -> dict[str, An
     """Everything the 3D view and the findings list draw for one finished case.
 
     Branches are listed head to foot (``id`` 1 is ``branch_001``), with the challenge JSON's
-    rounded numbers. Meshes are packed as by :func:`aorta_branch.viewer.surface`, plus ``"n"``
+    rounded numbers. Meshes are packed as by :func:`aorta_branch.mesh.surface`, plus ``"n"``
     (normals). ``steps`` records the marching-cubes step used for the aorta and for the parts
     beyond the measured stretches (1 is full detail).
     """
