@@ -121,16 +121,22 @@ jobs:
     env:
       # Must match the setup command in README.md exactly (checked below).
       SETUP_CMD: python -m pip install -r requirements.txt
+      # The README's run command, run word for word on a synthetic aorta (checked below).
+      RUN_CMD: aorta-branch CT.nii.gz MASK.nii.gz --out result.json
       MPLBACKEND: Agg
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_LOWEST }}
-      - name: README still shows this setup command
+      - name: README still shows the setup and run commands
         run: |
           if ! grep -qF "$SETUP_CMD" README.md; then
             echo "::error::README.md no longer contains the setup command: $SETUP_CMD"
+            exit 1
+          fi
+          if ! grep -qF "$RUN_CMD" README.md; then
+            echo "::error::README.md no longer contains the run command: $RUN_CMD"
             exit 1
           fi
       - name: Fresh virtual environment
@@ -146,10 +152,15 @@ jobs:
         if: runner.os != 'Linux'
         run: |
           python -c "import aorta_branch, aorta_branch.io, aorta_branch.phase1, aorta_branch.plotting; print('aorta_branch', aorta_branch.__version__)"
+          # End to end: the README's run command on a synthetic aorta, then check the JSON.
+          work="$RUNNER_TEMP/clean-machine"
+          python scripts/clean_machine.py write "$work"
+          (cd "$work" && $RUN_CMD)
+          python scripts/clean_machine.py check "$work/result.json"
       - name: Smoke test with networking disabled (Linux)
         if: runner.os == 'Linux'
         run: |
-          sudo unshare -n -- sudo -u "$USER" env "PATH=$PATH" "MPLBACKEND=$MPLBACKEND" "HOME=$HOME" bash -euo pipefail -c '
+          sudo unshare -n -- sudo -u "$USER" env "PATH=$PATH" "MPLBACKEND=$MPLBACKEND" "HOME=$HOME" "RUN_CMD=$RUN_CMD" "RUNNER_TEMP=$RUNNER_TEMP" bash -euo pipefail -c '
             # Prove the network is really off: any outside connection must fail.
             if python -c "import socket; socket.create_connection((\"1.1.1.1\", 443), timeout=5)" 2>/dev/null; then
               echo "::error::Network is still reachable inside the no-network sandbox"
@@ -157,4 +168,9 @@ jobs:
             fi
             echo "Network is off."
             python -c "import aorta_branch, aorta_branch.io, aorta_branch.phase1, aorta_branch.plotting; print(\"aorta_branch\", aorta_branch.__version__)"
+            # End to end: the README run command on a synthetic aorta, then check the JSON.
+            work="$RUNNER_TEMP/clean-machine"
+            python scripts/clean_machine.py write "$work"
+            (cd "$work" && $RUN_CMD)
+            python scripts/clean_machine.py check "$work/result.json"
             '

@@ -196,14 +196,7 @@ def test_json_is_in_the_challenges_format():
         f"branch_{n:03d}" for n in range(1, len(phantom.branches) + 1)
     ]
     for d in daughters:
-        assert set(d) == {
-            "instance_id",
-            "parent_instance_id",
-            "ostium_xyz_mm",
-            "seed_xyz_mm",
-            "radius_mm",
-            "direction_xyz",
-        }
+        assert set(d) == set(pipeline.DAUGHTER_KEYS)
         assert d["parent_instance_id"] == "aorta"
         assert np.linalg.norm(d["direction_xyz"]) == pytest.approx(1.0, abs=1e-3)
         assert d["radius_mm"] > 0
@@ -211,19 +204,50 @@ def test_json_is_in_the_challenges_format():
     assert heights == sorted(heights, reverse=True)  # named from head to foot
 
 
+def test_the_json_check_passes_our_output_and_names_each_problem():
+    _, _, result = scene("straight")
+    good = json.loads(json.dumps(pipeline.to_json(result)))
+    assert pipeline.json_problems(good) == []
+    assert pipeline.json_problems({**good, "daughters": []}) == []
+
+    def broken(**change):
+        bad = copy.deepcopy(good)
+        bad["daughters"][0].update(change)
+        return pipeline.json_problems(bad)
+
+    assert broken(radius_mm=0) == ["daughter 0: 'radius_mm' is not a positive number"]
+    assert broken(seed_xyz_mm=[1, 2]) == ["daughter 0: 'seed_xyz_mm' is not three numbers"]
+    assert broken(direction_xyz=[1, 1, 0]) == [
+        "daughter 0: 'direction_xyz' has length 1.4142, not 1"
+    ]
+    del good["daughters"][1]["ostium_xyz_mm"]
+    assert pipeline.json_problems(good) == ["daughter 1: missing 'ostium_xyz_mm'"]
+    assert pipeline.json_problems({"case_id": "x"}) == [
+        "missing 'parent'",
+        "missing 'daughters'",
+        "parent has no 'instance_id'",
+        "'daughters' is not a list",
+    ]
+    assert pipeline.json_problems([]) == ["not a JSON object"]
+
+
 def test_a_scan_with_no_branches_gives_an_empty_list():
     _, _, result = scene("none")
     assert pipeline.to_json(result)["daughters"] == []
 
 
-def test_the_command_writes_a_file(tmp_path):
+def test_the_command_writes_a_file_and_a_second_run_gives_the_same_bytes(tmp_path):
     phantom = phantoms.aorta_phantom("smallest", spacing_mm=1.5, noise_sd_hu=20.0)
     image, mask = tmp_path / "ct.nii.gz", tmp_path / "mask.nii.gz"
     sitk.WriteImage(phantom.image, str(image))
     sitk.WriteImage(phantom.mask, str(mask))
-    assert pipeline.main([str(image), str(mask), "--out", str(tmp_path / "out.json")]) == 0
-    out = json.loads((tmp_path / "out.json").read_text(encoding="utf-8"))
-    assert out["case_id"] == "ct" and len(out["daughters"]) == 1
+    first, second = tmp_path / "first.json", tmp_path / "second.json"
+    for out in (first, second):
+        assert pipeline.main([str(image), str(mask), "--out", str(out)]) == 0
+    result = json.loads(first.read_text(encoding="utf-8"))
+    assert result["case_id"] == "ct" and len(result["daughters"]) == 1
+    assert pipeline.json_problems(result) == []
+    assert first.read_bytes() == second.read_bytes()
 
 
 def test_branch_page_has_every_branch(tmp_path):

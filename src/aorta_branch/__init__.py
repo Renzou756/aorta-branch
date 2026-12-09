@@ -1,3 +1,6 @@
 """aorta-branch: classical detection and measurement of aortic branches from CT."""
 
-__version__ = "0.1.0"
+from importlib.metadata import version
+
+#: From the installed package's metadata, so ``pyproject.toml`` is the one place it is set.
+__version__ = version("aorta-branch")
