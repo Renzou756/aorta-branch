@@ -24,9 +24,12 @@ import sys
 import pandas as pd
 import SimpleITK as sitk
 
-from aorta_branch import evaluate, io, pipeline, plotting, viewer
-from aorta_branch.contest import DEFAULT_CACHE_DIR
+from aorta_branch import evaluate, io, pipeline, plotting, preprocess, viewer
 from aorta_branch.phase3 import DEFAULT_OUTPUT_DIR
+
+#: Where 3D pages and timings go (the disposable cache; the name is the contest's, kept so
+#: pages already written stay where they are).
+DEFAULT_CACHE_DIR = preprocess.DEFAULT_CACHE_DIR / "contest"
 
 OUT = DEFAULT_OUTPUT_DIR.parent / "heldout"
 PAGES = DEFAULT_CACHE_DIR / "viewer" / "heldout"

@@ -17,7 +17,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field, fields, is_dataclass, replace
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
@@ -523,3 +523,24 @@ def _plain(obj: Any) -> Any:
     if isinstance(obj, list | tuple):
         return [_plain(v) for v in obj]
     return obj
+
+
+# --------------------------------------------------------------------------- overrides
+
+#: Settings to change, by dotted path, e.g. ``{"kernels.oof_threshold": 0.2}``.
+Settings = Mapping[str, Any]
+
+
+def with_settings[T](cfg: T, settings: Settings) -> T:
+    """The same config with some values changed (for tests and comparisons; never the file)."""
+    for path, value in settings.items():
+        cfg = _changed(cfg, path.split("."), value, path)
+    return cfg
+
+
+def _changed(cfg: Any, keys: list[str], value: Any, path: str) -> Any:
+    if not is_dataclass(cfg) or keys[0] not in {f.name for f in fields(cfg)}:
+        raise ConfigError(f"unknown setting {path}")
+    if len(keys) > 1:
+        value = _changed(getattr(cfg, keys[0]), keys[1:], value, path)
+    return replace(cfg, **{keys[0]: value})  # type: ignore[type-var]

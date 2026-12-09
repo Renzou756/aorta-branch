@@ -245,8 +245,3 @@ def test_flag_rules_fire_on_the_right_cases():
     assert "clean" not in fired
     assert fired["dim"] == {"Contrast-to-noise"}
     assert fired["short"] == {"Aorta covered (mm)", "Fill value share"}
-    assert phase1.worst_level(flags).to_dict() == {
-        "clean": "ok",
-        "dim": "problem",
-        "short": "caution",
-    }

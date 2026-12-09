@@ -22,10 +22,13 @@ from time import perf_counter
 
 import pandas as pd
 
-from aorta_branch import io, phase2, pipeline, viewer
+from aorta_branch import io, phase1, phase2, pipeline, preprocess, viewer
 from aorta_branch.config import load_config, load_detect_config
-from aorta_branch.contest import DEFAULT_CACHE_DIR
-from aorta_branch.phase3 import DEFAULT_OUTPUT_DIR, LOW_CONTRAST_CNR
+from aorta_branch.phase3 import DEFAULT_OUTPUT_DIR
+
+#: Where 3D pages and timings go (the disposable cache; the name is the contest's, kept so
+#: pages already written stay where they are).
+DEFAULT_CACHE_DIR = preprocess.DEFAULT_CACHE_DIR / "contest"
 
 OUT = DEFAULT_OUTPUT_DIR / "finish"
 PAGES = DEFAULT_CACHE_DIR / "viewer" / "finish"
@@ -51,7 +54,7 @@ def main() -> int:
         counts.append(
             {
                 "case": name,
-                "low_contrast": result.data.levels.cnr < LOW_CONTRAST_CNR,
+                "low_contrast": result.data.levels.cnr < phase1.MIN_CNR,
                 "candidates": len(result.candidates),
                 "kept": len(result.branches),
                 "dropped_short": int((table.dropped == "short").sum()) if len(table) else 0,
@@ -82,7 +85,7 @@ def write_pages(results: dict[str, pipeline.CaseResult]) -> None:
             links["previous"] = f"{names[n - 1]}.html"
         if n < len(names) - 1:
             links["next"] = f"{names[n + 1]}.html"
-        stress = " (low-contrast stress test)" if r.data.levels.cnr < LOW_CONTRAST_CNR else ""
+        stress = " (low-contrast stress test)" if r.data.levels.cnr < phase1.MIN_CNR else ""
         intro = (
             f"<p class='info'>{len(r.branches)} branches kept of {len(r.candidates)} "
             f"candidates{stress}.</p>"

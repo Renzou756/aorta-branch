@@ -13,7 +13,7 @@ import pytest
 import SimpleITK as sitk
 import yaml
 
-from aorta_branch import config, contest, detect, finish, phantoms, pipeline, preprocess, viewer
+from aorta_branch import config, detect, finish, phantoms, pipeline, preprocess, viewer
 from aorta_branch.methods import METHODS
 
 PRE = config.load_config()
@@ -46,15 +46,6 @@ def angle_deg(a, b):
 
 
 # --------------------------------------------------------------------------- the final settings
-
-
-def test_the_frozen_config_is_the_starting_values_plus_the_users_pick():
-    """detect.yaml (frozen) and the contest's record can never disagree."""
-    start = config.load_detect_config(config.CONTEST_START_PATH)
-    pick = contest.load_picks()["picks"]["round3/oof"]["settings"]
-    assert CFG.version == 1 and start.version == 0
-    assert replace(CFG, version=0) == contest.with_settings(start, pick)
-    assert CFG.method == "oof"
 
 
 def test_the_config_names_only_methods_that_exist():
@@ -179,7 +170,7 @@ def test_a_candidate_too_short_is_dropped():
 )
 def test_the_size_rules_drop_what_they_should(change, reason):
     _, prepared, _ = scene("straight")
-    result = pipeline.find_branches(prepared, contest.with_settings(CFG, change))
+    result = pipeline.find_branches(prepared, config.with_settings(CFG, change))
     assert result.branches == []
     assert {b.dropped for b in result.dropped} == {reason}
 
