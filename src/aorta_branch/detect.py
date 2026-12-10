@@ -84,7 +84,7 @@ class Candidate:
 
 
 def build_input(prepared: PreparedCase, cfg: DetectConfig) -> DetectInput:
-    """Turn a preprocessed case into what the methods need.
+    """Turn a preprocessed case into what OOF needs.
 
     The cut ends are blocked, and so is bone if the blocker is enabled in the config.
     """

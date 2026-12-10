@@ -13,9 +13,11 @@ app's run actually uses, so the size limits can be set from evidence:
 - :func:`measure_upload`: one run as the app does it, from the files' bytes to the page's HTML
   and downloads, returning one row of numbers.
 
-Measurements need ``psutil`` (a development dependency); the app itself does not use this
-module. Each case should run in a fresh process (``scripts/measure_runs.py`` does that), since
-a process's peak memory never goes down.
+Who uses what: the app uses none of this module; the pipeline's command line uses only
+:func:`peak_mb`, to report peak memory, which needs no extra package except on Windows (there
+it needs ``psutil`` and reports nothing without it); ``scripts/measure_runs.py`` uses the rest,
+which needs ``psutil`` (a development dependency). Each case should run in a fresh process
+(``scripts/measure_runs.py`` does that), since a process's peak memory never goes down.
 """
 
 from __future__ import annotations

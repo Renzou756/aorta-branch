@@ -47,7 +47,7 @@ def add_margin(shape: np.ndarray, margin_vox: float) -> np.ndarray:
     """The shape and everything within ``margin_vox`` of it.
 
     Blurring leaves a rim around bone that is dimmer than the shell but as bright as blood;
-    without a margin, methods can follow that rim as if it were a vessel.
+    without a margin, OOF can follow that rim as if it were a vessel.
     """
     return cast(np.ndarray, ndimage.distance_transform_edt(~shape)) <= margin_vox
 
