@@ -5,8 +5,8 @@ For each candidate, in this order:
 1. **Trace.** Slice the candidate into layers one voxel thick by how far each voxel is from the
    wall *along the candidate*, and take the middle of each layer: that is the centre line. If a
    layer falls into two real pieces, the branch splits there; the larger piece is followed.
-2. **Ostium.** Extend the first part of the centre line back until it meets the aorta. The
-   methods' candidates start a little way out (OOF cannot score a tube where it joins the aorta),
+2. **Ostium.** Extend the first part of the centre line back until it meets the aorta. OOF's
+   candidates start a little way out (OOF cannot score a tube where it joins the aorta),
    so the ostium is found by following the branch back, not read off the candidate.
 3. **Seed and direction.** The seed is the centre line ``seed_mm`` along from the ostium; the
    direction is a straight line fitted through the ostium and the centre line up to the seed.

@@ -149,7 +149,7 @@ The finish and held-out scripts also write 3D pages to `data/processed/contest/v
 
 | Path | What it holds |
 |---|---|
-| `src/aorta_branch/` | All the logic, as importable modules (pipeline, methods, dashboard data) |
+| `src/aorta_branch/` | All the logic, as importable modules (pipeline, OOF, dashboard data) |
 | `app/streamlit_app.py` | The dashboard page; it only lays out what `dashboard.py` returns |
 | `configs/` | Frozen settings: `preprocess.yaml`, `detect.yaml` |
 | `notebooks/` | Narrated notebooks for steps 1 and 2 |

@@ -105,6 +105,20 @@ Risk: **low** = docs, or code nothing else imports; **medium** = code with tests
 | TESTS-8-1 | `tests/test_real_data.py::test_excluded_subjects_really_duplicate_eval` | Fails, instead of skipping, now that training folders 19–23 are deleted (D5). Lands in `cleanup-docs`. | It skips when the folders are absent; `pytest -m realdata` passes. | low | fixed in #35 |
 | TESTS-1-1 | `tests/phantoms.py` | A 12-line shim re-exporting `aorta_branch.phantoms`. Lands in `cleanup-app`. | Tests import `aorta_branch.phantoms` directly and the shim is gone, or it stays with a stated reason. | low | fixed in cleanup-app |
 
+## Last round: Phase 5's own changes (2026-12-09)
+
+Everything Phase 5 changed in code (#34–#39: `src/`, `app/`, `scripts/`, `tests/`, `configs/`,
+CI), reviewed with the same checklist (plan, section 7.5). Fixes land in `phase5/cleanup-last`.
+
+| ID | Where | What and why | Fixed when | Risk | Status |
+|---|---|---|---|---|---|
+| LAST-5-1 | `score.match`, `evaluate.pair` | Two one-to-one pairings of points within a distance. "Looked at and not raised" below dropped this because `score.py` was to go with ANALYSIS-1-1, but it stayed (the OOF and bone tests use it). `score.match` uses an optimal assignment, `evaluate.pair` closest first. | `score.score` counts with `evaluate.pair` and `score.match` is gone; every test that uses `score` passes unchanged. | medium | fixed (`score.score` counts with `evaluate.pair`; `match` and the SciPy assignment are gone; tests unchanged and passing) |
+| LAST-5-2 | `.github/workflows/ci.yml`, `install` job | The end-to-end run (write, the README's run command, check) is written twice: once for macOS and Windows, once inside Linux's no-network sandbox. | Written once (one env value both steps run); CI green on all three systems. | low | fixed (the `SMOKE` env value; both steps run it, Linux inside the sandbox) |
+| LAST-2-1 | `detect.build_input` ("what the methods need"), `finish.py` line 9 ("methods' candidates"), `bone.py` line 50 ("methods can follow"), README layout table ("pipeline, methods, dashboard data") | Text written when there were six methods; there is one now. | Each says OOF or "the method". | low | fixed (history in the README story and the plans untouched) |
+| LAST-10-1 | `resources.py` module docstring | Says the app never uses the module and that measuring needs `psutil`; since #38 the pipeline's command line calls `resources.peak_mb`, which works without `psutil` (it reports nothing on Windows then). | The docstring says who uses what, and what needs `psutil`. | low | fixed |
+| LAST-4-1 | `config.with_settings`, `config.CONTEST_START`, `score.py` | Code in the package that only tests use. Same pattern as `phantoms.py` (tests and the example share it), and tests import only from the package; a separate test-helper module would need an import path set up for `tests/`. | Recommended: won't fix; the docstrings say they serve the tests. | low | won't fix (the user's decision) |
+| LAST-2-2 | `app/streamlit_app.py` (`streamlit.components.v1.html`); found in passing, not a Phase 5 change | Streamlit logs that `st.components.v1.html` "will be removed after 2026-06-01" and to use `st.iframe`. That date has passed. The locked Streamlit still has it, so the app works, but a Streamlit upgrade may remove the one component the whole results view runs in. | Recommended: not changed before release (moving the app's only component is a risk with no gain on the locked version); listed in the write-up's limitations as maintenance to do before upgrading Streamlit. | — | won't fix now (the user's decision); goes in the write-up's limitations |
+
 ## Looked at and not raised
 
 - **Leftovers:** no TODOs, debug prints or commented-out code in `src/`, `scripts/` or `app/`.
