@@ -3,6 +3,8 @@ name = "aorta-branch"
 version = "1.0.0"
 description = "Classical detection and measurement of aortic branches from CT and an aorta mask."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "matplotlib>=3.11.2",

@@ -1,4 +1,4 @@
-"""The bone blocker: find bone, so that no method can enter it (docs/phase3_plan.md, section 9).
+"""The bone blocker: find bone, so that OOF cannot enter it (docs/phase3_plan.md, section 9).
 
 Bone has a hard shell, often brighter than blood, around a spongy inside that can look like
 blood. So: take the very bright voxels, close the gaps in the shell, fill its inside, and keep
